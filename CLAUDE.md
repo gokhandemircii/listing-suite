@@ -297,6 +297,22 @@ subscriptions
 
 **Migration kuralı:** şema değişikliği yalnızca `/supabase/migrations` altında numaralı SQL dosyasıyla yapılır. Doğrudan panelden şema değiştirme.
 
+**Proje ayarları (kurulumda seçildi, değiştirme):**
+- Data API: **açık** — `supabase-js` / `@supabase/ssr` bunun üstünden çalışır.
+- "Expose new tables automatically": **kapalı** — yeni tabloya otomatik yetki verilmez.
+- "Automatic RLS": **açık** — `public` şemasındaki her yeni tabloda RLS otomatik açılır.
+
+**Yetki kuralı — K4'ün ikinci katmanı.** Otomatik yetki kapalı olduğu için her migration kendi `grant` satırlarını yazar. Bu bir zahmet değil, kuralın kendisidir: yetki verilmemiş bir işlem RLS politikası olsa bile yapılamaz.
+```sql
+-- Append-only tablolar: UPDATE ve DELETE hiçbir role verilmez (K4)
+grant select, insert on standards_reviews  to authenticated;
+grant select, insert on standards_findings to authenticated;
+
+-- Public sayfanın okuduğu tablolar: anon YALNIZ select (§5, public RLS)
+grant select on listings, assets, listing_photos to anon;
+```
+Böylece K4 "UPDATE politikası yazmayı unutmadık" değil, "UPDATE yetkisi veritabanında yok" seviyesinde durur. Politika unutulabilir; verilmemiş yetki unutulamaz.
+
 **K4'ün zorlanması:** `standards_reviews` ve `standards_findings` için RLS yalnız INSERT ve SELECT verir. UPDATE ve DELETE politikası **hiç yazılmaz** — kullanıcıya da, servis rolüne de. Bir bulgu düzeltildiğinde eski satır değişmez; bir sonraki turun review'ında o bulgunun yokluğu düzeltmenin kanıtıdır.
 
 **Kanonik birim kuralı:** alan her zaman m² olarak saklanır. `unit_preference = 'imperial'` olan kullanıcı sq ft girer, `/lib/units/convert.ts` çevirir, veritabanına m² yazılır; görüntülemede ve çıktıda geri çevrilir. Veritabanında hiçbir zaman iki birim bir arada bulunmaz.
