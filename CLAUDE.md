@@ -552,7 +552,7 @@ Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
 - [ ] Supabase bağlantısı, env yapılandırması — **anahtar bekliyor**
 - [x] `.env.example`, `.gitignore` (+ `.gitattributes`, LF normalizasyonu)
 - [x] typecheck + lint script'leri — `typecheck` önce `next typegen` çalıştırır, yoksa temiz checkout'ta `LayoutProps` bulunamaz
-- [ ] `/lib/ai/client.ts` — Anthropic client, prompt caching desteğiyle
+- [x] `/lib/ai/client.ts` — Anthropic client, prompt caching desteğiyle
 
 ### Faz 1 — Temel (Hafta 1)
 - [ ] Auth (Supabase) — signup, login, oturum
@@ -679,5 +679,9 @@ Karara bağlanmamış maddeler. Karar verilince bu bölümden ilgili §'ye taş�
 **A16.3 — Auth yöntemi.** Supabase e-posta + şifre (doğrulamalı) mi, magic link mi? *Öneri: e-posta + şifre.*
 
 **A16.4 — Public sayfa indekslenmeli mi?** `/p/[slug]` arama motorlarına açık mı? Satılan ilana ne olur? *Öneri: `status = 'active'` iken indekslenebilir, `sold` olunca `noindex` + "no longer on the market" bandı.*
+
+**A16.6 — Haiku model ID'si doğrulanmalı.** §3'te `claude-haiku-4-5-20251001` yazıyor. Anthropic'in güncel model tablosu bu modeli tarih ekisiz `claude-haiku-4-5` olarak listeliyor ve "tarih eki ekleme" diyor. İkisi de gerçek olabilir (tarihli sürüm sabitlemesi). Canlı anahtar geldiğinde Models API ile (`client.models.list()`) doğrula, doğru olanı §3'e yaz. Yanlışsa ilk `extraction` çağrısında 404 döner — sessiz bir hata değil, ama Faz 2'ye kadar fark edilmez.
+
+**A16.7 — `server-only` paketi eklenecek mi (K10)?** `/lib/ai/client.ts` şu an tarayıcıya sızarsa **çalışma anında** hata veriyor. React'in resmî `server-only` paketi (sıfır bağımlılık, tek satır) bunu **build hatasına** çevirir ve K9'u derleme düzeyinde zorlar. *Öneri: ekleyelim* — §12'deki "anahtar bundle'da yok" kontrolünü tahminden garantiye çevirir.
 
 **A16.5 — Fiyatlandırma.** Eski plan ABD'ye göreydi ($29 / $89). Küresel üründe tek para birimi mi, bölgesel fiyat mı? *Öneri: v1'de tek para birimi (USD), Stripe'ın yerel ödeme yöntemleri açık. Bölgesel fiyatlandırma beta verisinden sonra.*

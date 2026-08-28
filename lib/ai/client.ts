@@ -1,0 +1,329 @@
+/**
+ * The single entry point for every Anthropic API call (section 8).
+ *
+ * Nothing else in the codebase may talk to the Anthropic API directly — no raw
+ * `fetch`, no second client instance. Centralising it is what makes the timeout,
+ * retry, error-mapping and prompt-cache rules enforceable rather than advisory.
+ *
+ * K9: this module reads ANTHROPIC_API_KEY and must only ever run on the server.
+ */
+
+import Anthropic from "@anthropic-ai/sdk";
+
+// K9 guard. A build-time guard would be better (the `server-only` package turns
+// this into a compile error), but that is a new dependency and K10 applies.
+if (typeof window !== "undefined") {
+  throw new Error(
+    "lib/ai/client.ts was imported into a browser bundle. Every LLM call runs " +
+      "server-side and the API key must never reach the client (K9).",
+  );
+}
+
+// --- Models -----------------------------------------------------------------
+
+/**
+ * Model per job, from the table in section 3. Referenced by name everywhere
+ * else so a model change is a one-line edit here, and so `standards_reviews`
+ * and `assets` can record exactly which model produced a row.
+ */
+export const MODELS = {
+  /** Listing copy and the repair pass. */
+  generation: "claude-sonnet-5",
+  /** Standards review. Quality critical — do not downgrade to save money. */
+  review: "claude-sonnet-5",
+  /** Claim extraction and simple classification. High volume, low complexity. */
+  extraction: "claude-haiku-4-5-20251001",
+} as const;
+
+export type ModelId = (typeof MODELS)[keyof typeof MODELS];
+
+// --- Client -----------------------------------------------------------------
+
+/**
+ * The SDK retries 408/409/429/5xx and connection errors with exponential
+ * backoff on its own, which is what section 8 asks for. Raising the count from
+ * the default of 2 costs nothing on the happy path.
+ */
+const MAX_RETRIES = 3;
+
+/**
+ * Timeout is in MILLISECONDS in the TypeScript SDK (it is seconds in the Python
+ * one — easy to get wrong). Note the SDK retries timeouts too, so worst-case
+ * wall clock is TIMEOUT_MS * (MAX_RETRIES + 1).
+ */
+const TIMEOUT_MS = 60_000;
+
+/** Generous ceiling. Only tokens actually produced are billed. */
+const DEFAULT_MAX_TOKENS = 16_000;
+
+let client: Anthropic | null = null;
+
+function getClient(): Anthropic {
+  if (client) return client;
+
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  if (!apiKey) {
+    throw new AiError("ANTHROPIC_API_KEY is not set", {
+      userMessage:
+        "Text generation is not available right now. Please try again later.",
+      retryable: false,
+    });
+  }
+
+  client = new Anthropic({
+    apiKey,
+    timeout: TIMEOUT_MS,
+    maxRetries: MAX_RETRIES,
+  });
+  return client;
+}
+
+// --- Errors -----------------------------------------------------------------
+
+/**
+ * Every failure leaves this module as an AiError carrying a message that is
+ * safe and meaningful to show a user (section 8). Callers should surface
+ * `userMessage` and log `message`.
+ */
+export class AiError extends Error {
+  readonly userMessage: string;
+  readonly retryable: boolean;
+
+  constructor(
+    message: string,
+    options: { userMessage: string; retryable: boolean; cause?: unknown },
+  ) {
+    super(message, { cause: options.cause });
+    this.name = "AiError";
+    this.userMessage = options.userMessage;
+    this.retryable = options.retryable;
+  }
+}
+
+/** Most specific first — a single broad catch would lose retryable/not. */
+function toAiError(error: unknown): AiError {
+  if (error instanceof AiError) return error;
+
+  if (error instanceof Anthropic.AuthenticationError) {
+    return new AiError("Anthropic rejected the API key", {
+      userMessage:
+        "Text generation is not available right now. Please try again later.",
+      retryable: false,
+      cause: error,
+    });
+  }
+
+  if (error instanceof Anthropic.RateLimitError) {
+    // The SDK already exhausted its retries by the time this surfaces.
+    return new AiError("Anthropic rate limit exceeded", {
+      userMessage:
+        "We are generating a lot of listings right now. Please try again in a minute.",
+      retryable: true,
+      cause: error,
+    });
+  }
+
+  if (error instanceof Anthropic.BadRequestError) {
+    return new AiError(`Malformed request to Anthropic: ${error.message}`, {
+      userMessage:
+        "Something went wrong preparing this output. Please try again.",
+      retryable: false,
+      cause: error,
+    });
+  }
+
+  if (error instanceof Anthropic.APIConnectionTimeoutError) {
+    return new AiError("Anthropic request timed out", {
+      userMessage: "That took too long. Please try again.",
+      retryable: true,
+      cause: error,
+    });
+  }
+
+  if (error instanceof Anthropic.APIConnectionError) {
+    return new AiError("Could not reach Anthropic", {
+      userMessage: "We could not reach the text service. Please try again.",
+      retryable: true,
+      cause: error,
+    });
+  }
+
+  if (error instanceof Anthropic.APIError) {
+    const status = error.status ?? 0;
+    return new AiError(`Anthropic API error ${status}: ${error.message}`, {
+      userMessage: "Something went wrong generating this output.",
+      retryable: status >= 500,
+      cause: error,
+    });
+  }
+
+  return new AiError(
+    error instanceof Error ? error.message : "Unknown failure calling Anthropic",
+    {
+      userMessage: "Something went wrong generating this output.",
+      retryable: false,
+      cause: error,
+    },
+  );
+}
+
+// --- Prompt cache discipline ------------------------------------------------
+
+/**
+ * Section 3 requires the cached prefix to be one large block whose bytes never
+ * change. Caching is a prefix match, so a single interpolated date or listing
+ * field silently drops the hit rate to zero and nothing visibly breaks.
+ *
+ * These two guards make that failure loud instead of silent. They only warn —
+ * a cache miss is a cost problem, never a reason to fail a user's request.
+ */
+const seenPrefixes = new Map<string, string>();
+
+function fingerprint(text: string): string {
+  // Not cryptographic — this only needs to notice that bytes changed.
+  let hash = 0;
+  for (let i = 0; i < text.length; i++) {
+    hash = (Math.imul(31, hash) + text.charCodeAt(i)) | 0;
+  }
+  return `${hash}:${text.length}`;
+}
+
+/** Rough chars-per-token. Only used to flag a prefix too short to ever cache. */
+const CHARS_PER_TOKEN = 4;
+const MIN_CACHEABLE_TOKENS = 1024;
+
+function checkPrefixStability(promptId: string, prefix: string): void {
+  const estimatedTokens = prefix.length / CHARS_PER_TOKEN;
+  if (estimatedTokens < MIN_CACHEABLE_TOKENS) {
+    console.warn(
+      `[ai] Cached prefix "${promptId}" is ~${Math.round(estimatedTokens)} tokens, ` +
+        `below the ~${MIN_CACHEABLE_TOKENS} minimum. It will not be cached.`,
+    );
+  }
+
+  const current = fingerprint(prefix);
+  const previous = seenPrefixes.get(promptId);
+  if (previous === undefined) {
+    seenPrefixes.set(promptId, current);
+    return;
+  }
+  if (previous !== current) {
+    console.warn(
+      `[ai] Cached prefix "${promptId}" changed between calls. Every cache hit ` +
+        `is lost. Something variable (a date, listing data, a user name) has ` +
+        `leaked above the cache breakpoint — see section 3.`,
+    );
+    seenPrefixes.set(promptId, current);
+  }
+}
+
+// --- Completion -------------------------------------------------------------
+
+export type CompleteOptions = {
+  model: ModelId;
+  /**
+   * Stable identifier for the cached prefix ("standard", "claim-extraction").
+   * Used to detect a prefix that changed between calls.
+   */
+  promptId: string;
+  /**
+   * The frozen prefix: writing standard, style guide, output instructions.
+   * Cached. Must contain NOTHING that varies per request — no listing data,
+   * no country code, no timestamp (section 3).
+   */
+  cachedPrefix: string;
+  /** Everything variable. Sits below the cache breakpoint. */
+  input: string;
+  maxTokens?: number;
+  /** Thinking depth and overall token spend. Defaults to "high". */
+  effort?: "low" | "medium" | "high" | "xhigh" | "max";
+  /** Adaptive thinking. On by default; turn off only for trivial extraction. */
+  thinking?: boolean;
+};
+
+export type CompleteResult = {
+  text: string;
+  modelId: ModelId;
+  usage: {
+    inputTokens: number;
+    outputTokens: number;
+    cacheReadTokens: number;
+    cacheCreationTokens: number;
+  };
+};
+
+/**
+ * One text completion, with the section 3 cache layout enforced by shape:
+ * the cached prefix is a separate argument from the variable input, so it is
+ * awkward to accidentally interpolate listing data into the cached half.
+ *
+ * Deliberately omits `temperature` / `top_p` / `top_k` — Sonnet 5 rejects them
+ * with a 400.
+ */
+export async function complete(
+  options: CompleteOptions,
+): Promise<CompleteResult> {
+  const {
+    model,
+    promptId,
+    cachedPrefix,
+    input,
+    maxTokens = DEFAULT_MAX_TOKENS,
+    effort = "high",
+    thinking = true,
+  } = options;
+
+  checkPrefixStability(promptId, cachedPrefix);
+
+  try {
+    const response = await getClient().messages.create({
+      model,
+      max_tokens: maxTokens,
+      output_config: { effort },
+      ...(thinking ? { thinking: { type: "adaptive" as const } } : {}),
+      system: [
+        {
+          type: "text",
+          text: cachedPrefix,
+          // The breakpoint. Everything above is cached, everything below is not.
+          cache_control: { type: "ephemeral" },
+        },
+      ],
+      messages: [{ role: "user", content: input }],
+    });
+
+    if (response.stop_reason === "refusal") {
+      throw new AiError("Anthropic declined the request", {
+        userMessage:
+          "We could not generate this output. Please review the listing details and try again.",
+        retryable: false,
+      });
+    }
+
+    const text = response.content
+      .filter((block) => block.type === "text")
+      .map((block) => block.text)
+      .join("")
+      .trim();
+
+    if (text.length === 0) {
+      throw new AiError(`Empty completion (stop_reason=${response.stop_reason})`, {
+        userMessage: "Something went wrong generating this output.",
+        retryable: true,
+      });
+    }
+
+    return {
+      text,
+      modelId: model,
+      usage: {
+        inputTokens: response.usage.input_tokens,
+        outputTokens: response.usage.output_tokens,
+        cacheReadTokens: response.usage.cache_read_input_tokens ?? 0,
+        cacheCreationTokens: response.usage.cache_creation_input_tokens ?? 0,
+      },
+    };
+  } catch (error) {
+    throw toAiError(error);
+  }
+}
