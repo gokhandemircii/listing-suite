@@ -8,16 +8,12 @@
  * K9: this module reads ANTHROPIC_API_KEY and must only ever run on the server.
  */
 
-import Anthropic from "@anthropic-ai/sdk";
+// K9, enforced at build time: importing this module from a client component is
+// a compile error, not a runtime surprise in someone's browser. Keep this as
+// the first import — it is the guard, not a utility.
+import "server-only";
 
-// K9 guard. A build-time guard would be better (the `server-only` package turns
-// this into a compile error), but that is a new dependency and K10 applies.
-if (typeof window !== "undefined") {
-  throw new Error(
-    "lib/ai/client.ts was imported into a browser bundle. Every LLM call runs " +
-      "server-side and the API key must never reach the client (K9).",
-  );
-}
+import Anthropic from "@anthropic-ai/sdk";
 
 // --- Models -----------------------------------------------------------------
 

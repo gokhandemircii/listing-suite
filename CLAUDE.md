@@ -52,6 +52,7 @@ Fotoğraf yüklenirken kullanıcıya "were any of these photos virtually staged?
 **K7 — Zorunlu ifşa bloğu her çıktıya sistem tarafından eklenir.**
 Her emlakçının kendi pazarında yazması gereken bilgiler vardır (ABD'de brokerage adı + lisans no + Equal Housing Opportunity; İngiltere'de acente adı + redress scheme; Avustralya'da agency + licence no; başka ülkede başka şey). Sistem bunu kullanıcının insiyatifine bırakmaz: onboarding'de bir **ifşa bloğu** oluşturulur ve her metin çıktısının altına aynen basılır.
 Blok iki yoldan doldurulur: tanıdığımız ülkeler için **hazır şablon** (alan alan sorar), tanımadığımız ülkeler için **serbest metin bloğu**. İkisi de yoksa üretim başlamaz.
+v1'de şablonu olan ülkeler: **US, GB, CA, AU, IE, NZ.** Ürün İngilizce olduğu için gerçekçi ilk pazar bunlar. Diğer tüm ülkeler ilk günden serbest blokla çalışır — hiçbir ülke kapıda beklemez. Şablon eklemek sonradan şemayı etkilemeyen bir iştir.
 Şablonların içeriği hukuki tavsiye değildir; kullanıcının kendi bildiği bilgiyi doğru yere yazmasını kolaylaştıran bir formdur (K3).
 
 **K8 — Scraping yok.**
@@ -73,7 +74,7 @@ Standart kapısı kullanıcıya görünmediği için, sessizce devre dışı bı
 | Katman | Seçim | Not |
 |---|---|---|
 | Framework | Next.js (App Router) + TypeScript | Server Actions ve Route Handlers kullan |
-| Veritabanı / Auth / Storage | Supabase | RLS her tabloda açık |
+| Veritabanı / Auth / Storage | Supabase | RLS her tabloda açık. Auth: **e-posta + şifre, doğrulamalı** — magic link değil |
 | Stil | Tailwind CSS | Ek UI kütüphanesi eklemeden önce sor |
 | LLM | Anthropic API | Aşağıdaki model tablosu |
 | Ödeme | Stripe | Faz 3 |
@@ -282,6 +283,10 @@ standards_findings
   explanation text not null
   suggestion text
 
+-- v1'de 'team' YALNIZCA koltuk faturalamasıdır: her agent kendi hesabıyla
+-- çalışır, takım içi ilan paylaşımı yoktur. Gerçek takım (teams/team_members,
+-- listings.team_id, paylaşılan marka kiti) her RLS politikasının yeniden
+-- yazılması demek — kapsam dışı (§10).
 subscriptions
   agent_id uuid pk references agents
   plan text check (plan in ('solo','team'))
@@ -303,6 +308,8 @@ subscriptions
 **`assets` akışı:** sıra her zaman `standards_reviews` INSERT → `assets` INSERT şeklindedir; FK yönü ve K11 bunu zorunlu kılar. Kullanıcı metni elle düzenlerse eski satır **değiştirilmez**: yeni denetim koşar, `version` artar, `source = 'edited'` yazılır.
 
 **Public sayfa RLS'i (`/p/[slug]`, auth yok):** anon rolü için ayrı, dar okuma politikaları — `listings` yalnız `status = 'active'`, `assets` yalnız `type = 'landing_page'` ve en güncel version, `listing_photos` yalnız o ilanın satırları. Taslak ilanlar ve diğer çıktı tipleri anon'a kapalı. Fotoğraf bucket'ı **private**; public sayfa fotoğrafları server component içinde üretilen signed URL ile servis edilir.
+
+**Public sayfa indekslenmesi:** `status = 'active'` iken sayfa arama motorlarına açıktır — emlakçının işine yarayan şey budur. `sold` olduğunda sayfa **silinmez**: `noindex` işaretlenir ve üstüne "no longer on the market" bandı basılır. Satılmış ilanın canlı kalması hem emlakçının portföy vitrinidir hem de dışarıdaki linkleri kırmaz.
 
 ---
 
@@ -533,6 +540,7 @@ Bunlar v1'de **yok**. Talep gelirse "kapsam dışı, §10" de ve yapma:
 - **Ülkeye özgü hukuki kural setleri ve hukuki uygunluk denetimi** (K3) — tek evrensel yazım standardı var, hukuk denetimi yok
 - **Hukuki tavsiye, sözleşme metni, ifşa yükümlülüğü danışmanlığı**
 - Çok dilli çıktı — ürün ve çıktılar yalnız İngilizce (v1 sonrasının 1 numaralı maddesi)
+- **Takım içi ilan paylaşımı / ortak marka kiti** — `team` planı v1'de yalnız koltuk faturalamasıdır (§5)
 - Sosyal medyaya doğrudan yayın (OAuth, platform onayı — ayrı proje)
 - Portal / MLS / IDX entegrasyonu (K8)
 - Video üretimi
@@ -555,9 +563,9 @@ Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
 - [x] `/lib/ai/client.ts` — Anthropic client, prompt caching desteğiyle
 
 ### Faz 1 — Temel (Hafta 1)
-- [ ] Auth (Supabase) — signup, login, oturum
+- [ ] Auth (Supabase) — e-posta + şifre (doğrulamalı), signup, login, oturum
 - [ ] `agents` tablosu + onboarding (ülke, para birimi, birim tercihi)
-- [ ] `agent_disclosures` + `/settings/disclosure` — şablon ve serbest blok (K7)
+- [ ] `agent_disclosures` + `/settings/disclosure` — US/GB/CA/AU/IE/NZ şablonları + serbest blok (K7)
 - [ ] `/lib/units`, `/lib/money` — çevrim ve biçimlendirme
 - [ ] `brand_kits` — logo/headshot yükleme, renk seçimi
 - [ ] `feature_catalog` seed verisi (en az 80 özellik, kategorili, `value_type` tanımlı)
@@ -582,7 +590,7 @@ Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
 - [ ] Tek-mülk açılış sayfası `/p/[slug]` + K7 ifşa bloğu
 - [ ] Foto seti ayrımı (§7.4) — Portal-safe / Marketing-safe indirme
 - [ ] "Virtually Staged" etiket basma (K6)
-- [ ] Stripe: solo ve team planları, çok para birimli fiyatlandırma
+- [ ] Stripe: solo ve team planları. **Tek para birimi (USD)**, Stripe'ın yerel ödeme yöntemleri açık. `team` = koltuk faturalaması, paylaşım yok. Bölgesel fiyatlandırma beta verisinden sonra
 - [ ] Kullanıcı panosu: ilan listesi, çıktı durumu
 
 ### Faz 4 — Kapalı beta (Hafta 4)
@@ -656,6 +664,7 @@ Aşağıdakiler onaylandı; ayrıca sormaya gerek yok. Listede olmayan **her** p
 | 0 | `@anthropic-ai/sdk` | LLM çağrıları | Yalnız `/lib/ai/client.ts` içinden (§8) |
 | 0 | `@supabase/supabase-js`, `@supabase/ssr` | DB / auth / storage | — |
 | 0 | `zod` | Server Action girdi doğrulaması | — |
+| 0 | `server-only` | K9'u build zamanında zorlar | Sıfır bağımlılık. `/lib/ai/client.ts` ve sunucuya ait her modülün **ilk** import'u olur. Bir client component onu import ederse build patlar — test edildi |
 | 1 | `sharp` | Resize, format dönüştürme, kompozit | **Yalnız K1'in izin verdiği işlemler.** Piksel içeriğini değiştiren hiçbir çağrı (blur, sharpen, renk düzeltme, nesne kaldırma) kullanılmaz |
 | 2 | `vitest` | Test runner | — |
 | 3 | `@react-pdf/renderer` | PDF flyer | — |
@@ -668,20 +677,19 @@ Aşağıdakiler onaylandı; ayrıca sormaya gerek yok. Listede olmayan **her** p
 
 Karara bağlanmamış maddeler. Karar verilince bu bölümden ilgili §'ye taşınır.
 
-**A16.1 — `team` planı ne demek?** `agents` şu an `auth.users` ile 1:1; takım içi ilan paylaşımı yok. İki yol:
-1. **Koltuk faturalaması** — her agent kendi hesabını kullanır, `team` sadece ödeme paketidir. Şema değişmez.
-2. **Gerçek takım** — `teams` + `team_members`, `listings.team_id`, paylaşılan marka kiti, RLS'in takım kapsamına genişlemesi.
+**A16.6 — Haiku model ID'si doğrulanmalı.** §3'te `claude-haiku-4-5-20251001` yazıyor. Anthropic'in güncel model tablosu bu modeli tarih ekisiz `claude-haiku-4-5` olarak listeliyor ve "tarih eki ekleme" diyor. İkisi de gerçek olabilir (tarihli sürüm sabitlemesi). **Canlı anahtar gelince** Models API ile (`client.models.list()`) doğrula, doğru olanı §3'e ve `/lib/ai/client.ts`'teki `MODELS` sabitine yaz. Yanlışsa ilk `extraction` çağrısında 404 döner — sessiz bir hata değil ama Faz 2'ye kadar fark edilmez.
 
-*Öneri: v1'de (1). (2)'yi seçeceksek şimdi seçmek gerekir; Faz 3'te geçmek RLS'in tamamını yeniden yazmak olur.*
+---
 
-**A16.2 — Hangi ülkeler için ifşa şablonu (K7)?** Ürün İngilizce olduğu için gerçekçi ilk pazar İngilizce konuşan ülkeler. *Öneri: US, GB, CA, AU, IE, NZ için şablon; diğer tüm ülkeler ilk günden serbest blokla çalışır.* Şablon eklemek sonradan kolay, şemayı etkilemez.
+### Karara bağlananlar
 
-**A16.3 — Auth yöntemi.** Supabase e-posta + şifre (doğrulamalı) mi, magic link mi? *Öneri: e-posta + şifre.*
+Kayıt olarak duruyor; bir daha tartışılmaz, değişmesi gerekirse yeni bir madde açılır.
 
-**A16.4 — Public sayfa indekslenmeli mi?** `/p/[slug]` arama motorlarına açık mı? Satılan ilana ne olur? *Öneri: `status = 'active'` iken indekslenebilir, `sold` olunca `noindex` + "no longer on the market" bandı.*
-
-**A16.6 — Haiku model ID'si doğrulanmalı.** §3'te `claude-haiku-4-5-20251001` yazıyor. Anthropic'in güncel model tablosu bu modeli tarih ekisiz `claude-haiku-4-5` olarak listeliyor ve "tarih eki ekleme" diyor. İkisi de gerçek olabilir (tarihli sürüm sabitlemesi). Canlı anahtar geldiğinde Models API ile (`client.models.list()`) doğrula, doğru olanı §3'e yaz. Yanlışsa ilk `extraction` çağrısında 404 döner — sessiz bir hata değil, ama Faz 2'ye kadar fark edilmez.
-
-**A16.7 — `server-only` paketi eklenecek mi (K10)?** `/lib/ai/client.ts` şu an tarayıcıya sızarsa **çalışma anında** hata veriyor. React'in resmî `server-only` paketi (sıfır bağımlılık, tek satır) bunu **build hatasına** çevirir ve K9'u derleme düzeyinde zorlar. *Öneri: ekleyelim* — §12'deki "anahtar bundle'da yok" kontrolünü tahminden garantiye çevirir.
-
-**A16.5 — Fiyatlandırma.** Eski plan ABD'ye göreydi ($29 / $89). Küresel üründe tek para birimi mi, bölgesel fiyat mı? *Öneri: v1'de tek para birimi (USD), Stripe'ın yerel ödeme yöntemleri açık. Bölgesel fiyatlandırma beta verisinden sonra.*
+| # | Karar | Nereye taşındı |
+|---|---|---|
+| A16.1 | `team` planı v1'de **yalnız koltuk faturalaması**. Takım içi paylaşım yok — gerçek takım her RLS politikasının yeniden yazılması demekti | §5 `subscriptions`, §10 |
+| A16.2 | İfşa şablonu olan ülkeler: **US, GB, CA, AU, IE, NZ**. Diğer her ülke ilk günden serbest blokla çalışır | K7, Faz 1 |
+| A16.3 | Auth: **e-posta + şifre, doğrulamalı**. Magic link değil | §3, Faz 1 |
+| A16.4 | Public sayfa `active` iken indekslenir; `sold` olunca `noindex` + "no longer on the market" bandı, sayfa silinmez | §5 |
+| A16.5 | Fiyatlandırma **tek para birimi (USD)**, Stripe yerel ödeme yöntemleri açık. Bölgesel fiyat beta verisinden sonra | Faz 3 |
+| A16.7 | `server-only` eklendi. K9 artık build zamanında zorlanıyor — client component'ten import build'i patlatıyor, test edildi | §15 |
