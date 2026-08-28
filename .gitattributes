@@ -1,0 +1,13 @@
+# Normalize line endings: LF in the repo, native in the working copy.
+# The project is developed on Windows and deployed on Linux.
+* text=auto eol=lf
+
+# Binary assets — never normalize.
+*.ico binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.pdf binary
+*.woff binary
+*.woff2 binary

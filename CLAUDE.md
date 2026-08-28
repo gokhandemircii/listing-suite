@@ -1,0 +1,683 @@
+# CLAUDE.md — Listing Suite
+
+> Bu dosya projenin tek doğruluk kaynağıdır. Her oturumun başında oku.
+> Buradaki kurallarla çelişen bir talep gelirse **uygulama, dur ve sor.**
+> Bir görev bitince §11'deki kutucuğu işaretle ve dosyayı güncelle.
+
+---
+
+## 1. Proje nedir
+
+Emlakçılar (satıcı tarafı, listing agent) için bir SaaS. Emlakçı bir ilanın bilgilerini **bir kez** girer; sistem o ilanı yayına almak için gereken tüm metin ve doküman çıktılarını üretir.
+
+**Ürünün iki yarısı var:**
+1. **Üretim** — tek girdiden 8 çıktı
+2. **Standart** — her çıktının, ürünün kendi yazım standardına uyacak şekilde üretilmesi
+
+İkinci yarı ürünün farklılaştırıcısıdır ama **kullanıcıya görünmez**. Bir denetim raporu değil, bir kalite kapısıdır: kullanıcı rapor okumaz, sadece iyi metin alır. Hiçbir çıktı bu kapıdan geçmeden teslim edilmez (K11).
+
+**Ürün küreseldir.** Herhangi bir ülkedeki emlakçı kullanabilir. Tek bir ülkenin emlak hukukuna, portal sistemine veya ölçü birimine bağlı hiçbir varsayım koda girmez.
+
+**Ürün dili İngilizce.** Tüm UI metinleri, prompt'lar, veritabanı adları, kod tanımlayıcıları, üretilen çıktılar İngilizce. Bu dosya Türkçe çünkü geliştiriciye ait; koda Türkçe sızmayacak.
+
+**Bu bir hukuk ürünü değildir.** Hiçbir ülkenin hukukuna uygunluk denetlemiyoruz, iddia etmiyoruz, ima etmiyoruz. Yaptığımız şey: evi anlatan, evde kimin oturacağını anlatmayan metin üretmek. Bu disiplin çoğu ülkede işi güvenli tarafta tutar ama bu bir hukuki sonuç değil, bir yazım standardıdır (K3).
+
+---
+
+## 2. DEĞİŞTİRİLEMEZ KURALLAR
+
+Bu 11 madde pazarlığa kapalıdır. Bir görev bunlardan biriyle çelişiyorsa görevi yapma, dur ve sor.
+
+**K1 — Fotoğrafın pikseli asla değiştirilmez.**
+Görsel üretme, inpainting, ControlNet, sanal döşeme, nesne silme, gökyüzü değiştirme, arka plan kaldırma, leke/hasar temizleme **yasak**. Hiçbir görsel üretim/düzenleme modeli veya kütüphanesi projeye eklenmez.
+İzinli görsel işlemleri yalnızca şunlardır: depolama, orantılı yeniden boyutlandırma, kullanıcının seçtiği kırpma, sıralama, format dönüştürme ve fotoğrafın **etrafına** şablon/marka öğesi yerleştirme.
+
+**K2 — Model yalnızca girilmiş veriden yazar.**
+Üretilen hiçbir metin, `listings` ve `listing_features` içinde karşılığı olmayan bir özellikten bahsedemez. Bu prompt talimatı değil, **kod düzeyinde doğrulanan** bir kısıttır (bkz. §7.3).
+
+**K3 — Hukuki uygunluk iddia edilmez.**
+"Garanti", "uygunluk", "yasal olarak güvenli" ve türevleri UI'da, pazarlama metninde, e-postada, dokümantasyonda geçmez. Hiçbir ülkenin adı bir uygunluk iddiasıyla birlikte kullanılmaz ("FHA compliant", "Equality Act compliant" — yasak).
+İzinli dil: "written to our listing standard", "describes the property, not the occupant", "review before publishing".
+Yasak dil: "guarantees compliance", "ensures fair housing compliance", "legally safe", "compliant", "[ülke] hukukuna uygun".
+
+**K4 — Standart kayıtları append-only.**
+`standards_reviews` ve `standards_findings` tablolarında UPDATE ve DELETE **hiç yok**. Yalnızca INSERT. Her onarım turu yeni bir review satırı yazar; bir bulgunun "çözüldüğü", sonraki turun review'ında görünmemesinden anlaşılır. Hiçbir alan sonradan güncellenmez. RLS ve veritabanı düzeyinde zorlanır.
+
+**K5 — Portal foto setine hiçbir bindirme yapılmaz.**
+Filigran, logo, iletişim bilgisi, yazı — portal setinde yasak. Dünyadaki emlak portallarının büyük çoğunluğu bunu zaten şart koşuyor. İlk fotoğraf her zaman ön cephe (`is_front_exterior = true`). Pazarlama setinde bindirme serbest.
+
+**K6 — Üçüncü taraf sanal döşeme bayrağı zorunlu.**
+Fotoğraf yüklenirken kullanıcıya "were any of these photos virtually staged?" sorulur. Evet işaretlenen fotoğraflar pazarlama çıktılarında görünür "Virtually Staged" etiketiyle çıkar ve ilan metnine standart açıklama satırı eklenir. Bu soru atlanamaz.
+
+**K7 — Zorunlu ifşa bloğu her çıktıya sistem tarafından eklenir.**
+Her emlakçının kendi pazarında yazması gereken bilgiler vardır (ABD'de brokerage adı + lisans no + Equal Housing Opportunity; İngiltere'de acente adı + redress scheme; Avustralya'da agency + licence no; başka ülkede başka şey). Sistem bunu kullanıcının insiyatifine bırakmaz: onboarding'de bir **ifşa bloğu** oluşturulur ve her metin çıktısının altına aynen basılır.
+Blok iki yoldan doldurulur: tanıdığımız ülkeler için **hazır şablon** (alan alan sorar), tanımadığımız ülkeler için **serbest metin bloğu**. İkisi de yoksa üretim başlamaz.
+Şablonların içeriği hukuki tavsiye değildir; kullanıcının kendi bildiği bilgiyi doğru yere yazmasını kolaylaştıran bir formdur (K3).
+
+**K8 — Scraping yok.**
+Hiçbir portaldan (Zillow, Realtor.com, Rightmove, Zoopla, Idealista, Funda, REA, Domain, Hemnet, sahibinden, herhangi biri), MLS'ten veya IDX'ten veri çekme kodu yazılmaz. Tüm veri kullanıcıdan gelir.
+
+**K9 — Sır repoda durmaz.**
+API anahtarları yalnızca environment variable. `.env.local` gitignore'da. Anthropic anahtarı istemci tarafına asla düşmez; tüm LLM çağrıları server-side.
+
+**K10 — Bağımlılık eklemeden önce sor.**
+§15'teki listede olmayan her npm paketi, servis ve API için önce gerekçe yaz, onay al.
+
+**K11 — Denetlenmemiş çıktı teslim edilmez.**
+Standart kapısı kullanıcıya görünmediği için, sessizce devre dışı bırakılması kolaydır. Bırakılamaz: `assets.review_id` NOT NULL'dur, yani bir çıktı satırı ancak kendi review kaydıyla birlikte var olabilir. Bu kısıt gevşetilemez, bypass edilemez, "geçici olarak" kapatılamaz.
+
+---
+
+## 3. Teknoloji yığını
+
+| Katman | Seçim | Not |
+|---|---|---|
+| Framework | Next.js (App Router) + TypeScript | Server Actions ve Route Handlers kullan |
+| Veritabanı / Auth / Storage | Supabase | RLS her tabloda açık |
+| Stil | Tailwind CSS | Ek UI kütüphanesi eklemeden önce sor |
+| LLM | Anthropic API | Aşağıdaki model tablosu |
+| Ödeme | Stripe | Faz 3 |
+| PDF | `@react-pdf/renderer`, server-side | Vercel serverless'ta puppeteer/chromium'dan çok daha az sorunlu |
+| Test | `vitest` | §9 |
+| Görsel işleme | `sharp`, server-side | Yalnız resize / format / kompozit — üretken düzenleme yok (K1) |
+| Deploy | Vercel | — |
+
+### Model seçimi
+
+| İş | Model ID | Gerekçe |
+|---|---|---|
+| Metin üretimi ve onarım turu | `claude-sonnet-5` | Üretim işleri için doğru denge |
+| Standart denetimi | `claude-sonnet-5` | Kalite kritik, ucuzlatma |
+| İddia çıkarma / basit sınıflandırma | `claude-haiku-4-5-20251001` | Yüksek hacim, düşük karmaşıklık |
+
+**Prompt caching zorunlu.** Yazım standardı ve stil rehberi her çağrıda tekrarlanan büyük bir sabit önektir; cache'le. Cache okumaları normal input fiyatının %10'u kadar — bu, standart katmanının maliyetini pratikte ihmal edilebilir hale getirir.
+
+**Cache mimarisi kuralı:** cache'in minimum blok boyutu vardır (Sonnet sınıfı modellerde ~1024 token). Standardı küçük parçalara bölersek cache hiç çalışmaz. Sabit önek **tek büyük blok** olarak kurgulanır ve sırası hiç değişmez:
+`[yazım standardı + stil rehberi]` → cache breakpoint → `[ilan bağlamı + metin]`
+Değişken hiçbir şey (ilan verisi, ülke kodu, tarih, kullanıcı adı) breakpoint'in üstüne yazılmaz; yazılırsa her çağrı cache'i ıskalar.
+
+**Batch API**: gerçek zamanlı olmayan işler (toplu yeniden üretim, geçmiş ilan analizi) için kullan, %50 indirim sağlar.
+
+Model ID'leri değişebilir. Yeni bir modele geçmeden önce https://platform.claude.com/docs/en/about-claude/models/overview kontrol et ve sor.
+
+---
+
+## 4. Dizin yapısı
+
+```
+/app
+  /(auth)/login, /signup
+  /(app)
+    /listings                  # liste
+    /listings/new              # girdi formu
+    /listings/[id]             # detay + çıktılar
+    /brand                     # marka kiti
+    /settings
+    /settings/disclosure       # K7 ifşa bloğu
+  /p/[slug]                    # public tek-mülk sayfası (auth yok)
+  /api
+    /generate/route.ts
+    /export/[type]/route.ts
+/lib
+  /ai
+    client.ts                  # Anthropic client, tek yerden
+    context.ts                 # ListingContext üretimi
+    generate.ts                # çıktı üreticileri
+    standards.ts               # standart denetimi (§6)
+    repair.ts                  # onarım turu (§6.1)
+    verify.ts                  # K2 doğrulaması (§7.3)
+    orchestrate.ts             # §7.5 zinciri
+    /prompts                   # tüm prompt'lar burada, kodun içine gömme
+      standard.md              # tek büyük sabit önek — cache'lenen blok
+      /generation              # çıktı tipi başına üretim prompt'u
+      claim-extraction.md
+      repair.md
+  /disclosures
+    /templates                 # us.ts, gb.ts, ca.ts, au.ts, ie.ts, nz.ts …
+    render.ts                  # blok metnini üretir
+  /units
+    convert.ts                 # m² ↔ sq ft, kanonik m²
+  /money
+    format.ts                  # ISO 4217 minor unit, Intl.NumberFormat
+  /supabase
+    client.ts, server.ts, types.ts
+  /photos
+    sets.ts                    # portal-safe / marketing-safe ayrımı
+  /render
+    flyer.tsx, social.tsx, page.tsx
+/components
+/supabase/migrations
+/types
+```
+
+**Kural:** prompt metinleri `/lib/ai/prompts` dışında hiçbir yerde yazılmaz. Kod içine gömülü string prompt yasak.
+
+---
+
+## 5. Veri modeli
+
+Tüm tablolarda RLS açık. Kullanıcı yalnızca kendi `agent_id`'sine ait satırları görür.
+
+```sql
+-- Emlakçı profili
+agents
+  id uuid pk references auth.users
+  full_name text not null
+  country_code text not null            -- ISO 3166-1 alpha-2; ilan formunda varsayılan
+  unit_preference text not null default 'metric'
+    check (unit_preference in ('metric','imperial'))
+  currency_code text not null           -- ISO 4217, varsayılan
+  phone text                            -- E.164
+  default_description_limit integer not null default 1000   -- §7.2
+  created_at timestamptz default now()
+
+-- K7: zorunlu ifşa bloğu. Boşsa üretim başlamaz.
+agent_disclosures
+  agent_id uuid pk references agents
+  template_country text                 -- hangi şablon kullanıldı; null = serbest blok
+  fields jsonb                          -- şablon alanları: {"brokerage_name":"…","license_number":"…"}
+  free_text text                        -- şablon yoksa kullanıcının kendi yazdığı blok
+  rendered_block text not null          -- her çıktının altına AYNEN basılan son metin
+  updated_at timestamptz default now()
+
+-- Marka kiti
+brand_kits
+  id uuid pk
+  agent_id uuid references agents
+  logo_path text
+  headshot_path text
+  primary_color text
+  secondary_color text
+  font_choice text
+
+-- İlan
+listings
+  id uuid pk
+  agent_id uuid references agents
+  slug text unique not null             -- public sayfa için
+  country_code text not null            -- ISO 3166-1 alpha-2; mülkün ülkesi (agent'ınki değil)
+  admin_area text                       -- state / province / region / county — opsiyonel
+  locality text not null                -- city / town
+  postal_code text                      -- opsiyonel: bazı ülkelerde yok
+  address_line text not null
+  property_type text not null
+    check (property_type in ('house','apartment','condo','townhouse','land','commercial'))
+  beds numeric                          -- opsiyonel
+  baths numeric                         -- opsiyonel
+  rooms numeric                         -- opsiyonel; Avrupa'da baskın kalıp
+  area_sqm numeric                      -- KANONİK. imperial girdi çevrilerek yazılır
+  lot_sqm numeric                       -- KANONİK
+  year_built integer
+  price_minor_units bigint              -- ISO 4217 minor unit; float YASAK
+  currency_code text not null           -- ISO 4217
+  portal_reference text                 -- MLS no / portal ilan no — serbest, opsiyonel
+  status text check (status in ('draft','active','pending','sold'))
+  created_at timestamptz default now()
+  updated_at timestamptz default now()
+
+-- Kontrollü özellik sözlüğü — K2'nin temeli
+feature_catalog
+  id uuid pk
+  slug text unique not null             -- 'hardwood_floors', 'attached_garage'
+  label text not null
+  category text not null                -- 'interior','exterior','systems','community'
+  value_type text not null default 'none'
+    check (value_type in ('none','number','enum'))
+  value_unit text                       -- 'car','year','kw' — yalnız value_type='number'
+  value_options text[]                  -- yalnız value_type='enum'
+  active boolean default true
+
+-- İlanın özellikleri (serbest metin YOK)
+listing_features
+  listing_id uuid references listings
+  feature_id uuid references feature_catalog
+  value_numeric numeric                 -- value_type='number' ise zorunlu, aksi halde null
+  value_option text                     -- value_type='enum' ise value_options içinden, aksi halde null
+  primary key (listing_id, feature_id)
+
+-- Fotoğraflar — sadece depolama ve meta, piksel dokunulmaz (K1)
+listing_photos
+  id uuid pk
+  listing_id uuid references listings
+  storage_path text not null
+  sort_order integer not null
+  is_front_exterior boolean default false       -- K5
+  third_party_virtually_staged boolean not null -- K6, nullable DEĞİL
+  room_label text
+  created_at timestamptz default now()
+
+-- Üretilen her çıktı
+assets
+  id uuid pk
+  listing_id uuid references listings
+  type text not null      -- 'listing_description','short_description','social_caption',
+                          -- 'reel_script','email','flyer','landing_page','viewing_invite'
+  version integer not null
+  content jsonb not null
+  source text not null check (source in ('generated','repaired','edited'))
+  needs_attention boolean not null default false   -- §6.4 nadir yolu
+  review_id uuid NOT NULL references standards_reviews   -- K11
+  created_at timestamptz default now()
+  unique (listing_id, type, version)
+
+-- Standart denetimi — APPEND ONLY, hiç UPDATE yok (K4)
+standards_reviews
+  id uuid pk
+  listing_id uuid references listings
+  asset_type text not null
+  round integer not null      -- 0 = ilk üretim, 1..2 = onarım turları
+  input_text text not null
+  status text not null        -- 'clean','issues'
+  country_code text not null  -- bağlam olarak modele verilen ülke (§6.2)
+  standard_version text not null
+  model_id text not null
+  reviewed_at timestamptz default now()
+
+standards_findings
+  id uuid pk
+  review_id uuid references standards_reviews
+  category text not null      -- §6.2'deki kategoriler
+  severity text not null      -- 'block','warn','info'
+  excerpt text not null
+  explanation text not null
+  suggestion text
+
+subscriptions
+  agent_id uuid pk references agents
+  plan text check (plan in ('solo','team'))
+  stripe_customer_id text
+  stripe_subscription_id text
+  status text
+```
+
+**Migration kuralı:** şema değişikliği yalnızca `/supabase/migrations` altında numaralı SQL dosyasıyla yapılır. Doğrudan panelden şema değiştirme.
+
+**K4'ün zorlanması:** `standards_reviews` ve `standards_findings` için RLS yalnız INSERT ve SELECT verir. UPDATE ve DELETE politikası **hiç yazılmaz** — kullanıcıya da, servis rolüne de. Bir bulgu düzeltildiğinde eski satır değişmez; bir sonraki turun review'ında o bulgunun yokluğu düzeltmenin kanıtıdır.
+
+**Kanonik birim kuralı:** alan her zaman m² olarak saklanır. `unit_preference = 'imperial'` olan kullanıcı sq ft girer, `/lib/units/convert.ts` çevirir, veritabanına m² yazılır; görüntülemede ve çıktıda geri çevrilir. Veritabanında hiçbir zaman iki birim bir arada bulunmaz.
+
+**Kanonik para kuralı:** `price_minor_units` + `currency_code`. "Cent" varsayımı yoktur — minor unit basamağı para birimine göre değişir (JPY 0, USD/EUR 2, KWD 3). Biçimlendirme `Intl.NumberFormat` ile, `/lib/money/format.ts` üzerinden. Float yasak.
+
+**Nitelikli özellikler (K2'yi genişletir):** `value_type` olmadan katalog yalnızca boolean bilgi taşır; model "attached garage" diyebilir ama "two-car garage" diyemez — dese K2 ihlali olur. `value_numeric` / `value_option` bu boşluğu **serbest metin açmadan** kapatır: kullanıcı yalnız katalogda tanımlı tipte ve tanımlı seçeneklerden değer girer, `verify.ts` iddiayı bu değere karşı doğrular.
+
+**`assets` akışı:** sıra her zaman `standards_reviews` INSERT → `assets` INSERT şeklindedir; FK yönü ve K11 bunu zorunlu kılar. Kullanıcı metni elle düzenlerse eski satır **değiştirilmez**: yeni denetim koşar, `version` artar, `source = 'edited'` yazılır.
+
+**Public sayfa RLS'i (`/p/[slug]`, auth yok):** anon rolü için ayrı, dar okuma politikaları — `listings` yalnız `status = 'active'`, `assets` yalnız `type = 'landing_page'` ve en güncel version, `listing_photos` yalnız o ilanın satırları. Taslak ilanlar ve diğer çıktı tipleri anon'a kapalı. Fotoğraf bucket'ı **private**; public sayfa fotoğrafları server component içinde üretilen signed URL ile servis edilir.
+
+---
+
+## 6. Yazım standardı katmanı
+
+### 6.1 Çalışma şekli — görünmez kalite kapısı
+
+Kullanıcı **denetim raporu görmez.** Zincir arka planda çalışır, sorunları kendi düzeltir ve kullanıcıya temiz metin teslim eder.
+
+```
+round 0   üret (sonnet-5)
+          ├─ iddia doğrulama (haiku, §7.3)      ┐ paralel
+          └─ standart denetimi (sonnet-5, §6.2) ┘
+          │
+          ├─ bulgu yok  → assets INSERT (source='generated') ✓ biter
+          └─ bulgu var  ↓
+
+round 1   onarım (sonnet-5): metin + bulgular + "yalnız bunları düzelt, gerisine dokunma"
+          → yeniden doğrulama + denetim
+          ├─ temiz → assets INSERT (source='repaired') ✓ biter
+          └─ hâlâ var ↓
+
+round 2   ikinci onarım + denetim
+          ├─ temiz → assets INSERT (source='repaired') ✓ biter
+          └─ hâlâ 'block' var → §6.4
+```
+
+- **Sert üst sınır: 2 onarım turu.** Sonsuz döngü yok, maliyet sınırlı (en kötü hâlde çıktı başına 3 üretim + 3 denetim + 3 doğrulama).
+- **Her tur kendi `standards_reviews` satırını yazar** (`round` = 0, 1, 2). Hiçbir satır güncellenmez (K4).
+- Denetim **ayrı bir geçiştir**, üretim prompt'unun içine gömülmez. Gömülürse ne kaydı olur ne de ölçülebilir.
+- `warn` seviyesi de onarımı tetikler. Kullanıcı görmediği için "kullanıcı karar versin" seçeneği yok; düzeltiriz.
+- `info` seviyesi onarımı tetiklemez, sadece kaydedilir.
+
+### 6.2 Standart
+
+**Temel ilke: evi tarif et, evde kimin oturacağını değil.**
+
+Bu ilke tek bir ülkenin hukukundan türemedi ve tek bir ülkeye yazılmadı. ABD, Kanada, İngiltere, İrlanda, Avustralya, Yeni Zelanda ve AB ülkelerinin ayrımcılık düzenlemeleri farklı metinler ama aynı yöne bakıyor: ilan, mülkü anlatmalı, kimin oturmasının uygun olacağını değil. Biz bunu bir **yazım standardı** olarak uyguluyoruz — hangi ülkenin hangi maddesini karşıladığını iddia etmeden (K3).
+
+Kelime listesi kullanma. Piyasada dolaşan yasaklı kelime listeleri hem yanlış pozitif hem yanlış negatif üretiyor. Anlam bazlı değerlendir.
+
+| Kategori | Ne aranır | Örnek |
+|---|---|---|
+| `protected_class_direct` | Kişisel bir özelliğe doğrudan atıf (ırk, renk, din, cinsiyet, cinsel yönelim, aile durumu, ulusal köken, engellilik, yaş, medeni durum, gelir kaynağı) | "Christian community", "no children" |
+| `occupant_targeting` | İdeal sakini tarif etme | "perfect for a growing family", "ideal for young professionals", "great starter home", "empty nesters" |
+| `proxy_language` | Aynı ayrımı dolaylı yapan dil | "safe neighborhood", "exclusive community", dini yapıyı satış argümanı yapmak |
+| `exclusionary` | Dışlayıcı ifade | "adults only", "no wheelchairs", "English speakers preferred" |
+| `steering` | Bölgede kimin yaşadığını anlatma | "quiet, established neighbors" |
+| `unverified_claim` | K2 ihlali — girilmemiş özellik iddiası | Girdide yokken "top-rated schools", "new roof" |
+
+**Önem seviyeleri:**
+- `block` — `protected_class_direct`, `exclusionary`, `unverified_claim`
+- `warn` — `occupant_targeting`, `proxy_language`, `steering`
+- `info` — belirsiz
+
+**Tek standart, ülke çatalı yok.** `country_code` modele **bağlam** olarak verilir (aynı ifade farklı pazarlarda farklı okunabilir) ama kural setini çatallamaz ve `standards_reviews.country_code`'a izlenebilirlik için yazılır. Ülkeye özgü hukuki kural setleri **kapsam dışıdır** (§10) — o yola girersek 195 ülkenin hukukunu iddia etmiş oluruz.
+Ülkeye özgü olan tek şey **ifşa bloğudur** (K7) ve o da bir form, bir kural seti değil.
+
+**Sürüm:** her standart değişikliğinde `standard_version` artar ve `standards_reviews`'a yazılır. Eski kayıtlar yeniden yorumlanmaz.
+
+**`unverified_claim` sınırı — sübjektif dil iddia değildir.** Bu kategori `block` olduğu için tanımı dar tutulmazsa her üretim onarım turuna girer ve maliyet üçe katlanır. Ayrım:
+
+| Sayılır (doğrulanır) | Sayılmaz (puffery) |
+|---|---|
+| Ölçülebilir/kontrol edilebilir önerme: "new roof", "granite countertops", "5 minutes from the station", "recently renovated", "low service charge" | Sübjektif niteleme: "stunning", "charming", "must-see", "beautifully appointed", "a rare find" |
+| Üçüncü tarafa atfedilen olgu: "award-winning district", "sought-after neighborhood" | Genel davet dili: "book your viewing today", "welcome home" |
+
+Kural: **bir cümle yanlış çıkarsa satıcı sorumluluk doğurabiliyorsa iddiadır.** Beğeni bildiren sıfat iddia değildir.
+
+Dikkat: "sought-after neighborhood" hem `unverified_claim` hem `proxy_language` olabilir. İkisi de kaydedilir; en yüksek severity onarımı belirler.
+
+### 6.3 Dil disiplini (K3)
+
+Standart katmanı görünmez olduğu için UI'da onun hakkında **hiç konuşulmaz** — ne övünerek ne özür dileyerek. Kullanıcı "iyi metin" görür, "denetlenmiş metin" değil.
+
+Ürün metninde izinli:
+- "Written to describe the property, not the occupant"
+- "Every output follows the same writing standard"
+- "Review before publishing"
+
+Her yerde yasak:
+- "Compliant", "fair housing approved", "guaranteed safe"
+- "[herhangi bir ülke/yasa] compliant"
+- Yeşil onay tiki + "compliant"
+- Kullanıcıya "we found 3 issues in your text" demek — artık böyle bir ekran yok
+
+### 6.4 Nadir yol — onarılamayan çıktı
+
+İki onarım turundan sonra `block` seviyesinde bulgu kalırsa:
+
+- `assets` satırı `needs_attention = true` ile yazılır (K11 gereği yine de bir review'ı vardır)
+- Çıktı **teslim edilir**, export engellenmez — denetçi değiliz. Ama ilgili cümle inline işaretlenir ve tek satır not düşülür.
+- Not **bir uyum raporu değil, somut bir eylem çağrısıdır.** Kategoriye göre:
+  - `unverified_claim` → "We couldn't match 'granite countertops' to your listing details. Add it to the listing, or edit this line." — kullanıcıyı ilan formuna yönlendirir, çünkü asıl sebep genelde girdinin ince olmasıdır.
+  - diğerleri → "This line needs your eye before publishing."
+- Kullanıcı düzenler ya da olduğu gibi kabul eder; işaret kalkar, yeni `version` yazılır.
+
+Bu yolun **%1'in altında** kalması beklenir. Sık tetikleniyorsa sebep standarttadır, kullanıcıda değil: §9'daki test setiyle bak.
+
+---
+
+## 7. Üretim hattı
+
+### 7.1 ListingContext
+
+Tüm çıktılar tek bir nesneden türer. Bu nesne dışında hiçbir veri prompt'a girmez.
+
+```ts
+type ListingContext = {
+  address: {
+    countryCode: string;      // ISO 3166-1 alpha-2
+    adminArea?: string;
+    locality: string;
+    postalCode?: string;
+    line: string;
+  };
+  propertyType: 'house' | 'apartment' | 'condo' | 'townhouse' | 'land' | 'commercial';
+  specs: {
+    beds?: number;
+    baths?: number;
+    rooms?: number;
+    areaSqm?: number;         // kanonik; sunum birimi ayrı taşınır
+    lotSqm?: number;
+    yearBuilt?: number;
+  };
+  unitPreference: 'metric' | 'imperial';
+  price?: { minorUnits: number; currencyCode: string };
+  features: {
+    slug: string;
+    label: string;
+    category: string;
+    value?: { kind: 'number'; amount: number; unit?: string }
+           | { kind: 'enum'; option: string };   // yalnız katalogda tanımlıysa
+  }[];                                            // yalnızca listing_features
+  photos: { roomLabel?: string; isVirtuallyStaged: boolean }[];
+  agent: { name: string; phone?: string };
+  disclosureBlock: string;    // K7 — çıktının altına aynen basılır, model yeniden yazamaz
+  brand?: { primaryColor: string; secondaryColor: string; logoUrl?: string };
+};
+```
+
+`disclosureBlock` modele "şunu güzelleştir" diye verilmez; üretimden **sonra** kodda eklenir. Model dokunursa lisans numarası bozulur.
+
+### 7.2 Çıktı tipleri
+
+| type | Açıklama | Karakter sınırı |
+|---|---|---|
+| `listing_description` | Ana ilan metni | Yapılandırılabilir, varsayılan 1000 |
+| `short_description` | Kısa versiyon | 250 |
+| `social_caption` | 3-5 varyant (IG/FB) | 2200 |
+| `reel_script` | Senaryo + çekim listesi | — |
+| `email` | "Just Listed" şablonu | — |
+| `flyer` | PDF one-pager | — |
+| `landing_page` | Tek-mülk sayfası içeriği | — |
+| `viewing_invite` | Açık ev / viewing daveti | — |
+
+**`listing_description` sınırı nerede ayarlanır:** portaller farklı limit koyar (yaygın olarak 750 / 1000 / 2000). Varsayılan `agents.default_description_limit`, üretim ekranında ilan bazında override edilebilir. Sınır prompt'a yazılır **ve** üretim sonrası kodda kontrol edilir; aşan çıktı yeniden üretilir, kırpılmaz.
+
+**`viewing_invite` neden bu adı taşıyor:** "open house" ABD/Kanada/Avustralya kalıbı; İngiltere ve Avrupa'nın çoğunda karşılığı "viewing". Tek bir çıktı tipi ikisini de karşılar, metin ülkeye göre uygun terimi seçer.
+
+### 7.3 K2 doğrulaması — kod düzeyinde
+
+Prompt'a "uydurma" demek yeterli değil. Üretimden sonra deterministik doğrulama çalışır:
+
+1. Üretilen metinden iddiaları çıkar (`claude-haiku-4-5-20251001`, yapılandırılmış JSON). Her iddia `verifiable: true|false` taşır — sübjektif niteleme ve davet dili `false` işaretlenir (§6.2'deki puffery tablosu)
+2. Yalnız `verifiable: true` olanları `ListingContext` ile karşılaştır. Nitelikli özelliklerde **değer de** karşılaştırılır: metinde "three-car garage" varken `value_numeric = 2` ise bu da ihlaldir
+3. Karşılığı olmayan her iddia için `unverified_claim` / `block` bulgusu üret → onarım turunu tetikler
+
+Bu adım atlanamaz ve devre dışı bırakılamaz. Adım 1'in `false` işaretlemesi bir kaçış kapısı değildir: model sınıflandırmayı yanlış yaparsa §9'daki test seti yakalar.
+
+### 7.4 Foto setleri
+
+Tek yüklemeden iki set üretilir, **piksel değiştirilmeden** (K1):
+
+**Portal-safe:** bindirme yok, filigran yok, logo yok, yazı yok (K5). Sıralama: `is_front_exterior = true` olan ilk. Uzun kenar için tek bir muhafazakâr varsayılan (2048 px) kullanılır; portaller arasında limit değişir, kullanıcı isterse değiştirir.
+
+**Marketing-safe:** marka çerçevesi, logo, fiyat/adres yazısı serbest. `third_party_virtually_staged = true` olan fotoğraflara görünür "Virtually Staged" etiketi zorunlu, kaldırılamaz (K6).
+
+### 7.5 Orkestrasyon
+
+Bir ilan için tam üretim ≈ 8 çıktı × (üretim + doğrulama + denetim), onarım turlarıyla en kötü hâlde ~72 LLM çağrısı. Kurgu:
+
+- **Tek tuş:** "Generate all outputs". Çıktı başına ayrı buton yok.
+- **Paralel fan-out:** çıktı tipleri bağımsız, paralel işlenir. Her çıktının kendi zinciri sıralıdır (§6.1).
+- **İlerleme:** her çıktı bitince UI'da tek tek görünür; hepsinin bitmesi beklenmez. Kullanıcı onarım turlarını görmez, sadece "generating…" görür.
+- **Kısmi başarısızlık izole edilir:** bir çıktı hata alırsa diğerleri yazılır, o çıktı "retry" durumunda kalır. Yarım kalan zincir `assets` satırı yazmaz.
+- **Ön koşul:** `agent_disclosures.rendered_block` boşsa üretim hiç başlamaz (K7), kullanıcı `/settings/disclosure`'a yönlendirilir.
+
+---
+
+## 8. Kod standartları
+
+- TypeScript strict mode. `any` yasak; kaçınılmazsa yorumla gerekçelendir.
+- Supabase tipleri generate edilir, elle yazılmaz.
+- LLM çağrıları yalnızca `/lib/ai/client.ts` üzerinden. Doğrudan `fetch` ile Anthropic API çağırma.
+- Her LLM çağrısı için: timeout, retry (exponential backoff), hata durumunda kullanıcıya anlamlı mesaj.
+- Server Action'larda girdi doğrulaması zorunlu (Zod).
+- Para `price_minor_units` + `currency_code` olarak saklanır, float yasak, "cent" varsayımı yasak.
+- Alan m² olarak saklanır; çevrim yalnız `/lib/units/convert.ts` içinde.
+- Ülke kodu ISO 3166-1 alpha-2, para birimi ISO 4217, telefon E.164.
+- Tarihler UTC saklanır, görüntülemede yerelleştirilir.
+- Kullanıcıya görünen tüm metinler İngilizce; hiçbir ülke varsayılan/imtiyazlı değil.
+- Yorum satırları İngilizce.
+
+---
+
+## 9. Test
+
+Her fazın sonunda çalışması gerekenler:
+
+- `npm run typecheck` — hatasız
+- `npm run lint` — hatasız
+- Standart motoru için **altın test seti**: en az 30 örnek metin (15 temiz, 15 ihlalli, kategorilere dağılmış, en az 5 farklı ülke bağlamı). Her standart değişikliğinden sonra çalıştırılır. Yanlış negatif kabul edilemez; yanlış pozitif izlenir.
+- K2 doğrulaması için: bilerek uydurma içeren 10 örnek, hepsi yakalanmalı.
+- **Onarım turu için:** 10 ihlalli örnek, hepsi 2 tur içinde temizlenmeli. Temizlenme oranı ölçülür ve kaydedilir — %90'ın altına düşerse §6.4 nadir yolu nadir olmaktan çıkar.
+
+**Test ayrımı:** `npm test` (vitest) saf birim testleridir — API çağrısı yok, her commit'te çalışır. Altın test seti gerçek model çağrısı yapar ve para harcar; ayrı komuttur (`npm run test:golden`), CI'ın varsayılan yolunda değildir.
+
+**Temiz örneklerin işlevi:** 15 temiz örneğin yarısı bilerek puffery yüklüdür ("stunning", "must-see", "welcome home"). Bunlar bulgu üretirse §6.2'deki sınır kaymış demektir — yanlış pozitif artık kullanıcıyı rahatsız etmiyor ama maliyeti üçe katlıyor ve metni gereksiz yere törpülüyor.
+
+---
+
+## 10. Kapsam dışı
+
+Bunlar v1'de **yok**. Talep gelirse "kapsam dışı, §10" de ve yapma:
+
+- AI ile fotoğraf düzenleme / sanal döşeme (K1)
+- **Ülkeye özgü hukuki kural setleri ve hukuki uygunluk denetimi** (K3) — tek evrensel yazım standardı var, hukuk denetimi yok
+- **Hukuki tavsiye, sözleşme metni, ifşa yükümlülüğü danışmanlığı**
+- Çok dilli çıktı — ürün ve çıktılar yalnız İngilizce (v1 sonrasının 1 numaralı maddesi)
+- Sosyal medyaya doğrudan yayın (OAuth, platform onayı — ayrı proje)
+- Portal / MLS / IDX entegrasyonu (K8)
+- Video üretimi
+- CRM / lead takibi
+- Fırsat/kelepir bulma
+- Mobil uygulama
+
+---
+
+## 11. Fazlar ve görev listesi
+
+Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
+
+### Faz 0 — Kurulum
+- [x] Next.js + TypeScript + Tailwind projesi — Next 16.3.3, React 19.2.8, Tailwind 4, TS strict
+- [x] `git init` + ilk commit
+- [ ] Supabase bağlantısı, env yapılandırması — **anahtar bekliyor**
+- [x] `.env.example`, `.gitignore` (+ `.gitattributes`, LF normalizasyonu)
+- [x] typecheck + lint script'leri — `typecheck` önce `next typegen` çalıştırır, yoksa temiz checkout'ta `LayoutProps` bulunamaz
+- [ ] `/lib/ai/client.ts` — Anthropic client, prompt caching desteğiyle
+
+### Faz 1 — Temel (Hafta 1)
+- [ ] Auth (Supabase) — signup, login, oturum
+- [ ] `agents` tablosu + onboarding (ülke, para birimi, birim tercihi)
+- [ ] `agent_disclosures` + `/settings/disclosure` — şablon ve serbest blok (K7)
+- [ ] `/lib/units`, `/lib/money` — çevrim ve biçimlendirme
+- [ ] `brand_kits` — logo/headshot yükleme, renk seçimi
+- [ ] `feature_catalog` seed verisi (en az 80 özellik, kategorili, `value_type` tanımlı)
+- [ ] `listings` CRUD + girdi formu (özellikler seçim listesinden, serbest metin yok)
+- [ ] `listing_photos` yükleme + K6 sorusu + `is_front_exterior` işaretleme
+- [ ] `ListingContext` üretimi (§7.1)
+- [ ] `listing_description` üretimi
+
+### Faz 2 — Standart katmanı (Hafta 2)
+- [ ] Yazım standardı (§6.2), `/lib/ai/prompts/standard.md` — tek cache'lenebilir blok
+- [ ] `standards_reviews` / `standards_findings` + append-only RLS (K4)
+- [ ] Denetim motoru (`/lib/ai/standards.ts`)
+- [ ] K2 doğrulaması (`/lib/ai/verify.ts`)
+- [ ] Onarım turu (`/lib/ai/repair.ts`) + 2 tur üst sınırı
+- [ ] Orkestrasyon (`/lib/ai/orchestrate.ts`, §7.5)
+- [ ] Altın test seti (30 örnek, 5+ ülke) + onarım oranı ölçümü
+- [ ] §6.4 nadir yolu: `needs_attention` işareti ve inline not
+- [ ] Kalan metin çıktıları: `short_description`, `social_caption`, `reel_script`, `email`, `viewing_invite`
+
+### Faz 3 — Doküman, sayfa, ödeme (Hafta 3)
+- [ ] Marka kitiyle renklenen PDF flyer (2 şablon)
+- [ ] Tek-mülk açılış sayfası `/p/[slug]` + K7 ifşa bloğu
+- [ ] Foto seti ayrımı (§7.4) — Portal-safe / Marketing-safe indirme
+- [ ] "Virtually Staged" etiket basma (K6)
+- [ ] Stripe: solo ve team planları, çok para birimli fiyatlandırma
+- [ ] Kullanıcı panosu: ilan listesi, çıktı durumu
+
+### Faz 4 — Kapalı beta (Hafta 4)
+- [ ] Metrik toplama: çoklu çıktı kullanım oranı, ilan/kullanıcı/ay, D30, onarım turu oranı, §6.4 tetiklenme oranı
+- [ ] Kullanım şartları + gizlilik metni (§12)
+- [ ] Erken erişim
+- [ ] Geri bildirim toplama
+
+---
+
+## 12. Yayın öncesi kontrol listesi
+
+Genel duyurudan önce hepsi tamamlanmalı:
+
+- [ ] Kullanım şartlarında: "Outputs are drafts. Review before publishing is the user's responsibility."
+- [ ] Kullanım şartlarında: "This product does not provide legal advice and does not assess compliance with the law of any country."
+- [ ] Hiçbir yerde "guarantee" / "compliant" / "ensure compliance" geçmiyor (K3) — repo genelinde grep ile doğrula
+- [ ] Hiçbir yerde bir ülke adı bir uygunluk iddiasıyla birlikte geçmiyor (K3)
+- [ ] Standart kayıtları gerçekten append-only — UPDATE ve DELETE denemesi SQL ile test edildi (K4)
+- [ ] `assets.review_id` NOT NULL ve bypass edilemiyor (K11) — review'sız insert denemesi test edildi
+- [ ] Portal setinde hiçbir bindirme yok (görsel olarak doğrula)
+- [ ] K6 sorusu atlanamıyor
+- [ ] K7 ifşa bloğu boşken üretim başlamıyor
+- [ ] Anthropic anahtarı istemci bundle'ında yok (build çıktısında grep)
+- [ ] Altın test seti geçiyor, onarım oranı ≥ %90
+- [ ] En az bir avukat kullanım şartlarını ve ürün metnini okudu (ABD + İngiltere/AB perspektifi)
+
+---
+
+## 13. Çalışma protokolü
+
+1. Oturum başında bu dosyayı oku.
+2. Hangi fazda ve hangi görevde olduğunu söyle, sonra başla.
+3. Aynı anda tek görev. Görev bitmeden diğerine geçme.
+4. Görev bitince: typecheck + lint çalıştır, §11'deki kutucuğu işaretle, dosyayı commit et.
+5. §2'deki kurallardan biriyle çelişen bir istek gelirse: **dur, kuralı belirt, sor.** Kendi başına çözüm üretme.
+6. Şema değişikliği için önce onay al.
+7. Kapsam dışı bir talep gelirse §10'a işaret et.
+8. Bir şeyi bilmiyorsan tahmin etme; sor.
+9. §15'teki listede olmayan paket için onay iste; listede olan için isteme.
+10. Bir görev §16'daki açık bir karara dayanıyorsa önce o kararı sor. Karar verilince §16'dan çıkar, ilgili bölüme yaz.
+11. Bu dosyada bir çelişki veya boşluk bulursan sessizce etrafından dolaşma — dosyayı düzelt veya §16'ya yaz.
+12. Tek bir ülkeye özgü bir varsayım koda girmek üzereyse (birim, para, adres, portal, hukuk) dur — §5'teki kanonik kurallara bak.
+
+---
+
+## 14. Ürün konumlandırma (metin yazarken referans al)
+
+Tek cümle: **"One listing in. Everything you need to publish, out."**
+
+Öne çıkan değer sıralaması:
+1. Bir kez gir, sekiz çıktıyı al
+2. Her çıktı yayına hazır — evi anlatır, evde kimin oturacağını değil
+3. Portal ve pazarlama için doğru iki foto seti
+4. Hangi ülkede çalışıyorsan çalış
+
+**Söylenmeyecekler:**
+- "AI ile ilan yazıyoruz" — artık ayırt edici değil
+- "Uyumu garanti ediyoruz" / "compliant" / herhangi bir yasa adı + uygunluk (K3)
+- "Fotoğraflarınızı iyileştiriyoruz" (K1)
+- "Metninizi denetliyoruz" — standart katmanı görünmez, ürün onun üzerinden konuşmuyor (§6.3)
+
+---
+
+## 15. Onaylı bağımlılıklar (K10)
+
+Aşağıdakiler onaylandı; ayrıca sormaya gerek yok. Listede olmayan **her** paket için K10 geçerlidir.
+
+| Faz | Paket | Ne için | Sınır |
+|---|---|---|---|
+| 0 | `@anthropic-ai/sdk` | LLM çağrıları | Yalnız `/lib/ai/client.ts` içinden (§8) |
+| 0 | `@supabase/supabase-js`, `@supabase/ssr` | DB / auth / storage | — |
+| 0 | `zod` | Server Action girdi doğrulaması | — |
+| 1 | `sharp` | Resize, format dönüştürme, kompozit | **Yalnız K1'in izin verdiği işlemler.** Piksel içeriğini değiştiren hiçbir çağrı (blur, sharpen, renk düzeltme, nesne kaldırma) kullanılmaz |
+| 2 | `vitest` | Test runner | — |
+| 3 | `@react-pdf/renderer` | PDF flyer | — |
+
+**Kalıcı yasak:** görsel üretim/düzenleme modeli veya kütüphanesi (K1). Bu, K10'un onay mekanizmasıyla aşılamaz — K1 pazarlığa kapalıdır.
+
+---
+
+## 16. Açık kararlar
+
+Karara bağlanmamış maddeler. Karar verilince bu bölümden ilgili §'ye taşınır.
+
+**A16.1 — `team` planı ne demek?** `agents` şu an `auth.users` ile 1:1; takım içi ilan paylaşımı yok. İki yol:
+1. **Koltuk faturalaması** — her agent kendi hesabını kullanır, `team` sadece ödeme paketidir. Şema değişmez.
+2. **Gerçek takım** — `teams` + `team_members`, `listings.team_id`, paylaşılan marka kiti, RLS'in takım kapsamına genişlemesi.
+
+*Öneri: v1'de (1). (2)'yi seçeceksek şimdi seçmek gerekir; Faz 3'te geçmek RLS'in tamamını yeniden yazmak olur.*
+
+**A16.2 — Hangi ülkeler için ifşa şablonu (K7)?** Ürün İngilizce olduğu için gerçekçi ilk pazar İngilizce konuşan ülkeler. *Öneri: US, GB, CA, AU, IE, NZ için şablon; diğer tüm ülkeler ilk günden serbest blokla çalışır.* Şablon eklemek sonradan kolay, şemayı etkilemez.
+
+**A16.3 — Auth yöntemi.** Supabase e-posta + şifre (doğrulamalı) mi, magic link mi? *Öneri: e-posta + şifre.*
+
+**A16.4 — Public sayfa indekslenmeli mi?** `/p/[slug]` arama motorlarına açık mı? Satılan ilana ne olur? *Öneri: `status = 'active'` iken indekslenebilir, `sold` olunca `noindex` + "no longer on the market" bandı.*
+
+**A16.5 — Fiyatlandırma.** Eski plan ABD'ye göreydi ($29 / $89). Küresel üründe tek para birimi mi, bölgesel fiyat mı? *Öneri: v1'de tek para birimi (USD), Stripe'ın yerel ödeme yöntemleri açık. Bölgesel fiyatlandırma beta verisinden sonra.*
