@@ -106,15 +106,22 @@ Model ID'leri değişebilir. Yeni bir modele geçmeden önce https://platform.cl
 ## 4. Dizin yapısı
 
 ```
+proxy.ts                       # Next 16'da middleware.ts'in yeni adı; session yeniler
 /app
-  /(auth)/login, /signup
+  /(auth)
+    layout.tsx
+    actions.ts                 # signUp / signIn / signOut — Zod doğrulamalı
+    auth-form.tsx              # paylaşılan client form
+    /login, /signup, /check-email
   /(app)
+    layout.tsx                 # auth kapısı: getClaims() yoksa /login
     /listings                  # liste
     /listings/new              # girdi formu
     /listings/[id]             # detay + çıktılar
     /brand                     # marka kiti
     /settings
     /settings/disclosure       # K7 ifşa bloğu
+  /auth/confirm/route.ts       # e-posta doğrulama linkini oturuma çevirir
   /p/[slug]                    # public tek-mülk sayfası (auth yok)
   /api
     /generate/route.ts
@@ -141,7 +148,10 @@ Model ID'leri değişebilir. Yeni bir modele geçmeden önce https://platform.cl
   /money
     format.ts                  # ISO 4217 minor unit, Intl.NumberFormat
   /supabase
-    client.ts, server.ts, types.ts
+    client.ts                  # tarayıcı
+    server.ts                  # Server Component / Action / Route Handler
+    proxy.ts                   # updateSession — kök proxy.ts bunu çağırır
+    types.ts                   # GENERATED, elle yazma (§8)
   /photos
     sets.ts                    # portal-safe / marketing-safe ayrımı
   /render
@@ -301,6 +311,13 @@ subscriptions
 - Data API: **açık** — `pgrst_ddl_watch` / `pgrst_drop_watch` event trigger'ları mevcut.
 - "Expose new tables automatically": **kapalı** — `postgres` rolünün `public` şemasındaki default privileges'ında `anon`/`authenticated` için `arwd` yok (`Dxtm` kalıntısı var, ilk migration'da temizlenecek).
 - "Automatic RLS": **açık** — `ensure_rls` event trigger'ı aktif.
+
+**Panelde yapılması gereken tek ayar — e-posta şablonu.** Auth → Templates → "Confirm signup" şablonunda `{{ .ConfirmationURL }}` yerine şunu yaz:
+```
+{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email
+```
+Sebebi: varsayılan şablon PKCE `code` akışını kullanıyor ve `code_verifier` kayıt olan tarayıcının çerezinde duruyor. Kullanıcı bilgisayarda kayıt olup e-postayı telefonundan açarsa doğrulama başarısız olur — ki insanlar tam olarak bunu yapar. `token_hash` cihazdan bağımsız çalışır.
+`/auth/confirm` şu an **ikisini de** kabul ediyor, yani şablon değişmeden de auth çalışır; değiştirmek cihaz değiştirme senaryosunu kurtarır.
 
 **Bilinen yanlış pozitif — panik yapma.** Supabase güvenlik denetçisi `public.rls_auto_enable()` için "anon bu SECURITY DEFINER fonksiyonu çağırabilir" uyarısı veriyor. Vermiyor: fonksiyon `RETURNS event_trigger`, doğrudan çağrıldığında Postgres `trigger functions can only be called as triggers` hatası döndürüyor — test edildi. Lint yalnız "SECURITY DEFINER + public şema + EXECUTE herkeste" kalıbına bakıyor, dönüş tipini görmüyor. Otomatik RLS açık kaldığı sürece bu uyarı listede kalacak.
 
@@ -581,7 +598,7 @@ Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
 - [x] `/lib/ai/client.ts` — Anthropic client, prompt caching desteğiyle
 
 ### Faz 1 — Temel (Hafta 1)
-- [ ] Auth (Supabase) — e-posta + şifre (doğrulamalı), signup, login, oturum
+- [x] Auth (Supabase) — e-posta + şifre (doğrulamalı), signup, login, oturum. **Panelde bir ayar bekliyor, aşağıya bak**
 - [ ] `agents` tablosu + onboarding (ülke, para birimi, birim tercihi)
 - [ ] `agent_disclosures` + `/settings/disclosure` — US/GB/CA/AU/IE/NZ şablonları + serbest blok (K7)
 - [ ] `/lib/units`, `/lib/money` — çevrim ve biçimlendirme
