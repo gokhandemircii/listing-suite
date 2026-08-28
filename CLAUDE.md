@@ -297,10 +297,12 @@ subscriptions
 
 **Migration kuralı:** şema değişikliği yalnızca `/supabase/migrations` altında numaralı SQL dosyasıyla yapılır. Doğrudan panelden şema değiştirme.
 
-**Proje ayarları (kurulumda seçildi, değiştirme):**
-- Data API: **açık** — `supabase-js` / `@supabase/ssr` bunun üstünden çalışır.
-- "Expose new tables automatically": **kapalı** — yeni tabloya otomatik yetki verilmez.
-- "Automatic RLS": **açık** — `public` şemasındaki her yeni tabloda RLS otomatik açılır.
+**Proje ayarları (kurulumda seçildi, değiştirme).** Proje ref: `dltdopginoviujjzqgdz`, bölge `us-east-1`, org `web2`. Üçü de veritabanına sorularak doğrulandı:
+- Data API: **açık** — `pgrst_ddl_watch` / `pgrst_drop_watch` event trigger'ları mevcut.
+- "Expose new tables automatically": **kapalı** — `postgres` rolünün `public` şemasındaki default privileges'ında `anon`/`authenticated` için `arwd` yok (`Dxtm` kalıntısı var, ilk migration'da temizlenecek).
+- "Automatic RLS": **açık** — `ensure_rls` event trigger'ı aktif.
+
+**Bilinen yanlış pozitif — panik yapma.** Supabase güvenlik denetçisi `public.rls_auto_enable()` için "anon bu SECURITY DEFINER fonksiyonu çağırabilir" uyarısı veriyor. Vermiyor: fonksiyon `RETURNS event_trigger`, doğrudan çağrıldığında Postgres `trigger functions can only be called as triggers` hatası döndürüyor — test edildi. Lint yalnız "SECURITY DEFINER + public şema + EXECUTE herkeste" kalıbına bakıyor, dönüş tipini görmüyor. Otomatik RLS açık kaldığı sürece bu uyarı listede kalacak.
 
 **Yetki kuralı — K4'ün ikinci katmanı.** Otomatik yetki kapalı olduğu için her migration kendi `grant` satırlarını yazar. Bu bir zahmet değil, kuralın kendisidir: yetki verilmemiş bir işlem RLS politikası olsa bile yapılamaz.
 ```sql
@@ -573,7 +575,7 @@ Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
 ### Faz 0 — Kurulum
 - [x] Next.js + TypeScript + Tailwind projesi — Next 16.3.3, React 19.2.8, Tailwind 4, TS strict
 - [x] `git init` + ilk commit
-- [ ] Supabase bağlantısı, env yapılandırması — **anahtar bekliyor**
+- [x] Supabase bağlantısı, env yapılandırması — proje `dltdopginoviujjzqgdz` (us-east-1), canlı sorguyla doğrulandı
 - [x] `.env.example`, `.gitignore` (+ `.gitattributes`, LF normalizasyonu)
 - [x] typecheck + lint script'leri — `typecheck` önce `next typegen` çalıştırır, yoksa temiz checkout'ta `LayoutProps` bulunamaz
 - [x] `/lib/ai/client.ts` — Anthropic client, prompt caching desteğiyle
