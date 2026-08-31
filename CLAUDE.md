@@ -360,7 +360,19 @@ grant select on listings, assets, listing_photos to anon;
 ```
 Böylece K4 "UPDATE politikası yazmayı unutmadık" değil, "UPDATE yetkisi veritabanında yok" seviyesinde durur. Politika unutulabilir; verilmemiş yetki unutulamaz.
 
-**K4'ün zorlanması:** `standards_reviews` ve `standards_findings` için RLS yalnız INSERT ve SELECT verir. UPDATE ve DELETE politikası **hiç yazılmaz** — kullanıcıya da, servis rolüne de. Bir bulgu düzeltildiğinde eski satır değişmez; bir sonraki turun review'ında o bulgunun yokluğu düzeltmenin kanıtıdır.
+**K4'ün zorlanması:** `standards_reviews` ve `standards_findings` için RLS yalnız INSERT ve SELECT verir. UPDATE ve DELETE politikası **hiç yazılmaz**. Bir bulgu düzeltildiğinde eski satır değişmez; bir sonraki turun review'ında o bulgunun yokluğu düzeltmenin kanıtıdır.
+
+**Politikalar servis rolünü bağlamaz — yetkiler bağlar.** Canlı veritabanında ölçüldü: `service_role` ve `postgres` rollerinde `rolbypassrls = true`, yani RLS politikaları onlar için görünmez, `force row level security` bile bunu değiştirmez (BYPASSRLS, FORCE'u yener). Dolayısıyla katmanların yükü eşit değil:
+
+| Katman | Kimi durdurur |
+|---|---|
+| UPDATE/DELETE politikası yazmamak | `authenticated` — her PostgREST isteğinin geldiği rol |
+| UPDATE/DELETE/TRUNCATE **yetkisi vermemek** | `service_role` — RLS'i baypas eder, yalnız eksik yetki durdurur. **Asıl taşıyıcı katman bu** |
+| `force row level security` | BYPASSRLS'i olmayan bir tablo sahibi. Migration rolünü durdurmaz |
+
+`service_role`'un TRUNCATE yetkisi şema varsayılanlarından geliyordu ve migration 0008 ile geri alındı; TRUNCATE RLS'e tabi değildir, WHERE almaz ve tabloyu tek seferde boşaltır.
+
+K4'ün dürüst ifadesi: **uygulamanın erişebildiği hiçbir rol bir satırı değiştiremez veya silemez.** Migration rolü değiştirebilir — çünkü tabloyu düşürebilir de; hiçbir politika düzeni bunu değiştirmez. §12'deki "UPDATE denemesi test edildi" maddesi bu yüzden **`authenticated` rolüyle** koşulmalıdır; migration rolüyle koşulursa geçer ve hiçbir şey kanıtlamaz.
 
 **Kanonik birim kuralı:** alan her zaman m² olarak saklanır. `unit_preference = 'imperial'` olan kullanıcı sq ft girer, `/lib/units/convert.ts` çevirir, veritabanına m² yazılır; görüntülemede ve çıktıda geri çevrilir. Veritabanında hiçbir zaman iki birim bir arada bulunmaz.
 
@@ -642,7 +654,7 @@ Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
 
 ### Faz 2 — Standart katmanı (Hafta 2)
 - [x] Yazım standardı (§6.2), `/lib/ai/prompts/standard.md` — tek cache'lenebilir blok (~2.335 token). `STANDARD_VERSION` + parmak izi testi: standart değişip sürüm artmazsa `npm run check` kırılır
-- [ ] `standards_reviews` / `standards_findings` + append-only RLS (K4)
+- [x] `standards_reviews` / `standards_findings` + append-only RLS (K4) — UPDATE/DELETE politikası ve yetkisi yok, `service_role`'un TRUNCATE'i geri alındı (0008)
 - [ ] Denetim motoru (`/lib/ai/standards.ts`)
 - [ ] K2 doğrulaması (`/lib/ai/verify.ts`)
 - [ ] Onarım turu (`/lib/ai/repair.ts`) + 2 tur üst sınırı
@@ -675,7 +687,7 @@ Genel duyurudan önce hepsi tamamlanmalı:
 - [ ] Kullanım şartlarında: "This product does not provide legal advice and does not assess compliance with the law of any country."
 - [ ] Hiçbir yerde "guarantee" / "compliant" / "ensure compliance" geçmiyor (K3) — repo genelinde grep ile doğrula
 - [ ] Hiçbir yerde bir ülke adı bir uygunluk iddiasıyla birlikte geçmiyor (K3)
-- [ ] Standart kayıtları gerçekten append-only — UPDATE ve DELETE denemesi SQL ile test edildi (K4)
+- [ ] Standart kayıtları gerçekten append-only — UPDATE, DELETE **ve TRUNCATE** denemesi **`authenticated` ve `service_role` rolleriyle** test edildi (K4). Migration rolüyle test etmek geçer ve hiçbir şey kanıtlamaz (§5)
 - [ ] `assets.review_id` NOT NULL ve bypass edilemiyor (K11) — review'sız insert denemesi test edildi
 - [ ] Portal setinde hiçbir bindirme yok (görsel olarak doğrula)
 - [ ] K6 sorusu atlanamıyor
