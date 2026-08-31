@@ -113,8 +113,11 @@ proxy.ts                       # Next 16'da middleware.ts'in yeni adı; session 
     actions.ts                 # signUp / signIn / signOut — Zod doğrulamalı
     auth-form.tsx              # paylaşılan client form
     /login, /signup, /check-email
+  /(onboarding)
+    layout.tsx                 # auth var + profil YOK; profil varsa /listings
+    /onboarding                # ülke, para birimi, birim tercihi
   /(app)
-    layout.tsx                 # auth kapısı: getClaims() yoksa /login
+    layout.tsx                 # iki kapı: oturum yoksa /login, profil yoksa /onboarding
     /listings                  # liste
     /listings/new              # girdi formu
     /listings/[id]             # detay + çıktılar
@@ -143,9 +146,12 @@ proxy.ts                       # Next 16'da middleware.ts'in yeni adı; session 
   /disclosures
     /templates                 # us.ts, gb.ts, ca.ts, au.ts, ie.ts, nz.ts …
     render.ts                  # blok metnini üretir
+  /geo
+    countries.ts               # GENERATED: 250 ülke (249 ISO + XK)
   /units
     convert.ts                 # m² ↔ sq ft, kanonik m²
   /money
+    currencies.ts              # GENERATED: 162 ISO 4217 kodu
     format.ts                  # ISO 4217 minor unit, Intl.NumberFormat
   /supabase
     client.ts                  # tarayıcı
@@ -601,7 +607,7 @@ Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
 
 ### Faz 1 — Temel (Hafta 1)
 - [x] Auth (Supabase) — e-posta + şifre (doğrulamalı), signup, login, oturum. **Panelde bir ayar bekliyor, aşağıya bak**
-- [ ] `agents` tablosu + onboarding (ülke, para birimi, birim tercihi)
+- [x] `agents` tablosu + onboarding (ülke, para birimi, birim tercihi)
 - [ ] `agent_disclosures` + `/settings/disclosure` — US/GB/CA/AU/IE/NZ şablonları + serbest blok (K7)
 - [ ] `/lib/units`, `/lib/money` — çevrim ve biçimlendirme
 - [ ] `brand_kits` — logo/headshot yükleme, renk seçimi

@@ -4,10 +4,16 @@ import { signOut } from "@/app/(auth)/actions";
 import { createClient } from "@/lib/supabase/server";
 
 /**
- * The auth gate for everything inside (app).
+ * Two gates for everything inside (app).
  *
- * Uses getClaims() rather than getSession(): a session read from cookies is
- * whatever the browser sent, while getClaims() verifies the token signature.
+ * Signed in — uses getClaims() rather than getSession(): a session read from
+ * cookies is whatever the browser sent, while getClaims() verifies the token
+ * signature.
+ *
+ * Onboarded — a signed-in user without an agents row cannot get past here.
+ * ListingContext (section 7.1) needs country, currency and unit preference to
+ * exist, so letting someone reach the listing form without them only moves the
+ * failure somewhere harder to explain.
  */
 export default async function AppLayout({
   children,
@@ -17,8 +23,17 @@ export default async function AppLayout({
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const email = data?.claims?.email;
+  const userId = data?.claims?.sub;
 
-  if (!data?.claims?.sub) redirect("/login");
+  if (typeof userId !== "string") redirect("/login");
+
+  const { data: agent } = await supabase
+    .from("agents")
+    .select("id")
+    .eq("id", userId)
+    .maybeSingle();
+
+  if (!agent) redirect("/onboarding");
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
