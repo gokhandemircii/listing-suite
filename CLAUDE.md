@@ -132,7 +132,8 @@ proxy.ts                       # Next 16'da middleware.ts'in yeni adı; session 
 /lib
   /ai
     client.ts                  # Anthropic client, tek yerden
-    context.ts                 # ListingContext üretimi
+    context.ts                 # ListingContext tipi + saf kurulum + promptFacts
+    load-context.ts            # server-only; veritabanından okur, context.ts'i çağırır
     generate.ts                # çıktı üreticileri
     standards.ts               # standart denetimi (§6)
     repair.ts                  # onarım turu (§6.1)
@@ -515,6 +516,8 @@ type ListingContext = {
 
 `disclosureBlock` modele "şunu güzelleştir" diye verilmez; üretimden **sonra** kodda eklenir. Model dokunursa lisans numarası bozulur.
 
+Bu kural bir yorum değil, bir fonksiyon: **`promptFacts(context)`** modele giden alt kümeyi üretir ve içinde `disclosureBlock` da `brand` de **yoktur**. Prompt'lar `ListingContext`'i doğrudan almaz, `promptFacts()` çıktısını alır. Alan ve fiyat bu adımda zaten emlakçının biriminde biçimlendirilmiş string olarak geçer — modelden birim çevirisi istemek, `/lib/units`'in doğru yaptığı aritmetiği ona yeniden yaptırmaktır.
+
 ### 7.2 Çıktı tipleri
 
 | type | Açıklama | Karakter sınırı |
@@ -632,7 +635,7 @@ Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
 - [x] `feature_catalog` seed verisi — 112 özellik (interior 37, exterior 32, systems 26, community 17; 90 boolean, 16 sayılı, 6 enum)
 - [x] `listings` CRUD + girdi formu — `listings` + `listing_features`, `/listings`, `/listings/new`, `/listings/[id]`; değer doğrulaması trigger'da
 - [x] `listing_photos` yükleme + K6 sorusu + `is_front_exterior` işaretleme — private `listing-photos` bucket, sharp yalnız resize + format (K1), `/lib/photos/sets.ts` sıralama
-- [ ] `ListingContext` üretimi (§7.1)
+- [x] `ListingContext` üretimi (§7.1) — `promptFacts()` modele giden alt kümeyi süzer: `disclosureBlock` ve `brand` içeride yok
 - [ ] `listing_description` üretimi
 
 ### Faz 2 — Standart katmanı (Hafta 2)

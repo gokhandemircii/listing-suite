@@ -124,6 +124,31 @@ export function formatMoney(
   }).format(toDecimalString(minorUnits, digits));
 }
 
+/**
+ * Display form for a PRICE, which is what a listing quotes.
+ *
+ * formatMoney always shows the currency full precision, which is right for an
+ * amount that has minor units and wrong for a property price: no listing in
+ * any market is advertised at GBP 450,000.00. A whole amount drops the
+ * decimals; one that actually carries minor units keeps every digit the
+ * currency has, so nothing is hidden by rounding.
+ */
+export function formatPrice(
+  minorUnits: number,
+  currencyCode: string,
+  locale = "en-US",
+): string {
+  const digits = minorUnitDigits(currencyCode);
+  const carriesFraction = digits > 0 && minorUnits % 10 ** digits !== 0;
+
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency: currencyCode,
+    minimumFractionDigits: carriesFraction ? digits : 0,
+    maximumFractionDigits: digits,
+  }).format(toDecimalString(minorUnits, digits));
+}
+
 /** Value for a form field: no symbol, no grouping, so it parses back exactly. */
 export function toInputValue(minorUnits: number, currencyCode: string): string {
   return toDecimalString(minorUnits, minorUnitDigits(currencyCode));

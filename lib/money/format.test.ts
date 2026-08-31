@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   formatMoney,
+  formatPrice,
   isSupportedCurrency,
   minorUnitDigits,
   parseMoney,
@@ -140,5 +141,32 @@ describe("isSupportedCurrency", () => {
     expect(isSupportedCurrency("ZZZ")).toBe(false);
     expect(isSupportedCurrency("XYZ")).toBe(false);
     expect(isSupportedCurrency("AAA")).toBe(false);
+  });
+});
+
+describe("formatPrice", () => {
+  it("drops decimals a whole price does not need", () => {
+    // No market advertises a house at 450,000.00.
+    expect(formatPrice(45_000_000, "GBP")).toBe("£450,000");
+    expect(formatPrice(0, "USD")).toBe("$0");
+  });
+
+  it("keeps minor units when a price actually carries them", () => {
+    expect(formatPrice(45_000_050, "GBP")).toBe("£450,000.50");
+  });
+
+  it("is unchanged for a currency with no minor units", () => {
+    expect(formatPrice(45_000_000, "JPY")).toBe("¥45,000,000");
+  });
+
+  it("respects a three-decimal currency in both directions", () => {
+    // Intl puts a non-breaking space after the code, so compare on digits.
+    expect(formatPrice(285_000, "KWD").replace(/ /g, " ")).toBe("KWD 285");
+    expect(formatPrice(285_750, "KWD").replace(/ /g, " ")).toBe("KWD 285.750");
+  });
+
+  it("never rounds a fractional amount away", () => {
+    // 450,000.01 must not become 450,000.
+    expect(formatPrice(45_000_001, "GBP")).toBe("£450,000.01");
   });
 });
