@@ -1,0 +1,128 @@
+/**
+ * What goes into a prompt, and what comes out the other side.
+ *
+ * Pure module, so both halves are testable without an API key: the facts a
+ * model is shown, and the assembly of the finished text around what it wrote.
+ */
+
+import { COUNTRIES } from "@/lib/geo/countries";
+import { PROPERTY_TYPE_LABELS } from "@/lib/listings/form";
+import { VIRTUALLY_STAGED_NOTICE } from "@/lib/photos/sets";
+
+import type { ListingContext, PromptFacts } from "./context";
+
+const SEPARATOR = "\n\n";
+
+function countryName(code: string): string {
+  return COUNTRIES.find((country) => country.code === code)?.name ?? code;
+}
+
+function line(label: string, value: string | number | undefined): string | null {
+  if (value === undefined || value === "") return null;
+  return `${label}: ${value}`;
+}
+
+/**
+ * The variable half of the request (section 3): everything below the cache
+ * breakpoint. Rendered as labelled lines rather than JSON because the feature
+ * list needs to read as a closed set, and "the complete list" says that more
+ * plainly than an array does.
+ */
+export function renderFacts(facts: PromptFacts, characterLimit: number): string {
+  const sections: string[] = [
+    `Maximum length: ${characterLimit} characters, including spaces.`,
+    [
+      "PROPERTY",
+      line("Type", PROPERTY_TYPE_LABELS[facts.propertyType]),
+      line("Address", facts.address.line),
+      line("City or town", facts.address.locality),
+      line("Region", facts.address.adminArea),
+      line("Postal code", facts.address.postalCode),
+      line("Country", countryName(facts.address.countryCode)),
+    ]
+      .filter((entry): entry is string => entry !== null)
+      .join("\n"),
+  ];
+
+  const specs = [
+    line("Bedrooms", facts.specs.beds),
+    line("Bathrooms", facts.specs.baths),
+    line("Rooms", facts.specs.rooms),
+    line("Interior area", facts.specs.interiorArea),
+    line("Lot size", facts.specs.lotArea),
+    line("Year built", facts.specs.yearBuilt),
+    line("Price", facts.price),
+  ].filter((entry): entry is string => entry !== null);
+
+  sections.push(
+    specs.length > 0
+      ? ["SPECIFICATION", ...specs].join("\n")
+      : "SPECIFICATION\nNone recorded.",
+  );
+
+  // The closed-set framing is the point. A feature that is not on this list
+  // does not exist for this description (K2).
+  sections.push(
+    facts.features.length > 0
+      ? [
+          "FEATURES — this is the complete list. The property has nothing else.",
+          ...facts.features.map((feature) => `- ${feature}`),
+        ].join("\n")
+      : "FEATURES — this is the complete list. The property has nothing else.\nNone recorded.",
+  );
+
+  if (facts.photoRooms.length > 0) {
+    sections.push(
+      [
+        "ROOMS THAT HAVE BEEN PHOTOGRAPHED",
+        ...facts.photoRooms.map((room) => `- ${room}`),
+      ].join("\n"),
+    );
+  }
+
+  return sections.join(SEPARATOR);
+}
+
+/**
+ * The two lines the system owns.
+ *
+ * K6: a listing whose photos were virtually staged by a third party carries a
+ * standard notice. K7: the disclosure block is printed verbatim underneath.
+ * Neither is written by a model — a model that rewrites a licence number
+ * produces a wrong licence number, and a staging notice a model paraphrased
+ * would stop being a standard notice.
+ */
+export function outputSuffix(context: ListingContext): string {
+  const parts: string[] = [];
+
+  if (context.photos.some((photo) => photo.isVirtuallyStaged)) {
+    parts.push(VIRTUALLY_STAGED_NOTICE);
+  }
+
+  parts.push(context.disclosureBlock.trim());
+
+  return parts.join(SEPARATOR);
+}
+
+/**
+ * How many characters the description itself may use.
+ *
+ * The limit a portal enforces applies to the field as published, and the
+ * suffix is published in that same field — so the model's budget is the limit
+ * minus what the system is going to add. Asking for the full limit and then
+ * appending to it produces copy that is over length every single time.
+ */
+export function bodyCharacterBudget(
+  context: ListingContext,
+  characterLimit: number,
+): number {
+  const suffix = outputSuffix(context);
+  return characterLimit - suffix.length - SEPARATOR.length;
+}
+
+export function assembleListingOutput(
+  body: string,
+  context: ListingContext,
+): string {
+  return [body.trim(), outputSuffix(context)].join(SEPARATOR);
+}

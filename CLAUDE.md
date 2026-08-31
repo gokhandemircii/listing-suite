@@ -531,7 +531,9 @@ Bu kural bir yorum değil, bir fonksiyon: **`promptFacts(context)`** modele gide
 | `landing_page` | Tek-mülk sayfası içeriği | — |
 | `viewing_invite` | Açık ev / viewing daveti | — |
 
-**`listing_description` sınırı nerede ayarlanır:** portaller farklı limit koyar (yaygın olarak 750 / 1000 / 2000). Varsayılan `agents.default_description_limit`, üretim ekranında ilan bazında override edilebilir. Sınır prompt'a yazılır **ve** üretim sonrası kodda kontrol edilir; aşan çıktı yeniden üretilir, kırpılmaz.
+**`listing_description` sınırı nerede ayarlanır:** portaller farklı limit koyar (yaygın olarak 750 / 1000 / 2000). Varsayılan `agents.default_description_limit`, üretim ekranında ilan bazında override edilebilir. Sınır prompt'a yazılır **ve** üretim sonrası kodda kontrol edilir; aşan çıktı yeniden üretilir, kırpılmaz (üst sınır 3 deneme, sonra hata).
+
+**Modele verilen sınır, portalın sınırı değildir.** Portal yayımlanan alanı sayar; ifşa bloğu (K7) ve varsa sanal döşeme satırı (K6) da o alanda yayımlanır. Dolayısıyla modele verilen bütçe `limit − (ek metnin uzunluğu)` olur — `bodyCharacterBudget()`. Modelden tam sınır kadar isteyip üstüne ek yapmak her seferinde sınırı aşar. İfşa bloğu alanı yiyip 200 karakterin altına düşürüyorsa üretim hiç başlamaz ve kullanıcıya sebebi söylenir.
 
 **`viewing_invite` neden bu adı taşıyor:** "open house" ABD/Kanada/Avustralya kalıbı; İngiltere ve Avrupa'nın çoğunda karşılığı "viewing". Tek bir çıktı tipi ikisini de karşılar, metin ülkeye göre uygun terimi seçer.
 
@@ -636,7 +638,7 @@ Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
 - [x] `listings` CRUD + girdi formu — `listings` + `listing_features`, `/listings`, `/listings/new`, `/listings/[id]`; değer doğrulaması trigger'da
 - [x] `listing_photos` yükleme + K6 sorusu + `is_front_exterior` işaretleme — private `listing-photos` bucket, sharp yalnız resize + format (K1), `/lib/photos/sets.ts` sıralama
 - [x] `ListingContext` üretimi (§7.1) — `promptFacts()` modele giden alt kümeyi süzer: `disclosureBlock` ve `brand` içeride yok
-- [ ] `listing_description` üretimi
+- [x] `listing_description` üretimi — üretir ve gösterir, **`assets`'e yazmaz**. K11 gereği bir çıktı satırı ancak kendi review kaydıyla var olabilir; o kayıt Faz 2'de doğuyor. Kalıcılık Faz 2'de eklenir, K11 esnetilmedi
 
 ### Faz 2 — Standart katmanı (Hafta 2)
 - [ ] Yazım standardı (§6.2), `/lib/ai/prompts/standard.md` — tek cache'lenebilir blok

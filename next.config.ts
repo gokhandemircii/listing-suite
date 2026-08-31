@@ -1,6 +1,13 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Prompts are .md files read at runtime (section 4). Tracing does not follow
+  // a readFileSync path, so they are listed here explicitly — without this the
+  // build succeeds and generation fails in production with ENOENT.
+  outputFileTracingIncludes: {
+    "/**": ["./lib/ai/prompts/**/*.md"],
+  },
+
   experimental: {
     serverActions: {
       // Server actions cap the request body at 1 MB by default, which a logo

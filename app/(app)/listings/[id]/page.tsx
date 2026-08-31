@@ -11,6 +11,7 @@ import {
   loadSelectedFeatures,
   toFormValues,
 } from "../queries";
+import { Description } from "./description";
 import { Photos } from "./photos";
 
 export const metadata = { title: "Listing" };
@@ -31,7 +32,11 @@ export default async function ListingPage({
   // to someone else comes back empty and reads as not found — which is what it
   // is, from here.
   const [{ data: agent }, { data: listing }, catalog] = await Promise.all([
-    supabase.from("agents").select("unit_preference").eq("id", userId).maybeSingle(),
+    supabase
+      .from("agents")
+      .select("unit_preference, default_description_limit")
+      .eq("id", userId)
+      .maybeSingle(),
     supabase
       .from("listings")
       .select(
@@ -75,6 +80,13 @@ export default async function ListingPage({
 
       <div className="mt-12 border-t border-black/10 pt-10 dark:border-white/15">
         <Photos listingId={listing.id} photos={photos} />
+      </div>
+
+      <div className="mt-12 border-t border-black/10 pt-10 dark:border-white/15">
+        <Description
+          listingId={listing.id}
+          defaultCharacterLimit={agent.default_description_limit}
+        />
       </div>
 
       <div className="mt-12 border-t border-black/10 pt-6 dark:border-white/15">
