@@ -20,10 +20,13 @@ export function minorUnitDigits(currencyCode: string): number {
   const cached = digitsCache.get(currencyCode);
   if (cached !== undefined) return cached;
 
-  const digits = new Intl.NumberFormat("en", {
-    style: "currency",
-    currency: currencyCode,
-  }).resolvedOptions().maximumFractionDigits;
+  // Always defined for style "currency"; the optional type covers the other
+  // number formats. The fallback is unreachable in practice.
+  const digits =
+    new Intl.NumberFormat("en", {
+      style: "currency",
+      currency: currencyCode,
+    }).resolvedOptions().maximumFractionDigits ?? 2;
 
   digitsCache.set(currencyCode, digits);
   return digits;
@@ -77,26 +80,30 @@ export function parseMoney(
     return { ok: false, reason: "too_many_decimals", allowedDecimals: digits };
   }
 
-  const padded = fraction.padEnd(digits, "0");
-  const minor =
-    BigInt(whole) * 10n ** BigInt(digits) + BigInt(padded === "" ? "0" : padded);
+  // Concatenating the digit strings IS the minor-unit value — "19" + "99" is
+  // 1999 — so no multiplication happens at all and there is nothing to round.
+  const minor = Number(whole + fraction.padEnd(digits, "0"));
 
-  // price_minor_units is bigint in Postgres, but it arrives here as a JS
-  // number. Refuse anything that would not survive the round trip.
-  if (minor > BigInt(Number.MAX_SAFE_INTEGER)) {
-    return { ok: false, reason: "too_large" };
-  }
+  // price_minor_units is bigint in Postgres but arrives here as a JS number.
+  // Refuse anything that would not survive the round trip.
+  if (!Number.isSafeInteger(minor)) return { ok: false, reason: "too_large" };
 
-  return { ok: true, minorUnits: Number(minor) };
+  return { ok: true, minorUnits: minor };
 }
 
-/** Integer minor units to a plain decimal string, without floating point. */
-function toDecimalString(minorUnits: number, digits: number): string {
+/**
+ * Integer minor units to a plain decimal string, without floating point.
+ *
+ * Typed as a numeric-string template rather than plain `string` so it satisfies
+ * Intl's StringNumericLiteral parameter. The assertion is narrow and true: the
+ * pieces are digits, so the result is always a valid decimal.
+ */
+function toDecimalString(minorUnits: number, digits: number): `${number}` {
   const negative = minorUnits < 0;
   const raw = Math.abs(minorUnits).toString().padStart(digits + 1, "0");
   const whole = raw.slice(0, raw.length - digits);
   const fraction = digits > 0 ? `.${raw.slice(raw.length - digits)}` : "";
-  return `${negative ? "-" : ""}${whole}${fraction}`;
+  return `${negative ? "-" : ""}${whole}${fraction}` as `${number}`;
 }
 
 /** Display form: "$450,000", "¥45,000,000", "KWD 285.750". */

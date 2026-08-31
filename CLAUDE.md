@@ -563,8 +563,7 @@ Bir ilan için tam üretim ≈ 8 çıktı × (üretim + doğrulama + denetim), o
 
 Her fazın sonunda çalışması gerekenler:
 
-- `npm run typecheck` — hatasız
-- `npm run lint` — hatasız
+- `npm run check` — typecheck + lint + birim testleri, tek komut. **Bunu `| tail` gibi bir boru hattına sokma:** boru hattının exit kodu son komuta ait olur, hata sessizce yutulur ve bozuk kod commit'lenir (bir kez oldu).
 - Standart motoru için **altın test seti**: en az 30 örnek metin (15 temiz, 15 ihlalli, kategorilere dağılmış, en az 5 farklı ülke bağlamı). Her standart değişikliğinden sonra çalıştırılır. Yanlış negatif kabul edilemez; yanlış pozitif izlenir.
 - K2 doğrulaması için: bilerek uydurma içeren 10 örnek, hepsi yakalanmalı.
 - **Onarım turu için:** 10 ihlalli örnek, hepsi 2 tur içinde temizlenmeli. Temizlenme oranı ölçülür ve kaydedilir — %90'ın altına düşerse §6.4 nadir yolu nadir olmaktan çıkar.
