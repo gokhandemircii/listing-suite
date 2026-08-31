@@ -8,6 +8,8 @@ import {
 } from "@/lib/listings/features";
 import type { ListingFormInput } from "@/lib/listings/form";
 import { toInputValue } from "@/lib/money/format";
+import { orderPhotos, type PhotoView } from "@/lib/photos/sets";
+import { PHOTO_BUCKET } from "@/lib/photos/upload-limits";
 import { createClient } from "@/lib/supabase/server";
 import {
   fromSqm,
@@ -17,6 +19,9 @@ import {
 } from "@/lib/units/convert";
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
+
+/** Long enough to browse the page, short enough that a copied URL goes stale. */
+const PHOTO_URL_TTL_SECONDS = 600;
 
 function toValueType(value: string): FeatureValueType {
   return value === "number" || value === "enum" ? value : "none";
@@ -58,6 +63,53 @@ export async function loadSelectedFeatures(
     valueNumeric: row.value_numeric,
     valueOption: row.value_option,
   }));
+}
+
+/**
+ * Photos with a signed URL each, in the order the portal set uses: front
+ * exterior first (K5), then the agent's own order.
+ *
+ * The URLs are short-lived and minted per request, which is also what keeps a
+ * replaced photo from being served from a cached address.
+ */
+export async function loadListingPhotos(
+  supabase: ServerClient,
+  listingId: string,
+): Promise<PhotoView[]> {
+  const { data } = await supabase
+    .from("listing_photos")
+    .select(
+      "id, storage_path, sort_order, created_at, is_front_exterior, third_party_virtually_staged, room_label",
+    )
+    .eq("listing_id", listingId);
+
+  const ordered = orderPhotos(
+    (data ?? []).map((row) => ({
+      id: row.id,
+      storagePath: row.storage_path,
+      sortOrder: row.sort_order,
+      createdAt: row.created_at,
+      isFrontExterior: row.is_front_exterior,
+      isVirtuallyStaged: row.third_party_virtually_staged,
+      roomLabel: row.room_label,
+    })),
+  );
+
+  return Promise.all(
+    ordered.map(async (photo) => {
+      const { data: signed } = await supabase.storage
+        .from(PHOTO_BUCKET)
+        .createSignedUrl(photo.storagePath, PHOTO_URL_TTL_SECONDS);
+
+      return {
+        id: photo.id,
+        url: signed?.signedUrl ?? null,
+        roomLabel: photo.roomLabel,
+        isFrontExterior: photo.isFrontExterior,
+        isVirtuallyStaged: photo.isVirtuallyStaged,
+      };
+    }),
+  );
 }
 
 /**

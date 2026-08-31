@@ -204,6 +204,47 @@ export type Database = {
           },
         ]
       }
+      listing_photos: {
+        Row: {
+          created_at: string
+          id: string
+          is_front_exterior: boolean
+          listing_id: string
+          room_label: string | null
+          sort_order: number
+          storage_path: string
+          third_party_virtually_staged: boolean
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_front_exterior?: boolean
+          listing_id: string
+          room_label?: string | null
+          sort_order: number
+          storage_path: string
+          third_party_virtually_staged: boolean
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_front_exterior?: boolean
+          listing_id?: string
+          room_label?: string | null
+          sort_order?: number
+          storage_path?: string
+          third_party_virtually_staged?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_photos_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       listings: {
         Row: {
           address_line: string

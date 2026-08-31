@@ -4,13 +4,13 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: {
       // Server actions cap the request body at 1 MB by default, which a logo
-      // or a headshot goes past without being anything unusual. Raised to sit
-      // just above MAX_BRAND_UPLOAD_BYTES (8 MB) so the file the form accepts
-      // is the file the action receives; the multipart envelope needs the
-      // remainder. The limit that matters is still the one in
-      // /lib/brand/assets.ts, which produces a message the user can act on
-      // rather than a failed request.
-      bodySizeLimit: "10mb",
+      // or a phone photo goes past without being anything unusual. Sized for
+      // ONE upload plus its multipart envelope: MAX_PHOTO_UPLOAD_BYTES is
+      // 12 MB and listing photos are uploaded one request at a time for
+      // exactly this reason — a batch of them would never fit under any
+      // sensible limit. The caps that produce a message the user can act on
+      // are the ones in /lib/photos/upload-limits.ts and /lib/brand/assets.ts.
+      bodySizeLimit: "15mb",
     },
   },
 };

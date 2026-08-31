@@ -269,10 +269,18 @@ listing_photos
   listing_id uuid references listings
   storage_path text not null
   sort_order integer not null
-  is_front_exterior boolean default false       -- K5
-  third_party_virtually_staged boolean not null -- K6, nullable DEĞİL
+  is_front_exterior boolean not null default false  -- K5
+  third_party_virtually_staged boolean not null     -- K6, nullable DEĞİL
   room_label text
   created_at timestamptz default now()
+  -- K5: ilan başına EN FAZLA bir ön cephe — partial unique index
+  -- (listing_id) where is_front_exterior. Yenisini seçmek eskisini önce
+  -- temizlemeyi gerektirir; ters sıra index'e takılır.
+  -- K6: sütunun VARSAYILANI YOK. Varsayılan koymak "soru sorulmadan satır
+  -- yazılabilir" demekti — sütunun varlık sebebi tam olarak bunu engellemek.
+  -- Bu, üretilen TypeScript tipine de yansıyor: Insert'te zorunlu alan.
+  -- sort_order unique DEĞİL; sıra değiştirmenin ara hâli olur, okuma
+  -- created_at ile eşitlik bozar.
 
 -- Üretilen her çıktı
 assets
@@ -623,7 +631,7 @@ Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
 - [x] `brand_kits` — logo/headshot yükleme, renk seçimi, `/brand`; private `brand-assets` bucket, agent başına klasör
 - [x] `feature_catalog` seed verisi — 112 özellik (interior 37, exterior 32, systems 26, community 17; 90 boolean, 16 sayılı, 6 enum)
 - [x] `listings` CRUD + girdi formu — `listings` + `listing_features`, `/listings`, `/listings/new`, `/listings/[id]`; değer doğrulaması trigger'da
-- [ ] `listing_photos` yükleme + K6 sorusu + `is_front_exterior` işaretleme
+- [x] `listing_photos` yükleme + K6 sorusu + `is_front_exterior` işaretleme — private `listing-photos` bucket, sharp yalnız resize + format (K1), `/lib/photos/sets.ts` sıralama
 - [ ] `ListingContext` üretimi (§7.1)
 - [ ] `listing_description` üretimi
 
