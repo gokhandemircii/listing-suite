@@ -1,0 +1,136 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  formatMoney,
+  isSupportedCurrency,
+  minorUnitDigits,
+  parseMoney,
+  toInputValue,
+} from "./format";
+
+describe("minorUnitDigits", () => {
+  it("has no cents assumption", () => {
+    expect(minorUnitDigits("USD")).toBe(2);
+    expect(minorUnitDigits("EUR")).toBe(2);
+    expect(minorUnitDigits("TRY")).toBe(2);
+    expect(minorUnitDigits("JPY")).toBe(0);
+    expect(minorUnitDigits("ISK")).toBe(0);
+    expect(minorUnitDigits("KWD")).toBe(3);
+    expect(minorUnitDigits("BHD")).toBe(3);
+  });
+});
+
+describe("parseMoney", () => {
+  it("survives the values float multiplication gets wrong", () => {
+    // 19.99 * 100 is 1998.9999999999998, which truncates to $19.98.
+    expect(parseMoney("19.99", "USD")).toEqual({ ok: true, minorUnits: 1999 });
+    // 8.165 * 1000 is 8164.999999999999.
+    expect(parseMoney("8.165", "KWD")).toEqual({ ok: true, minorUnits: 8165 });
+  });
+
+  it("reads a listing price with grouping", () => {
+    expect(parseMoney("1,250,000", "USD")).toEqual({
+      ok: true,
+      minorUnits: 125000000,
+    });
+    expect(parseMoney("450,000.50", "EUR")).toEqual({
+      ok: true,
+      minorUnits: 45000050,
+    });
+  });
+
+  it("pads a short fraction", () => {
+    expect(parseMoney("12.5", "USD")).toEqual({ ok: true, minorUnits: 1250 });
+    expect(parseMoney("12.5", "KWD")).toEqual({ ok: true, minorUnits: 12500 });
+  });
+
+  it("treats a zero-decimal currency as whole units", () => {
+    expect(parseMoney("45000000", "JPY")).toEqual({
+      ok: true,
+      minorUnits: 45000000,
+    });
+  });
+
+  it("rejects more decimals than the currency carries", () => {
+    // Rounding here would quietly lose money the user typed.
+    expect(parseMoney("100.999", "USD")).toEqual({
+      ok: false,
+      reason: "too_many_decimals",
+      allowedDecimals: 2,
+    });
+    expect(parseMoney("1000.5", "JPY")).toEqual({
+      ok: false,
+      reason: "too_many_decimals",
+      allowedDecimals: 0,
+    });
+  });
+
+  it("rejects junk rather than guessing", () => {
+    expect(parseMoney("", "USD").ok).toBe(false);
+    expect(parseMoney("   ", "USD").ok).toBe(false);
+    expect(parseMoney("$450,000", "USD").ok).toBe(false);
+    expect(parseMoney("-100", "USD").ok).toBe(false);
+    expect(parseMoney("1e6", "USD").ok).toBe(false);
+    expect(parseMoney("1.2.3", "USD").ok).toBe(false);
+  });
+
+  it("refuses a value that would not survive the round trip", () => {
+    expect(parseMoney("999999999999999999", "USD")).toEqual({
+      ok: false,
+      reason: "too_large",
+    });
+  });
+});
+
+describe("formatMoney", () => {
+  it("formats without ever dividing in floating point", () => {
+    expect(formatMoney(45000000, "USD")).toBe("$450,000.00");
+    expect(formatMoney(45000000, "JPY")).toBe("¥45,000,000");
+    //  , not a plain space. Intl separates a currency code from the number
+    // with a non-breaking space so the two never split across a line. It is the
+    // right character and travels into listing copy — do not strip it.
+    expect(formatMoney(285750, "KWD")).toBe("KWD 285.750");
+  });
+
+  it("uses a non-breaking space, so equality checks need the real character", () => {
+    expect(formatMoney(285750, "KWD")).not.toBe("KWD 285.750");
+    expect(formatMoney(285750, "KWD")).toContain(" ");
+  });
+
+  it("keeps small amounts intact", () => {
+    expect(formatMoney(1999, "USD")).toBe("$19.99");
+    expect(formatMoney(5, "USD")).toBe("$0.05");
+    expect(formatMoney(0, "USD")).toBe("$0.00");
+  });
+});
+
+describe("round trip", () => {
+  it("returns the same minor units through input value and back", () => {
+    const cases: readonly [number, string][] = [
+      [125000000, "USD"],
+      [45000000, "JPY"],
+      [285750, "KWD"],
+      [1999, "USD"],
+      [5, "USD"],
+      [0, "JPY"],
+    ];
+
+    for (const [minorUnits, currency] of cases) {
+      const parsed = parseMoney(toInputValue(minorUnits, currency), currency);
+      expect(parsed, `${minorUnits} ${currency}`).toEqual({
+        ok: true,
+        minorUnits,
+      });
+    }
+  });
+});
+
+describe("isSupportedCurrency", () => {
+  it("accepts real codes and rejects shapes that merely look right", () => {
+    expect(isSupportedCurrency("USD")).toBe(true);
+    expect(isSupportedCurrency("KWD")).toBe(true);
+    expect(isSupportedCurrency("usd")).toBe(false);
+    expect(isSupportedCurrency("US")).toBe(false);
+    expect(isSupportedCurrency("USDD")).toBe(false);
+  });
+});

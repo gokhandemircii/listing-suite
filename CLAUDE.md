@@ -609,7 +609,7 @@ Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
 - [x] Auth (Supabase) — e-posta + şifre (doğrulamalı), signup, login, oturum. **Panelde bir ayar bekliyor, aşağıya bak**
 - [x] `agents` tablosu + onboarding (ülke, para birimi, birim tercihi)
 - [x] `agent_disclosures` + `/settings/disclosure` — US/GB/CA/AU/IE/NZ şablonları + serbest blok (K7)
-- [ ] `/lib/units`, `/lib/money` — çevrim ve biçimlendirme
+- [x] `/lib/units`, `/lib/money` — çevrim ve biçimlendirme
 - [ ] `brand_kits` — logo/headshot yükleme, renk seçimi
 - [ ] `feature_catalog` seed verisi (en az 80 özellik, kategorili, `value_type` tanımlı)
 - [ ] `listings` CRUD + girdi formu (özellikler seçim listesinden, serbest metin yok)
