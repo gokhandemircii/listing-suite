@@ -314,12 +314,12 @@ subscriptions
 
 **Geliştirme portu 3001.** 3000'i başka bir proje (web1) kullanıyor. `npm run dev` ve `npm start` porta sabitlendi; `NEXT_PUBLIC_SITE_URL` ve Supabase panelindeki **Site URL** de `http://localhost:3001` olmalı — e-posta doğrulama linki `{{ .SiteURL }}` üzerinden kurulduğu için buradaki uyuşmazlık linki sessizce bozar.
 
-**Panelde yapılması gereken ayar — e-posta şablonu.** Auth → Templates → "Confirm signup" şablonunda `{{ .ConfirmationURL }}` yerine şunu yaz:
+**E-posta şablonu — ertelendi, yayın öncesi yapılacak (§12).** Auth → Templates → "Confirm signup" şablonunda `{{ .ConfirmationURL }}` yerine:
 ```
 {{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email
 ```
 Sebebi: varsayılan şablon PKCE `code` akışını kullanıyor ve `code_verifier` kayıt olan tarayıcının çerezinde duruyor. Kullanıcı bilgisayarda kayıt olup e-postayı telefonundan açarsa doğrulama başarısız olur — ki insanlar tam olarak bunu yapar. `token_hash` cihazdan bağımsız çalışır.
-`/auth/confirm` şu an **ikisini de** kabul ediyor, yani şablon değişmeden de auth çalışır; değiştirmek cihaz değiştirme senaryosunu kurtarır.
+**Acil değil:** `/auth/confirm` ikisini de kabul ediyor, auth şablon değişmeden çalışıyor. Değiştirmek yalnızca cihaz değiştirme senaryosunu kurtarır. Site URL gerçek alan adına geçerken birlikte yapılacak.
 
 **Bilinen yanlış pozitif — panik yapma.** Supabase güvenlik denetçisi `public.rls_auto_enable()` için "anon bu SECURITY DEFINER fonksiyonu çağırabilir" uyarısı veriyor. Vermiyor: fonksiyon `RETURNS event_trigger`, doğrudan çağrıldığında Postgres `trigger functions can only be called as triggers` hatası döndürüyor — test edildi. Lint yalnız "SECURITY DEFINER + public şema + EXECUTE herkeste" kalıbına bakıyor, dönüş tipini görmüyor. Otomatik RLS açık kaldığı sürece bu uyarı listede kalacak.
 
@@ -651,6 +651,7 @@ Genel duyurudan önce hepsi tamamlanmalı:
 - [ ] Portal setinde hiçbir bindirme yok (görsel olarak doğrula)
 - [ ] K6 sorusu atlanamıyor
 - [ ] K7 ifşa bloğu boşken üretim başlamıyor
+- [ ] Supabase Site URL gerçek alan adı, ve "Confirm signup" şablonu `token_hash` akışına geçirildi (§5) — cihaz değiştiren kullanıcı doğrulama yapabiliyor, gerçek bir e-posta ile test edildi
 - [ ] Anthropic anahtarı istemci bundle'ında yok (build çıktısında grep)
 - [ ] Altın test seti geçiyor, onarım oranı ≥ %90
 - [ ] En az bir avukat kullanım şartlarını ve ürün metnini okudu (ABD + İngiltere/AB perspektifi)
