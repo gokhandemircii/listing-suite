@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { signOut } from "@/app/(auth)/actions";
@@ -38,7 +39,17 @@ export default async function AppLayout({
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <header className="flex items-center justify-between border-b border-black/10 px-6 py-3 dark:border-white/15">
-        <span className="text-sm font-semibold tracking-tight">Listing Suite</span>
+        <div className="flex items-center gap-6">
+          <Link href="/listings" className="text-sm font-semibold tracking-tight">
+            Listing Suite
+          </Link>
+          <Link
+            href="/settings/disclosure"
+            className="text-sm text-black/60 hover:text-black dark:text-white/60 dark:hover:text-white"
+          >
+            Disclosure
+          </Link>
+        </div>
         <div className="flex items-center gap-4">
           {typeof email === "string" && (
             <span className="text-sm text-black/60 dark:text-white/60">{email}</span>
