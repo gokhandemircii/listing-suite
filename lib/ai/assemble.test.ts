@@ -7,6 +7,7 @@ import {
   bodyCharacterBudget,
   outputSuffix,
   renderFacts,
+  renderReviewInput,
 } from "./assemble";
 import type { ListingContext, PromptFacts } from "./context";
 
@@ -172,5 +173,44 @@ describe("assembleListingOutput", () => {
     const body = "x".repeat(budget);
 
     expect(assembleListingOutput(body, context()).length).toBe(limit);
+  });
+});
+
+describe("renderReviewInput", () => {
+  const copy = "A handsome stone house, perfect for a growing family.";
+
+  it("gives the country as context and says it does not change the standard", () => {
+    const input = renderReviewInput(facts(), "GB", copy);
+    expect(input).toContain("United Kingdom");
+    expect(input).toContain("(GB)");
+    expect(input).toContain("does not change the standard");
+  });
+
+  it("includes the copy being judged", () => {
+    expect(renderReviewInput(facts(), "GB", copy)).toContain(copy);
+  });
+
+  it("includes the property details, so an invented claim can be spotted", () => {
+    // unverified_claim is only checkable against the closed set.
+    const input = renderReviewInput(
+      facts({ features: ["Bay window"], specs: { beds: 3 } }),
+      "GB",
+      copy,
+    );
+    expect(input).toContain("this is the complete list");
+    expect(input).toContain("- Bay window");
+    expect(input).toContain("Bedrooms: 3");
+  });
+
+  it("carries no length limit, because it is not asking for copy", () => {
+    expect(renderReviewInput(facts(), "GB", copy)).not.toContain("Maximum length");
+  });
+
+  it("never carries the disclosure block", () => {
+    // It reads from PromptFacts, which does not have one (K7). This test
+    // fails if someone later passes the whole context in here.
+    const input = renderReviewInput(facts(), "GB", copy);
+    expect(input).not.toContain("Licence");
+    expect(input).not.toContain("Doe & Co");
   });
 });

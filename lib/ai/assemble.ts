@@ -29,8 +29,19 @@ function line(label: string, value: string | number | undefined): string | null 
  * plainly than an array does.
  */
 export function renderFacts(facts: PromptFacts, characterLimit: number): string {
-  const sections: string[] = [
+  return [
     `Maximum length: ${characterLimit} characters, including spaces.`,
+    renderFactsBody(facts),
+  ].join(SEPARATOR);
+}
+
+/**
+ * The property itself, with no instruction attached. Generation prepends a
+ * length limit; a standards review prepends nothing, because it is judging
+ * copy rather than asking for any.
+ */
+export function renderFactsBody(facts: PromptFacts): string {
+  const sections: string[] = [
     [
       "PROPERTY",
       line("Type", PROPERTY_TYPE_LABELS[facts.propertyType]),
@@ -81,6 +92,31 @@ export function renderFacts(facts: PromptFacts, characterLimit: number): string 
   }
 
   return sections.join(SEPARATOR);
+}
+
+/**
+ * The variable half of a standards review.
+ *
+ * The country is context for reading the language and nothing more — the
+ * standard says so, and it sits here rather than in the cached prefix because
+ * it varies per request (section 3). The property details come along so the
+ * reviewer can tell a claim the listing supports from one it invented, which
+ * is the `unverified_claim` category.
+ */
+export function renderReviewInput(
+  facts: PromptFacts,
+  countryCode: string,
+  text: string,
+): string {
+  return [
+    `COUNTRY CONTEXT: ${countryName(countryCode)} (${countryCode}). ` +
+      `Read the language with this market in mind. It does not change the standard.`,
+    [
+      "PROPERTY DETAILS — the closed set the copy is allowed to draw on.",
+      renderFactsBody(facts),
+    ].join("\n\n"),
+    ["COPY TO REVIEW", "---", text, "---"].join("\n"),
+  ].join(SEPARATOR);
 }
 
 /**

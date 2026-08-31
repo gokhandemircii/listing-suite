@@ -325,12 +325,110 @@ export type Database = {
           },
         ]
       }
+      standards_findings: {
+        Row: {
+          category: string
+          excerpt: string
+          explanation: string
+          id: string
+          review_id: string
+          severity: string
+          suggestion: string | null
+        }
+        Insert: {
+          category: string
+          excerpt: string
+          explanation: string
+          id?: string
+          review_id: string
+          severity: string
+          suggestion?: string | null
+        }
+        Update: {
+          category?: string
+          excerpt?: string
+          explanation?: string
+          id?: string
+          review_id?: string
+          severity?: string
+          suggestion?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "standards_findings_review_id_fkey"
+            columns: ["review_id"]
+            isOneToOne: false
+            referencedRelation: "standards_reviews"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      standards_reviews: {
+        Row: {
+          asset_type: string
+          country_code: string
+          id: string
+          input_text: string
+          listing_id: string
+          model_id: string
+          reviewed_at: string
+          round: number
+          standard_version: string
+          status: string
+        }
+        Insert: {
+          asset_type: string
+          country_code: string
+          id?: string
+          input_text: string
+          listing_id: string
+          model_id: string
+          reviewed_at?: string
+          round: number
+          standard_version: string
+          status: string
+        }
+        Update: {
+          asset_type?: string
+          country_code?: string
+          id?: string
+          input_text?: string
+          listing_id?: string
+          model_id?: string
+          reviewed_at?: string
+          round?: number
+          standard_version?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "standards_reviews_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      record_standards_review: {
+        Args: {
+          p_asset_type: string
+          p_country_code: string
+          p_findings: Json
+          p_input_text: string
+          p_listing_id: string
+          p_model_id: string
+          p_round: number
+          p_standard_version: string
+          p_status: string
+        }
+        Returns: string
+      }
     }
     Enums: {
       [_ in never]: never

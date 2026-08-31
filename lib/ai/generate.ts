@@ -1,8 +1,5 @@
 import "server-only";
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import {
   assembleListingOutput,
   bodyCharacterBudget,
@@ -10,27 +7,7 @@ import {
 } from "./assemble";
 import { AiError, complete, MODELS } from "./client";
 import { promptFacts, type ListingContext } from "./context";
-
-/**
- * Prompts live as files under /lib/ai/prompts and are never inline strings
- * (section 4). Read once and held: the bytes above the cache breakpoint have
- * to be identical on every call or the prompt cache never hits (section 3).
- *
- * next.config.ts traces this directory into the deployment, so the file is
- * there in production as well as in dev.
- */
-const PROMPT_DIRECTORY = join(process.cwd(), "lib", "ai", "prompts");
-
-const promptCache = new Map<string, string>();
-
-function prompt(relativePath: string): string {
-  const cached = promptCache.get(relativePath);
-  if (cached !== undefined) return cached;
-
-  const text = readFileSync(join(PROMPT_DIRECTORY, relativePath), "utf8");
-  promptCache.set(relativePath, text);
-  return text;
-}
+import { loadPrompt } from "./prompts";
 
 /**
  * A description with no room to say anything is not worth generating. If the
@@ -76,7 +53,7 @@ export async function generateListingDescription(
   }
 
   const facts = promptFacts(context);
-  const cachedPrefix = prompt("generation/listing-description.md");
+  const cachedPrefix = loadPrompt("generation/listing-description.md");
 
   let lastLength = 0;
 

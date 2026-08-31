@@ -135,7 +135,11 @@ proxy.ts                       # Next 16'da middleware.ts'in yeni adı; session 
     context.ts                 # ListingContext tipi + saf kurulum + promptFacts
     load-context.ts            # server-only; veritabanından okur, context.ts'i çağırır
     generate.ts                # çıktı üreticileri
-    standards.ts               # standart denetimi (§6)
+    assemble.ts                # saf; prompt girdisi + K6/K7 son montajı
+    prompts.ts                 # server-only; prompt dosyalarını okur ve tutar
+    standard-version.ts        # STANDARD_VERSION + parmak izi (§6.2)
+    standards.ts               # standart denetimi (§6) — server-only
+    standards-schema.ts        # saf; model yanıtını ayrıştırır ve doğrular
     repair.ts                  # onarım turu (§6.1)
     verify.ts                  # K2 doğrulaması (§7.3)
     orchestrate.ts             # §7.5 zinciri
@@ -655,7 +659,7 @@ Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
 ### Faz 2 — Standart katmanı (Hafta 2)
 - [x] Yazım standardı (§6.2), `/lib/ai/prompts/standard.md` — tek cache'lenebilir blok (~2.335 token). `STANDARD_VERSION` + parmak izi testi: standart değişip sürüm artmazsa `npm run check` kırılır
 - [x] `standards_reviews` / `standards_findings` + append-only RLS (K4) — UPDATE/DELETE politikası ve yetkisi yok, `service_role`'un TRUNCATE'i geri alındı (0008)
-- [ ] Denetim motoru (`/lib/ai/standards.ts`)
+- [x] Denetim motoru (`/lib/ai/standards.ts`) — ayrı geçiş, `MODELS.review`. Severity kategoriden gelir, modelden değil; `status` bulgulardan hesaplanır. Kayıt tek işlemde: `record_standards_review()` (0009)
 - [ ] K2 doğrulaması (`/lib/ai/verify.ts`)
 - [ ] Onarım turu (`/lib/ai/repair.ts`) + 2 tur üst sınırı
 - [ ] Orkestrasyon (`/lib/ai/orchestrate.ts`, §7.5)
