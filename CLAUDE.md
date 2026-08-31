@@ -641,7 +641,7 @@ Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
 - [x] `listing_description` üretimi — üretir ve gösterir, **`assets`'e yazmaz**. K11 gereği bir çıktı satırı ancak kendi review kaydıyla var olabilir; o kayıt Faz 2'de doğuyor. Kalıcılık Faz 2'de eklenir, K11 esnetilmedi
 
 ### Faz 2 — Standart katmanı (Hafta 2)
-- [ ] Yazım standardı (§6.2), `/lib/ai/prompts/standard.md` — tek cache'lenebilir blok
+- [x] Yazım standardı (§6.2), `/lib/ai/prompts/standard.md` — tek cache'lenebilir blok (~2.335 token). `STANDARD_VERSION` + parmak izi testi: standart değişip sürüm artmazsa `npm run check` kırılır
 - [ ] `standards_reviews` / `standards_findings` + append-only RLS (K4)
 - [ ] Denetim motoru (`/lib/ai/standards.ts`)
 - [ ] K2 doğrulaması (`/lib/ai/verify.ts`)
