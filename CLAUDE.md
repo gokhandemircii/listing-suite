@@ -245,7 +245,10 @@ feature_catalog
     check (value_type in ('none','number','enum'))
   value_unit text                       -- 'car','year','kw' — yalnız value_type='number'
   value_options text[]                  -- yalnız value_type='enum'
-  active boolean default true
+  active boolean not null default true
+  -- feature_catalog_value_shape: üç şekil birbirini dışlar. 'enum' options'sız,
+  -- 'none' unit'li satır veritabanına giremez — yorum değil, check kısıtı.
+  -- Satırlar yalnız migration ile eklenir; hiçbir role insert/update/delete yok.
 
 -- İlanın özellikleri (serbest metin YOK)
 listing_features
@@ -613,7 +616,7 @@ Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
 - [x] `agent_disclosures` + `/settings/disclosure` — US/GB/CA/AU/IE/NZ şablonları + serbest blok (K7)
 - [x] `/lib/units`, `/lib/money` — çevrim ve biçimlendirme
 - [x] `brand_kits` — logo/headshot yükleme, renk seçimi, `/brand`; private `brand-assets` bucket, agent başına klasör
-- [ ] `feature_catalog` seed verisi (en az 80 özellik, kategorili, `value_type` tanımlı)
+- [x] `feature_catalog` seed verisi — 112 özellik (interior 37, exterior 32, systems 26, community 17; 90 boolean, 16 sayılı, 6 enum)
 - [ ] `listings` CRUD + girdi formu (özellikler seçim listesinden, serbest metin yok)
 - [ ] `listing_photos` yükleme + K6 sorusu + `is_front_exterior` işaretleme
 - [ ] `ListingContext` üretimi (§7.1)

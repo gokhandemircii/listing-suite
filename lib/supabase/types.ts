@@ -135,6 +135,39 @@ export type Database = {
           },
         ]
       }
+      feature_catalog: {
+        Row: {
+          active: boolean
+          category: string
+          id: string
+          label: string
+          slug: string
+          value_options: string[] | null
+          value_type: string
+          value_unit: string | null
+        }
+        Insert: {
+          active?: boolean
+          category: string
+          id?: string
+          label: string
+          slug: string
+          value_options?: string[] | null
+          value_type?: string
+          value_unit?: string | null
+        }
+        Update: {
+          active?: boolean
+          category?: string
+          id?: string
+          label?: string
+          slug?: string
+          value_options?: string[] | null
+          value_type?: string
+          value_unit?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
