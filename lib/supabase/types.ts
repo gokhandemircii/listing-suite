@@ -1,8 +1,7 @@
 /**
  * GENERATED FILE — DO NOT EDIT BY HAND (section 8).
  *
- * Regenerate after every migration. The schema is empty right now; this file
- * fills out as Phase 1 migrations land.
+ * Regenerate after every migration.
  */
 
 export type Json =
@@ -21,7 +20,42 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      agents: {
+        Row: {
+          country_code: string
+          created_at: string
+          currency_code: string
+          default_description_limit: number
+          full_name: string
+          id: string
+          phone: string | null
+          unit_preference: string
+          updated_at: string
+        }
+        Insert: {
+          country_code: string
+          created_at?: string
+          currency_code: string
+          default_description_limit?: number
+          full_name: string
+          id: string
+          phone?: string | null
+          unit_preference?: string
+          updated_at?: string
+        }
+        Update: {
+          country_code?: string
+          created_at?: string
+          currency_code?: string
+          default_description_limit?: number
+          full_name?: string
+          id?: string
+          phone?: string | null
+          unit_preference?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
