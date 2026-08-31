@@ -91,6 +91,50 @@ export type Database = {
         }
         Relationships: []
       }
+      brand_kits: {
+        Row: {
+          agent_id: string
+          created_at: string
+          font_choice: string
+          headshot_path: string | null
+          id: string
+          logo_path: string | null
+          primary_color: string | null
+          secondary_color: string | null
+          updated_at: string
+        }
+        Insert: {
+          agent_id: string
+          created_at?: string
+          font_choice?: string
+          headshot_path?: string | null
+          id?: string
+          logo_path?: string | null
+          primary_color?: string | null
+          secondary_color?: string | null
+          updated_at?: string
+        }
+        Update: {
+          agent_id?: string
+          created_at?: string
+          font_choice?: string
+          headshot_path?: string | null
+          id?: string
+          logo_path?: string | null
+          primary_color?: string | null
+          secondary_color?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "brand_kits_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: true
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never

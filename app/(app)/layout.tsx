@@ -44,6 +44,12 @@ export default async function AppLayout({
             Listing Suite
           </Link>
           <Link
+            href="/brand"
+            className="text-sm text-black/60 hover:text-black dark:text-white/60 dark:hover:text-white"
+          >
+            Brand
+          </Link>
+          <Link
             href="/settings/disclosure"
             className="text-sm text-black/60 hover:text-black dark:text-white/60 dark:hover:text-white"
           >

@@ -200,12 +200,15 @@ agent_disclosures
 -- Marka kiti
 brand_kits
   id uuid pk
-  agent_id uuid references agents
-  logo_path text
-  headshot_path text
-  primary_color text
-  secondary_color text
-  font_choice text
+  agent_id uuid not null unique references agents   -- tek kit; ListingContext.brand tekil
+  logo_path text                        -- 'brand-assets' bucket (private), '<agent_id>/logo.png'
+  headshot_path text                    -- '<agent_id>/headshot.jpg'
+  primary_color text                    -- check: lowercase #rrggbb
+  secondary_color text                  -- check: lowercase #rrggbb
+  font_choice text not null default 'sans'
+    check (font_choice in ('sans','serif','mono'))   -- aile, font adı değil
+  created_at timestamptz default now()
+  updated_at timestamptz default now()
 
 -- İlan
 listings
@@ -609,7 +612,7 @@ Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
 - [x] `agents` tablosu + onboarding (ülke, para birimi, birim tercihi)
 - [x] `agent_disclosures` + `/settings/disclosure` — US/GB/CA/AU/IE/NZ şablonları + serbest blok (K7)
 - [x] `/lib/units`, `/lib/money` — çevrim ve biçimlendirme
-- [ ] `brand_kits` — logo/headshot yükleme, renk seçimi
+- [x] `brand_kits` — logo/headshot yükleme, renk seçimi, `/brand`; private `brand-assets` bucket, agent başına klasör
 - [ ] `feature_catalog` seed verisi (en az 80 özellik, kategorili, `value_type` tanımlı)
 - [ ] `listings` CRUD + girdi formu (özellikler seçim listesinden, serbest metin yok)
 - [ ] `listing_photos` yükleme + K6 sorusu + `is_front_exterior` işaretleme
