@@ -608,7 +608,7 @@ Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
 ### Faz 1 — Temel (Hafta 1)
 - [x] Auth (Supabase) — e-posta + şifre (doğrulamalı), signup, login, oturum. **Panelde bir ayar bekliyor, aşağıya bak**
 - [x] `agents` tablosu + onboarding (ülke, para birimi, birim tercihi)
-- [ ] `agent_disclosures` + `/settings/disclosure` — US/GB/CA/AU/IE/NZ şablonları + serbest blok (K7)
+- [x] `agent_disclosures` + `/settings/disclosure` — US/GB/CA/AU/IE/NZ şablonları + serbest blok (K7)
 - [ ] `/lib/units`, `/lib/money` — çevrim ve biçimlendirme
 - [ ] `brand_kits` — logo/headshot yükleme, renk seçimi
 - [ ] `feature_catalog` seed verisi (en az 80 özellik, kategorili, `value_type` tanımlı)
@@ -710,7 +710,7 @@ Aşağıdakiler onaylandı; ayrıca sormaya gerek yok. Listede olmayan **her** p
 | 0 | `zod` | Server Action girdi doğrulaması | — |
 | 0 | `server-only` | K9'u build zamanında zorlar | Sıfır bağımlılık. `/lib/ai/client.ts` ve sunucuya ait her modülün **ilk** import'u olur. Bir client component onu import ederse build patlar — test edildi |
 | 1 | `sharp` | Resize, format dönüştürme, kompozit | **Yalnız K1'in izin verdiği işlemler.** Piksel içeriğini değiştiren hiçbir çağrı (blur, sharpen, renk düzeltme, nesne kaldırma) kullanılmaz |
-| 2 | `vitest` | Test runner | — |
+| 1 | `vitest` | Test runner | Faz 2 için planlanmıştı, ifşa şablonlarını doğrulamak için öne alındı. `npm test` saf birim testi — API çağrısı yok |
 | 3 | `@react-pdf/renderer` | PDF flyer | — |
 
 **Kalıcı yasak:** görsel üretim/düzenleme modeli veya kütüphanesi (K1). Bu, K10'un onay mekanizmasıyla aşılamaz — K1 pazarlığa kapalıdır.

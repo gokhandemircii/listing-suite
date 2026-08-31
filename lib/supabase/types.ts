@@ -20,6 +20,41 @@ export type Database = {
   }
   public: {
     Tables: {
+      agent_disclosures: {
+        Row: {
+          agent_id: string
+          fields: Json
+          free_text: string | null
+          rendered_block: string
+          template_country: string | null
+          updated_at: string
+        }
+        Insert: {
+          agent_id: string
+          fields?: Json
+          free_text?: string | null
+          rendered_block: string
+          template_country?: string | null
+          updated_at?: string
+        }
+        Update: {
+          agent_id?: string
+          fields?: Json
+          free_text?: string | null
+          rendered_block?: string
+          template_country?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_disclosures_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: true
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       agents: {
         Row: {
           country_code: string
