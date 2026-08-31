@@ -231,7 +231,8 @@ listings
   price_minor_units bigint              -- ISO 4217 minor unit; float YASAK
   currency_code text not null           -- ISO 4217
   portal_reference text                 -- MLS no / portal ilan no — serbest, opsiyonel
-  status text check (status in ('draft','active','pending','sold'))
+  status text not null default 'draft'
+    check (status in ('draft','active','pending','sold'))
   created_at timestamptz default now()
   updated_at timestamptz default now()
 
@@ -257,6 +258,10 @@ listing_features
   value_numeric numeric                 -- value_type='number' ise zorunlu, aksi halde null
   value_option text                     -- value_type='enum' ise value_options içinden, aksi halde null
   primary key (listing_id, feature_id)
+  -- Bu kural bir trigger'la zorlanır (validate_listing_feature), çünkü check
+  -- kısıtı başka tabloyu okuyamaz. "two-car garage" iddiasının gerçek bir
+  -- sayıya dayanıp dayanmadığı burada belirlenir — K2 bunun kodda olmasını
+  -- şart koşuyor, prompt'ta değil. feature_id FK'si on delete RESTRICT.
 
 -- Fotoğraflar — sadece depolama ve meta, piksel dokunulmaz (K1)
 listing_photos
@@ -617,7 +622,7 @@ Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
 - [x] `/lib/units`, `/lib/money` — çevrim ve biçimlendirme
 - [x] `brand_kits` — logo/headshot yükleme, renk seçimi, `/brand`; private `brand-assets` bucket, agent başına klasör
 - [x] `feature_catalog` seed verisi — 112 özellik (interior 37, exterior 32, systems 26, community 17; 90 boolean, 16 sayılı, 6 enum)
-- [ ] `listings` CRUD + girdi formu (özellikler seçim listesinden, serbest metin yok)
+- [x] `listings` CRUD + girdi formu — `listings` + `listing_features`, `/listings`, `/listings/new`, `/listings/[id]`; değer doğrulaması trigger'da
 - [ ] `listing_photos` yükleme + K6 sorusu + `is_front_exterior` işaretleme
 - [ ] `ListingContext` üretimi (§7.1)
 - [ ] `listing_description` üretimi

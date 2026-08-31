@@ -133,4 +133,12 @@ describe("isSupportedCurrency", () => {
     expect(isSupportedCurrency("US")).toBe(false);
     expect(isSupportedCurrency("USDD")).toBe(false);
   });
+
+  it("rejects a code that is well formed but not a currency", () => {
+    // Intl accepts any three ASCII letters, so this is the case that tells
+    // apart a real ISO 4217 check from a shape check.
+    expect(isSupportedCurrency("ZZZ")).toBe(false);
+    expect(isSupportedCurrency("XYZ")).toBe(false);
+    expect(isSupportedCurrency("AAA")).toBe(false);
+  });
 });

@@ -1,0 +1,310 @@
+/**
+ * Turns what someone typed into the row the database will accept.
+ *
+ * Pure: no database, no auth, no React. The server action does the parts that
+ * need a connection, and this file does every judgement call about a value —
+ * which is why the awkward cases (square feet, three-decimal currencies, an
+ * empty optional field) are testable without a network.
+ *
+ * Two conversions live here and nowhere else in the listing path: area comes
+ * in as the agent's unit and leaves as square metres, and price comes in as a
+ * typed decimal and leaves as integer minor units.
+ */
+
+import { COUNTRY_CODES } from "@/lib/geo/countries";
+import { isSupportedCurrency, parseMoney } from "@/lib/money/format";
+import {
+  interiorUnit,
+  parseArea,
+  type AreaUnit,
+  type UnitPreference,
+} from "@/lib/units/convert";
+
+export const PROPERTY_TYPES = [
+  "house",
+  "apartment",
+  "condo",
+  "townhouse",
+  "land",
+  "commercial",
+] as const;
+export type PropertyType = (typeof PROPERTY_TYPES)[number];
+
+export const PROPERTY_TYPE_LABELS: Readonly<Record<PropertyType, string>> = {
+  house: "House",
+  apartment: "Apartment",
+  condo: "Condo",
+  townhouse: "Townhouse",
+  land: "Land",
+  commercial: "Commercial",
+};
+
+export const LISTING_STATUSES = ["draft", "active", "pending", "sold"] as const;
+export type ListingStatus = (typeof LISTING_STATUSES)[number];
+
+export const LISTING_STATUS_LABELS: Readonly<Record<ListingStatus, string>> = {
+  draft: "Draft",
+  active: "Active",
+  pending: "Under offer",
+  sold: "Sold",
+};
+
+/** Units a lot can be entered in. Interior area follows the agent's setting. */
+export const LOT_UNITS = ["sqm", "sqft", "acre", "hectare"] as const;
+
+export const LOT_UNIT_LABELS: Readonly<Record<AreaUnit, string>> = {
+  sqm: "m²",
+  sqft: "sq ft",
+  acre: "acres",
+  hectare: "hectares",
+};
+
+/** Shared with the form so an input cannot post more than the column takes. */
+export const MAX_LENGTHS = {
+  addressLine: 200,
+  locality: 100,
+  adminArea: 100,
+  postalCode: 20,
+  portalReference: 60,
+} as const;
+
+export const MIN_YEAR_BUILT = 1000;
+export const MAX_YEAR_BUILT = 2100;
+
+/** Field names as they appear in the form. */
+export type ListingFormInput = {
+  countryCode: string;
+  adminArea: string;
+  locality: string;
+  postalCode: string;
+  addressLine: string;
+  propertyType: string;
+  beds: string;
+  baths: string;
+  rooms: string;
+  area: string;
+  lot: string;
+  lotUnit: string;
+  yearBuilt: string;
+  price: string;
+  currencyCode: string;
+  portalReference: string;
+  status: string;
+};
+
+/** Column names, because this object is handed straight to the insert. */
+export type ListingValues = {
+  country_code: string;
+  admin_area: string | null;
+  locality: string;
+  postal_code: string | null;
+  address_line: string;
+  property_type: PropertyType;
+  beds: number | null;
+  baths: number | null;
+  rooms: number | null;
+  area_sqm: number | null;
+  lot_sqm: number | null;
+  year_built: number | null;
+  price_minor_units: number | null;
+  currency_code: string;
+  portal_reference: string | null;
+  status: ListingStatus;
+};
+
+export type ListingParseResult =
+  | { ok: true; values: ListingValues }
+  | { ok: false; errors: Readonly<Record<string, string>> };
+
+function isPropertyType(value: string): value is PropertyType {
+  return (PROPERTY_TYPES as readonly string[]).includes(value);
+}
+
+function isListingStatus(value: string): value is ListingStatus {
+  return (LISTING_STATUSES as readonly string[]).includes(value);
+}
+
+function isLotUnit(value: string): value is AreaUnit {
+  return (LOT_UNITS as readonly string[]).includes(value);
+}
+
+/**
+ * Counts of rooms, beds and baths. Decimal on purpose: a half bath is a real
+ * thing in some markets and rounding it away changes the listing.
+ */
+function parseCount(input: string): number | null | "invalid" {
+  const cleaned = input.trim();
+  if (cleaned === "") return null;
+  if (!/^\d+(\.\d+)?$/.test(cleaned)) return "invalid";
+
+  const value = Number(cleaned);
+  if (value < 0 || value > 100) return "invalid";
+  return value;
+}
+
+export function parseListingForm(
+  input: ListingFormInput,
+  context: { unitPreference: UnitPreference },
+): ListingParseResult {
+  const errors: Record<string, string> = {};
+
+  const countryCode = input.countryCode.trim().toUpperCase();
+  if (!COUNTRY_CODES.has(countryCode)) {
+    errors.countryCode = "Pick the country the property is in.";
+  }
+
+  const addressLine = input.addressLine.trim();
+  if (addressLine === "") {
+    errors.addressLine = "Add the street address.";
+  } else if (addressLine.length > MAX_LENGTHS.addressLine) {
+    errors.addressLine = `Keep this under ${MAX_LENGTHS.addressLine} characters.`;
+  }
+
+  const locality = input.locality.trim();
+  if (locality === "") {
+    errors.locality = "Add the city or town.";
+  } else if (locality.length > MAX_LENGTHS.locality) {
+    errors.locality = `Keep this under ${MAX_LENGTHS.locality} characters.`;
+  }
+
+  const adminArea = input.adminArea.trim();
+  if (adminArea.length > MAX_LENGTHS.adminArea) {
+    errors.adminArea = `Keep this under ${MAX_LENGTHS.adminArea} characters.`;
+  }
+
+  const postalCode = input.postalCode.trim();
+  if (postalCode.length > MAX_LENGTHS.postalCode) {
+    errors.postalCode = `Keep this under ${MAX_LENGTHS.postalCode} characters.`;
+  }
+
+  const portalReference = input.portalReference.trim();
+  if (portalReference.length > MAX_LENGTHS.portalReference) {
+    errors.portalReference = `Keep this under ${MAX_LENGTHS.portalReference} characters.`;
+  }
+
+  const propertyType = input.propertyType.trim();
+  if (!isPropertyType(propertyType)) {
+    errors.propertyType = "Pick a property type.";
+  }
+
+  const status = input.status.trim() === "" ? "draft" : input.status.trim();
+  if (!isListingStatus(status)) {
+    errors.status = "Pick a status.";
+  }
+
+  const currencyCode = input.currencyCode.trim().toUpperCase();
+  if (!isSupportedCurrency(currencyCode)) {
+    errors.currencyCode = "Pick the currency the price is in.";
+  }
+
+  const counts: Record<"beds" | "baths" | "rooms", number | null> = {
+    beds: null,
+    baths: null,
+    rooms: null,
+  };
+  for (const field of ["beds", "baths", "rooms"] as const) {
+    const parsed = parseCount(input[field]);
+    if (parsed === "invalid") {
+      errors[field] = "Use a number between 0 and 100.";
+    } else {
+      counts[field] = parsed;
+    }
+  }
+
+  // Interior area is entered in the agent's own unit and stored in metres.
+  let areaSqm: number | null = null;
+  if (input.area.trim() !== "") {
+    const parsed = parseArea(input.area, interiorUnit(context.unitPreference));
+    if (parsed.ok) {
+      areaSqm = parsed.sqm;
+    } else {
+      errors.area =
+        parsed.reason === "out_of_range"
+          ? "That area looks like a typo. Check the digits."
+          : "Use a number, like 120.";
+    }
+  }
+
+  // A lot carries its own unit: quoting two hectares in square feet is
+  // technically fine and completely unreadable.
+  let lotSqm: number | null = null;
+  const lotUnit = input.lotUnit.trim();
+  if (input.lot.trim() !== "") {
+    if (!isLotUnit(lotUnit)) {
+      errors.lot = "Pick the unit the lot is measured in.";
+    } else {
+      const parsed = parseArea(input.lot, lotUnit);
+      if (parsed.ok) {
+        lotSqm = parsed.sqm;
+      } else {
+        errors.lot =
+          parsed.reason === "out_of_range"
+            ? "That lot size looks like a typo. Check the digits."
+            : "Use a number, like 0.25.";
+      }
+    }
+  }
+
+  let yearBuilt: number | null = null;
+  const yearInput = input.yearBuilt.trim();
+  if (yearInput !== "") {
+    if (!/^\d{1,4}$/.test(yearInput)) {
+      errors.yearBuilt = "Use a four-digit year.";
+    } else {
+      const value = Number(yearInput);
+      if (value < MIN_YEAR_BUILT || value > MAX_YEAR_BUILT) {
+        errors.yearBuilt = `Use a year between ${MIN_YEAR_BUILT} and ${MAX_YEAR_BUILT}.`;
+      } else {
+        yearBuilt = value;
+      }
+    }
+  }
+
+  // Price is parsed against its currency, so the number of decimals allowed
+  // is the currency's own: none for JPY, three for KWD.
+  let priceMinorUnits: number | null = null;
+  if (input.price.trim() !== "" && !errors.currencyCode) {
+    const parsed = parseMoney(input.price, currencyCode);
+    if (parsed.ok) {
+      priceMinorUnits = parsed.minorUnits;
+    } else if (parsed.reason === "too_many_decimals") {
+      errors.price =
+        parsed.allowedDecimals === 0
+          ? `${currencyCode} prices have no decimal places.`
+          : `${currencyCode} prices take at most ${parsed.allowedDecimals} decimal places.`;
+    } else if (parsed.reason === "too_large") {
+      errors.price = "That price is too large. Check the digits.";
+    } else {
+      errors.price = "Use a number, like 450000.";
+    }
+  }
+
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+
+  // Every field was checked above; the guards narrow the union types.
+  if (!isPropertyType(propertyType) || !isListingStatus(status)) {
+    return { ok: false, errors: { propertyType: "Pick a property type." } };
+  }
+
+  return {
+    ok: true,
+    values: {
+      country_code: countryCode,
+      admin_area: adminArea === "" ? null : adminArea,
+      locality,
+      postal_code: postalCode === "" ? null : postalCode,
+      address_line: addressLine,
+      property_type: propertyType,
+      beds: counts.beds,
+      baths: counts.baths,
+      rooms: counts.rooms,
+      area_sqm: areaSqm,
+      lot_sqm: lotSqm,
+      year_built: yearBuilt,
+      price_minor_units: priceMinorUnits,
+      currency_code: currencyCode,
+      portal_reference: portalReference === "" ? null : portalReference,
+      status,
+    },
+  };
+}

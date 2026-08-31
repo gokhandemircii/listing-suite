@@ -10,6 +10,8 @@
  * string, which it accepts at arbitrary precision.
  */
 
+import { CURRENCY_CODES } from "./currencies";
+
 const digitsCache = new Map<string, number>();
 
 /**
@@ -32,14 +34,17 @@ export function minorUnitDigits(currencyCode: string): number {
   return digits;
 }
 
+/**
+ * Membership of the ISO 4217 list, not merely the shape of a code.
+ *
+ * Intl is no help here: it accepts any three ASCII letters, so "ZZZ" and
+ * "XYZ" format happily and a typed currency code would reach the database
+ * unchallenged. The generated list in ./currencies.ts is also what fills the
+ * currency selector, so what the form offers and what this accepts cannot
+ * drift apart.
+ */
 export function isSupportedCurrency(currencyCode: string): boolean {
-  if (!/^[A-Z]{3}$/.test(currencyCode)) return false;
-  try {
-    new Intl.NumberFormat("en", { style: "currency", currency: currencyCode });
-    return true;
-  } catch {
-    return false;
-  }
+  return CURRENCY_CODES.has(currencyCode);
 }
 
 export type MoneyParseFailure =

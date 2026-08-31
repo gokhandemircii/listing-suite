@@ -168,6 +168,122 @@ export type Database = {
         }
         Relationships: []
       }
+      listing_features: {
+        Row: {
+          feature_id: string
+          listing_id: string
+          value_numeric: number | null
+          value_option: string | null
+        }
+        Insert: {
+          feature_id: string
+          listing_id: string
+          value_numeric?: number | null
+          value_option?: string | null
+        }
+        Update: {
+          feature_id?: string
+          listing_id?: string
+          value_numeric?: number | null
+          value_option?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_features_feature_id_fkey"
+            columns: ["feature_id"]
+            isOneToOne: false
+            referencedRelation: "feature_catalog"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listing_features_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      listings: {
+        Row: {
+          address_line: string
+          admin_area: string | null
+          agent_id: string
+          area_sqm: number | null
+          baths: number | null
+          beds: number | null
+          country_code: string
+          created_at: string
+          currency_code: string
+          id: string
+          locality: string
+          lot_sqm: number | null
+          portal_reference: string | null
+          postal_code: string | null
+          price_minor_units: number | null
+          property_type: string
+          rooms: number | null
+          slug: string
+          status: string
+          updated_at: string
+          year_built: number | null
+        }
+        Insert: {
+          address_line: string
+          admin_area?: string | null
+          agent_id: string
+          area_sqm?: number | null
+          baths?: number | null
+          beds?: number | null
+          country_code: string
+          created_at?: string
+          currency_code: string
+          id?: string
+          locality: string
+          lot_sqm?: number | null
+          portal_reference?: string | null
+          postal_code?: string | null
+          price_minor_units?: number | null
+          property_type: string
+          rooms?: number | null
+          slug: string
+          status?: string
+          updated_at?: string
+          year_built?: number | null
+        }
+        Update: {
+          address_line?: string
+          admin_area?: string | null
+          agent_id?: string
+          area_sqm?: number | null
+          baths?: number | null
+          beds?: number | null
+          country_code?: string
+          created_at?: string
+          currency_code?: string
+          id?: string
+          locality?: string
+          lot_sqm?: number | null
+          portal_reference?: string | null
+          postal_code?: string | null
+          price_minor_units?: number | null
+          property_type?: string
+          rooms?: number | null
+          slug?: string
+          status?: string
+          updated_at?: string
+          year_built?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listings_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never

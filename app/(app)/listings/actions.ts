@@ -1,0 +1,329 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+
+import { parseListingForm, type ListingFormInput } from "@/lib/listings/form";
+import { buildListingSlug, randomSlugSuffix } from "@/lib/listings/slug";
+import { createClient } from "@/lib/supabase/server";
+import type { UnitPreference } from "@/lib/units/convert";
+
+export type ListingFormState = {
+  error: string | null;
+  fieldErrors: Readonly<Record<string, string>>;
+};
+
+const EMPTY_FIELD_ERRORS: Readonly<Record<string, string>> = {};
+
+/**
+ * Boundary check only: every field arrives as a string of a sane length
+ * (section 8). What the strings MEAN — is that a real currency, does that area
+ * convert, does that price have too many decimals — is decided in
+ * /lib/listings/form.ts, where it can be tested without a database.
+ */
+const rawSchema = z.object({
+  countryCode: z.string().max(8),
+  adminArea: z.string().max(500),
+  locality: z.string().max(500),
+  postalCode: z.string().max(100),
+  addressLine: z.string().max(1000),
+  propertyType: z.string().max(32),
+  beds: z.string().max(16),
+  baths: z.string().max(16),
+  rooms: z.string().max(16),
+  area: z.string().max(32),
+  lot: z.string().max(32),
+  lotUnit: z.string().max(16),
+  yearBuilt: z.string().max(8),
+  price: z.string().max(32),
+  currencyCode: z.string().max(8),
+  portalReference: z.string().max(200),
+  status: z.string().max(16),
+});
+
+function readForm(formData: FormData): unknown {
+  const fields: Record<string, string> = {};
+  for (const key of Object.keys(rawSchema.shape)) {
+    fields[key] = String(formData.get(key) ?? "");
+  }
+  return fields;
+}
+
+type CatalogEntry = {
+  id: string;
+  label: string;
+  value_type: string;
+  value_options: string[] | null;
+};
+
+type FeatureRow = {
+  listing_id: string;
+  feature_id: string;
+  value_numeric: number | null;
+  value_option: string | null;
+};
+
+/**
+ * Reads the selected features from the form against the catalog rather than
+ * against what was posted. An input someone adds by hand names a feature id
+ * that is not in this list, and is therefore never looked at — the same shape
+ * the disclosure form uses for template fields.
+ */
+function readFeatures(
+  formData: FormData,
+  catalog: readonly CatalogEntry[],
+  listingId: string,
+): { rows: FeatureRow[]; errors: Record<string, string> } {
+  const rows: FeatureRow[] = [];
+  const errors: Record<string, string> = {};
+
+  for (const entry of catalog) {
+    if (formData.get(`feature_${entry.id}`) !== "on") continue;
+
+    if (entry.value_type === "number") {
+      const raw = String(formData.get(`feature_${entry.id}_number`) ?? "").trim();
+      if (!/^\d+(\.\d+)?$/.test(raw)) {
+        errors[`feature_${entry.id}`] = `${entry.label} needs a number.`;
+        continue;
+      }
+      rows.push({
+        listing_id: listingId,
+        feature_id: entry.id,
+        value_numeric: Number(raw),
+        value_option: null,
+      });
+      continue;
+    }
+
+    if (entry.value_type === "enum") {
+      const raw = String(formData.get(`feature_${entry.id}_option`) ?? "").trim();
+      if (!entry.value_options?.includes(raw)) {
+        errors[`feature_${entry.id}`] = `Choose an option for ${entry.label}.`;
+        continue;
+      }
+      rows.push({
+        listing_id: listingId,
+        feature_id: entry.id,
+        value_numeric: null,
+        value_option: raw,
+      });
+      continue;
+    }
+
+    rows.push({
+      listing_id: listingId,
+      feature_id: entry.id,
+      value_numeric: null,
+      value_option: null,
+    });
+  }
+
+  return { rows, errors };
+}
+
+/**
+ * Writes the chosen set and removes what is no longer chosen, in that order.
+ * If the second step fails the listing keeps a feature too many, which is
+ * visible and fixable; doing it the other way round could leave a listing with
+ * none of its features and no sign of why.
+ */
+async function writeFeatures(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  listingId: string,
+  rows: readonly FeatureRow[],
+): Promise<boolean> {
+  if (rows.length > 0) {
+    const { error } = await supabase
+      .from("listing_features")
+      .upsert([...rows], { onConflict: "listing_id,feature_id" });
+    if (error) return false;
+  }
+
+  const keep = new Set(rows.map((row) => row.feature_id));
+
+  const { data: stored, error: readError } = await supabase
+    .from("listing_features")
+    .select("feature_id")
+    .eq("listing_id", listingId);
+  if (readError) return false;
+
+  const remove = (stored ?? [])
+    .map((row) => row.feature_id)
+    .filter((id) => !keep.has(id));
+
+  if (remove.length === 0) return true;
+
+  const { error } = await supabase
+    .from("listing_features")
+    .delete()
+    .eq("listing_id", listingId)
+    .in("feature_id", remove);
+
+  return !error;
+}
+
+async function loadContext() {
+  const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub;
+  if (typeof userId !== "string") return null;
+
+  const [{ data: agent }, { data: catalog }] = await Promise.all([
+    supabase
+      .from("agents")
+      .select("unit_preference")
+      .eq("id", userId)
+      .maybeSingle(),
+    supabase
+      .from("feature_catalog")
+      .select("id, label, value_type, value_options")
+      .eq("active", true),
+  ]);
+
+  if (!agent) return null;
+
+  return {
+    supabase,
+    userId,
+    unitPreference: (agent.unit_preference === "imperial"
+      ? "imperial"
+      : "metric") as UnitPreference,
+    catalog: (catalog ?? []) as CatalogEntry[],
+  };
+}
+
+export async function createListing(
+  _previous: ListingFormState,
+  formData: FormData,
+): Promise<ListingFormState> {
+  const context = await loadContext();
+  if (!context) {
+    return { error: "Your session expired. Sign in again.", fieldErrors: EMPTY_FIELD_ERRORS };
+  }
+
+  const raw = rawSchema.safeParse(readForm(formData));
+  if (!raw.success) {
+    return { error: "Check your details.", fieldErrors: EMPTY_FIELD_ERRORS };
+  }
+
+  // A new listing is always a draft. Status is changed from the listing page,
+  // deliberately, rather than being something to get wrong while typing.
+  const parsed = parseListingForm(
+    { ...(raw.data as ListingFormInput), status: "draft" },
+    { unitPreference: context.unitPreference },
+  );
+  if (!parsed.ok) {
+    return { error: "Some fields need a look.", fieldErrors: parsed.errors };
+  }
+
+  let listingId: string | null = null;
+
+  // The suffix makes collisions vanishingly unlikely, but the unique index is
+  // the thing that decides. Retry rather than pretend it cannot happen.
+  for (let attempt = 0; attempt < 3 && listingId === null; attempt++) {
+    const slug = buildListingSlug(
+      {
+        addressLine: parsed.values.address_line,
+        locality: parsed.values.locality,
+        propertyType: parsed.values.property_type,
+      },
+      randomSlugSuffix(),
+    );
+
+    const { data, error } = await context.supabase
+      .from("listings")
+      .insert({ ...parsed.values, agent_id: context.userId, slug })
+      .select("id")
+      .single();
+
+    if (data) {
+      listingId = data.id;
+    } else if (error?.code !== "23505") {
+      return { error: "We could not save that listing. Try again.", fieldErrors: EMPTY_FIELD_ERRORS };
+    }
+  }
+
+  if (listingId === null) {
+    return { error: "We could not save that listing. Try again.", fieldErrors: EMPTY_FIELD_ERRORS };
+  }
+
+  const features = readFeatures(formData, context.catalog, listingId);
+  if (Object.keys(features.errors).length > 0) {
+    // The listing exists; the agent lands on it and fixes the feature there.
+    revalidatePath("/listings");
+    redirect(`/listings/${listingId}`);
+  }
+
+  await writeFeatures(context.supabase, listingId, features.rows);
+
+  revalidatePath("/listings");
+  redirect(`/listings/${listingId}`);
+}
+
+export async function updateListing(
+  _previous: ListingFormState,
+  formData: FormData,
+): Promise<ListingFormState> {
+  const context = await loadContext();
+  if (!context) {
+    return { error: "Your session expired. Sign in again.", fieldErrors: EMPTY_FIELD_ERRORS };
+  }
+
+  const listingId = String(formData.get("listingId") ?? "");
+  if (listingId === "") {
+    return { error: "That listing could not be found.", fieldErrors: EMPTY_FIELD_ERRORS };
+  }
+
+  const raw = rawSchema.safeParse(readForm(formData));
+  if (!raw.success) {
+    return { error: "Check your details.", fieldErrors: EMPTY_FIELD_ERRORS };
+  }
+
+  const parsed = parseListingForm(raw.data as ListingFormInput, {
+    unitPreference: context.unitPreference,
+  });
+  if (!parsed.ok) {
+    return { error: "Some fields need a look.", fieldErrors: parsed.errors };
+  }
+
+  const features = readFeatures(formData, context.catalog, listingId);
+  if (Object.keys(features.errors).length > 0) {
+    return { error: "Some features need a value.", fieldErrors: features.errors };
+  }
+
+  // The slug is not touched. A listing that has been shared keeps its address
+  // even when the street name is corrected (A16.4).
+  const { error } = await context.supabase
+    .from("listings")
+    .update(parsed.values)
+    .eq("id", listingId);
+
+  if (error) {
+    return { error: "We could not save that listing. Try again.", fieldErrors: EMPTY_FIELD_ERRORS };
+  }
+
+  if (!(await writeFeatures(context.supabase, listingId, features.rows))) {
+    return { error: "The listing saved, but its features did not. Try again.", fieldErrors: EMPTY_FIELD_ERRORS };
+  }
+
+  revalidatePath("/listings");
+  revalidatePath(`/listings/${listingId}`);
+  return { error: null, fieldErrors: EMPTY_FIELD_ERRORS };
+}
+
+export async function deleteListing(formData: FormData): Promise<void> {
+  const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  if (typeof claims?.claims?.sub !== "string") redirect("/login");
+
+  const listingId = String(formData.get("listingId") ?? "");
+  if (listingId === "") redirect("/listings");
+
+  // RLS decides whether this row belongs to the caller; there is no ownership
+  // check to forget here.
+  await supabase.from("listings").delete().eq("id", listingId);
+
+  revalidatePath("/listings");
+  redirect("/listings");
+}

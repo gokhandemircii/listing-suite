@@ -1,0 +1,83 @@
+import { notFound, redirect } from "next/navigation";
+
+import { createClient } from "@/lib/supabase/server";
+import type { UnitPreference } from "@/lib/units/convert";
+
+import { deleteListing } from "../actions";
+import { ListingForm } from "../listing-form";
+import { loadCatalog, loadSelectedFeatures, toFormValues } from "../queries";
+
+export const metadata = { title: "Listing" };
+
+export default async function ListingPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+
+  const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub;
+  if (typeof userId !== "string") redirect("/login");
+
+  // RLS already limits this to the caller's own rows, so a listing belonging
+  // to someone else comes back empty and reads as not found — which is what it
+  // is, from here.
+  const [{ data: agent }, { data: listing }, catalog] = await Promise.all([
+    supabase.from("agents").select("unit_preference").eq("id", userId).maybeSingle(),
+    supabase
+      .from("listings")
+      .select(
+        "id, slug, country_code, admin_area, locality, postal_code, address_line, property_type, beds, baths, rooms, area_sqm, lot_sqm, year_built, price_minor_units, currency_code, portal_reference, status",
+      )
+      .eq("id", id)
+      .maybeSingle(),
+    loadCatalog(supabase),
+  ]);
+
+  if (!agent) redirect("/onboarding");
+  if (!listing) notFound();
+
+  const unitPreference: UnitPreference =
+    agent.unit_preference === "imperial" ? "imperial" : "metric";
+
+  const selectedFeatures = await loadSelectedFeatures(supabase, listing.id);
+
+  return (
+    <main className="mx-auto w-full max-w-3xl p-6">
+      <h1 className="text-xl font-semibold tracking-tight">
+        {listing.address_line}
+      </h1>
+      <p className="mt-2 text-sm text-black/60 dark:text-white/60">
+        {listing.locality}
+      </p>
+
+      <div className="mt-8">
+        <ListingForm
+          mode="edit"
+          listingId={listing.id}
+          catalog={catalog}
+          unitPreference={unitPreference}
+          initial={toFormValues(listing, unitPreference)}
+          initialFeatures={selectedFeatures}
+        />
+      </div>
+
+      <div className="mt-12 border-t border-black/10 pt-6 dark:border-white/15">
+        <form action={deleteListing}>
+          <input type="hidden" name="listingId" value={listing.id} />
+          <button
+            type="submit"
+            className="text-sm text-red-600 underline underline-offset-4 dark:text-red-400"
+          >
+            Delete this listing
+          </button>
+        </form>
+        <p className="mt-2 text-xs text-black/50 dark:text-white/50">
+          Removes the listing and everything generated from it.
+        </p>
+      </div>
+    </main>
+  );
+}
