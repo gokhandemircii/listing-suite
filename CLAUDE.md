@@ -312,7 +312,9 @@ subscriptions
 - "Expose new tables automatically": **kapalı** — `postgres` rolünün `public` şemasındaki default privileges'ında `anon`/`authenticated` için `arwd` yok (`Dxtm` kalıntısı var, ilk migration'da temizlenecek).
 - "Automatic RLS": **açık** — `ensure_rls` event trigger'ı aktif.
 
-**Panelde yapılması gereken tek ayar — e-posta şablonu.** Auth → Templates → "Confirm signup" şablonunda `{{ .ConfirmationURL }}` yerine şunu yaz:
+**Geliştirme portu 3001.** 3000'i başka bir proje (web1) kullanıyor. `npm run dev` ve `npm start` porta sabitlendi; `NEXT_PUBLIC_SITE_URL` ve Supabase panelindeki **Site URL** de `http://localhost:3001` olmalı — e-posta doğrulama linki `{{ .SiteURL }}` üzerinden kurulduğu için buradaki uyuşmazlık linki sessizce bozar.
+
+**Panelde yapılması gereken ayar — e-posta şablonu.** Auth → Templates → "Confirm signup" şablonunda `{{ .ConfirmationURL }}` yerine şunu yaz:
 ```
 {{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email
 ```
