@@ -186,14 +186,30 @@ function fingerprint(text: string): string {
 
 /** Rough chars-per-token. Only used to flag a prefix too short to ever cache. */
 const CHARS_PER_TOKEN = 4;
-const MIN_CACHEABLE_TOKENS = 1024;
 
-function checkPrefixStability(promptId: string, prefix: string): void {
+/**
+ * The cache floor is not the same for every model: the small models need a
+ * longer prefix before anything is stored. A prompt sized for Sonnet and then
+ * pointed at Haiku caches nothing at all, and the only symptom is the bill.
+ */
+const MIN_CACHEABLE_TOKENS: Readonly<Record<string, number>> = {
+  "claude-haiku-4-5-20251001": 2048,
+};
+
+const DEFAULT_MIN_CACHEABLE_TOKENS = 1024;
+
+function checkPrefixStability(
+  promptId: string,
+  prefix: string,
+  model: ModelId,
+): void {
   const estimatedTokens = prefix.length / CHARS_PER_TOKEN;
-  if (estimatedTokens < MIN_CACHEABLE_TOKENS) {
+  const minimum = MIN_CACHEABLE_TOKENS[model] ?? DEFAULT_MIN_CACHEABLE_TOKENS;
+
+  if (estimatedTokens < minimum) {
     console.warn(
       `[ai] Cached prefix "${promptId}" is ~${Math.round(estimatedTokens)} tokens, ` +
-        `below the ~${MIN_CACHEABLE_TOKENS} minimum. It will not be cached.`,
+        `below the ~${minimum} minimum for ${model}. It will not be cached.`,
     );
   }
 
@@ -269,7 +285,7 @@ export async function complete(
     thinking = true,
   } = options;
 
-  checkPrefixStability(promptId, cachedPrefix);
+  checkPrefixStability(promptId, cachedPrefix, model);
 
   try {
     const response = await getClient().messages.create({

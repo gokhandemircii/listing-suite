@@ -93,7 +93,7 @@ Standart kapısı kullanıcıya görünmediği için, sessizce devre dışı bı
 
 **Prompt caching zorunlu.** Yazım standardı ve stil rehberi her çağrıda tekrarlanan büyük bir sabit önektir; cache'le. Cache okumaları normal input fiyatının %10'u kadar — bu, standart katmanının maliyetini pratikte ihmal edilebilir hale getirir.
 
-**Cache mimarisi kuralı:** cache'in minimum blok boyutu vardır (Sonnet sınıfı modellerde ~1024 token). Standardı küçük parçalara bölersek cache hiç çalışmaz. Sabit önek **tek büyük blok** olarak kurgulanır ve sırası hiç değişmez:
+**Cache mimarisi kuralı:** cache'in minimum blok boyutu vardır ve **model sınıfına göre değişir**: Sonnet sınıfında ~1024 token, **Haiku sınıfında ~2048**. Sonnet için yeterli uzunlukta yazılmış bir prompt Haiku'ya verildiğinde hiç cache'lenmez ve tek belirtisi faturadır — `claim-extraction.md` tam bu sebeple 2048'in üstüne çıkarıldı. `client.ts` eşiği model başına bilir ve altında kalınırsa uyarır. Standardı küçük parçalara bölersek cache hiç çalışmaz. Sabit önek **tek büyük blok** olarak kurgulanır ve sırası hiç değişmez:
 `[yazım standardı + stil rehberi]` → cache breakpoint → `[ilan bağlamı + metin]`
 Değişken hiçbir şey (ilan verisi, ülke kodu, tarih, kullanıcı adı) breakpoint'in üstüne yazılmaz; yazılırsa her çağrı cache'i ıskalar.
 
@@ -141,7 +141,8 @@ proxy.ts                       # Next 16'da middleware.ts'in yeni adı; session 
     standards.ts               # standart denetimi (§6) — server-only
     standards-schema.ts        # saf; model yanıtını ayrıştırır ve doğrular
     repair.ts                  # onarım turu (§6.1)
-    verify.ts                  # K2 doğrulaması (§7.3)
+    verify.ts                  # K2 doğrulaması (§7.3) — server-only
+    verify-schema.ts           # saf; iddia karşılaştırması, modelsiz
     orchestrate.ts             # §7.5 zinciri
     /prompts                   # tüm prompt'lar burada, kodun içine gömme
       standard.md              # tek büyük sabit önek — cache'lenen blok
@@ -660,7 +661,7 @@ Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
 - [x] Yazım standardı (§6.2), `/lib/ai/prompts/standard.md` — tek cache'lenebilir blok (~2.335 token). `STANDARD_VERSION` + parmak izi testi: standart değişip sürüm artmazsa `npm run check` kırılır
 - [x] `standards_reviews` / `standards_findings` + append-only RLS (K4) — UPDATE/DELETE politikası ve yetkisi yok, `service_role`'un TRUNCATE'i geri alındı (0008)
 - [x] Denetim motoru (`/lib/ai/standards.ts`) — ayrı geçiş, `MODELS.review`. Severity kategoriden gelir, modelden değil; `status` bulgulardan hesaplanır. Kayıt tek işlemde: `record_standards_review()` (0009)
-- [ ] K2 doğrulaması (`/lib/ai/verify.ts`)
+- [x] K2 doğrulaması (`/lib/ai/verify.ts`) — çıkarma Haiku ile, **karşılaştırma modelsiz ve deterministik**. Nitelikli özellikte değer de karşılaştırılır; alan/fiyat kanonik sayıyla değil, modele verilen biçimli string ile
 - [ ] Onarım turu (`/lib/ai/repair.ts`) + 2 tur üst sınırı
 - [ ] Orkestrasyon (`/lib/ai/orchestrate.ts`, §7.5)
 - [ ] Altın test seti (30 örnek, 5+ ülke) + onarım oranı ölçümü
