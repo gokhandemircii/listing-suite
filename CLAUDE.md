@@ -669,7 +669,7 @@ Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
 - [x] Onarım turu (`/lib/ai/repair.ts`) + 2 tur üst sınırı — `MAX_REPAIR_ROUNDS` tek yerde, yapılandırma kancası yok. Prompt bilerek dar: yalnız işaretli span'ler değişir
 - [x] Orkestrasyon (`/lib/ai/orchestrate.ts`, §7.5) + `assets` tablosu (0010) — her tur kendi review'ını yazar, yarım kalan zincir `assets` satırı yazmaz, fan-out `allSettled` ile izole. `decideRound()` §6.1'in akışını saf ve test edilebilir tutuyor
 - [x] Altın test seti (30 örnek, 5+ ülke) + onarım oranı ölçümü — `/tests/golden`, `npm run test:golden`. Vaka verisinin şekli (`cases.test.ts`, 16 test) her commit'te koşar; canlı koşu ayrı config'de ve `*.live.ts` adıyla varsayılan include'a fiziksel olarak takılmaz. **Henüz koşulmadı: anahtar gerekiyor**
-- [ ] §6.4 nadir yolu: `needs_attention` işareti ve inline not
+- [x] §6.4 nadir yolu: `needs_attention` işareti ve inline not — `lib/ai/attention.ts` saf ve test edilebilir; not §6.3 dili taşır (denetimden hiç söz etmez, test bunu zorluyor). "Looks right" aynı review'a işaret eden yeni sürüm yazar; elle düzenleme **yeni denetim koşar ama onarım koşmaz**
 - [ ] Kalan metin çıktıları: `short_description`, `social_caption`, `reel_script`, `email`, `viewing_invite`
 
 ### Faz 3 — Doküman, sayfa, ödeme (Hafta 3)

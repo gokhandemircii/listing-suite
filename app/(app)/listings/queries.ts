@@ -6,6 +6,12 @@ import {
   type FeatureValueType,
   type SelectedFeature,
 } from "@/lib/listings/features";
+import { attentionNote, notePointsAtListing } from "@/lib/ai/attention";
+import {
+  FINDING_CATEGORIES,
+  type Finding,
+  type FindingCategory,
+} from "@/lib/ai/standards-schema";
 import type { ListingFormInput } from "@/lib/listings/form";
 import { toInputValue } from "@/lib/money/format";
 import { orderPhotos, type PhotoView } from "@/lib/photos/sets";
@@ -116,6 +122,10 @@ export type SavedDescription = {
   body: string;
   version: number;
   needsAttention: boolean;
+  /** Section 6.4. Spans to mark inline, and the one sentence that goes with them. */
+  attentionExcerpts: string[];
+  attentionNote: string | null;
+  attentionPointsAtListing: boolean;
 };
 
 /**
@@ -132,7 +142,7 @@ export async function loadLatestDescription(
 ): Promise<SavedDescription | null> {
   const { data } = await supabase
     .from("assets")
-    .select("content, version, needs_attention")
+    .select("content, version, needs_attention, review_id")
     .eq("listing_id", listingId)
     .eq("type", "listing_description")
     .order("version", { ascending: false })
@@ -151,10 +161,43 @@ export async function loadLatestDescription(
     return null;
   }
 
-  return {
+  const base = {
     body: content.body,
     version: data.version,
     needsAttention: data.needs_attention,
+    attentionExcerpts: [] as string[],
+    attentionNote: null as string | null,
+    attentionPointsAtListing: false,
+  };
+
+  // Only the rare path reads findings, and only its own review's (section 6.4).
+  if (!data.needs_attention) return base;
+
+  const { data: rows } = await supabase
+    .from("standards_findings")
+    .select("category, severity, excerpt, explanation, suggestion")
+    .eq("review_id", data.review_id)
+    .eq("severity", "block");
+
+  const findings: Finding[] = (rows ?? [])
+    .filter((row): row is typeof row & { category: FindingCategory } =>
+      (FINDING_CATEGORIES as readonly string[]).includes(row.category),
+    )
+    .map((row) => ({
+      category: row.category,
+      severity: "block" as const,
+      excerpt: row.excerpt,
+      explanation: row.explanation,
+      suggestion: row.suggestion,
+    }));
+
+  if (findings.length === 0) return base;
+
+  return {
+    ...base,
+    attentionExcerpts: findings.map((finding) => finding.excerpt),
+    attentionNote: attentionNote(findings),
+    attentionPointsAtListing: notePointsAtListing(findings),
   };
 }
 

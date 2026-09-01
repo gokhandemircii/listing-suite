@@ -18,6 +18,9 @@ import { mergeFindings } from "./verify-schema";
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
 
+/** Mirrors the check on assets.source. */
+export type AssetSource = "generated" | "repaired" | "edited";
+
 export type GeneratedBody =
   | { ok: true; body: string }
   | { ok: false; message: string };
@@ -42,7 +45,7 @@ export type ProduceResult =
       body: string;
       /** Body plus the notices the system owns — what gets published. */
       output: string;
-      source: "generated" | "repaired";
+      source: AssetSource;
       needsAttention: boolean;
       /** 0 when the first attempt was clean. */
       repairRounds: number;
@@ -164,12 +167,97 @@ export async function produceAsset(input: ProduceInput): Promise<ProduceResult> 
   return { ok: false, message: "The check did not finish for this output." };
 }
 
+export type EditInput = {
+  supabase: ServerClient;
+  listingId: string;
+  assetType: AssetType;
+  context: ListingContext;
+  body: string;
+  toContent: (body: string) => Json;
+};
+
+/**
+ * Stores an agent's own edit as a new version (section 5).
+ *
+ * A new review runs, because K11 requires the stored text to have one and the
+ * previous review judged different words. What does NOT run is a repair round:
+ * the agent has just decided what this should say, and quietly rewriting their
+ * sentence would be the product overruling them. If the edit still carries
+ * something blocking, it is stored with the mark and they see it again.
+ *
+ * The old version is untouched. Versions accumulate; nothing is replaced.
+ */
+export async function storeEditedAsset(
+  input: EditInput,
+): Promise<ProduceResult> {
+  const { supabase, listingId, assetType, context, body, toContent } = input;
+
+  const [review, verification] = await Promise.all([
+    reviewAgainstStandard(body, context),
+    verifyAgainstListing(body, context),
+  ]);
+
+  if (!review.ok) return { ok: false, message: review.message };
+  if (!verification.ok) return { ok: false, message: verification.message };
+
+  const findings = mergeFindings(
+    review.outcome.findings,
+    verification.outcome.findings,
+  );
+
+  const reviewId = await recordReview(supabase, {
+    listingId,
+    assetType,
+    // Round 0: this text has not been repaired, it was written by hand.
+    round: 0,
+    inputText: body,
+    outcome: {
+      status: findings.length === 0 ? "clean" : "issues",
+      findings,
+      discarded: review.outcome.discarded + verification.outcome.discarded,
+    },
+    countryCode: context.address.countryCode,
+    modelId: review.modelId,
+    standardVersion: review.standardVersion,
+  });
+
+  if (reviewId === null) {
+    return { ok: false, message: "We could not save the check for this output." };
+  }
+
+  const needsAttention = findings.some((finding) => finding.severity === "block");
+
+  const stored = await storeAsset({
+    supabase,
+    listingId,
+    assetType,
+    content: toContent(body),
+    source: "edited",
+    needsAttention,
+    reviewId,
+  });
+
+  if (stored === null) {
+    return { ok: false, message: "We could not save this output. Try again." };
+  }
+
+  return {
+    ok: true,
+    assetId: stored,
+    body,
+    output: assembleListingOutput(body, context),
+    source: "edited",
+    needsAttention,
+    repairRounds: 0,
+  };
+}
+
 async function storeAsset(input: {
   supabase: ServerClient;
   listingId: string;
   assetType: AssetType;
   content: Json;
-  source: "generated" | "repaired";
+  source: AssetSource;
   needsAttention: boolean;
   reviewId: string;
 }): Promise<string | null> {
