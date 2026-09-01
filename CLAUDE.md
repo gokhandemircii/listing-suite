@@ -655,7 +655,7 @@ Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
 - [x] `listings` CRUD + girdi formu — `listings` + `listing_features`, `/listings`, `/listings/new`, `/listings/[id]`; değer doğrulaması trigger'da
 - [x] `listing_photos` yükleme + K6 sorusu + `is_front_exterior` işaretleme — private `listing-photos` bucket, sharp yalnız resize + format (K1), `/lib/photos/sets.ts` sıralama
 - [x] `ListingContext` üretimi (§7.1) — `promptFacts()` modele giden alt kümeyi süzer: `disclosureBlock` ve `brand` içeride yok
-- [x] `listing_description` üretimi — üretir ve gösterir, **`assets`'e yazmaz**. K11 gereği bir çıktı satırı ancak kendi review kaydıyla var olabilir; o kayıt Faz 2'de doğuyor. Kalıcılık Faz 2'de eklenir, K11 esnetilmedi
+- [x] `listing_description` üretimi — Faz 1'de üretip yalnız gösteriyordu (K11 esnetilmedi, review kaydı henüz yoktu). Faz 2'nin orkestrasyonuyla birlikte artık tam zinciri koşuyor ve `assets`'e yazıyor
 
 ### Faz 2 — Standart katmanı (Hafta 2)
 - [x] Yazım standardı (§6.2), `/lib/ai/prompts/standard.md` — tek cache'lenebilir blok (~2.335 token). `STANDARD_VERSION` + parmak izi testi: standart değişip sürüm artmazsa `npm run check` kırılır
@@ -663,7 +663,7 @@ Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
 - [x] Denetim motoru (`/lib/ai/standards.ts`) — ayrı geçiş, `MODELS.review`. Severity kategoriden gelir, modelden değil; `status` bulgulardan hesaplanır. Kayıt tek işlemde: `record_standards_review()` (0009)
 - [x] K2 doğrulaması (`/lib/ai/verify.ts`) — çıkarma Haiku ile, **karşılaştırma modelsiz ve deterministik**. Nitelikli özellikte değer de karşılaştırılır; alan/fiyat kanonik sayıyla değil, modele verilen biçimli string ile
 - [x] Onarım turu (`/lib/ai/repair.ts`) + 2 tur üst sınırı — `MAX_REPAIR_ROUNDS` tek yerde, yapılandırma kancası yok. Prompt bilerek dar: yalnız işaretli span'ler değişir
-- [ ] Orkestrasyon (`/lib/ai/orchestrate.ts`, §7.5)
+- [x] Orkestrasyon (`/lib/ai/orchestrate.ts`, §7.5) + `assets` tablosu (0010) — her tur kendi review'ını yazar, yarım kalan zincir `assets` satırı yazmaz, fan-out `allSettled` ile izole. `decideRound()` §6.1'in akışını saf ve test edilebilir tutuyor
 - [ ] Altın test seti (30 örnek, 5+ ülke) + onarım oranı ölçümü
 - [ ] §6.4 nadir yolu: `needs_attention` işareti ve inline not
 - [ ] Kalan metin çıktıları: `short_description`, `social_caption`, `reel_script`, `email`, `viewing_invite`

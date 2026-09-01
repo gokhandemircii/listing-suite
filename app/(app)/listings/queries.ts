@@ -112,6 +112,52 @@ export async function loadListingPhotos(
   );
 }
 
+export type SavedDescription = {
+  body: string;
+  version: number;
+  needsAttention: boolean;
+};
+
+/**
+ * The newest stored listing description, if one has been generated.
+ *
+ * Versions accumulate rather than replace (section 5), so "newest" is the one
+ * with the highest version. content is jsonb, so its shape is narrowed here
+ * rather than asserted — a row written by an older shape of the code should
+ * read as absent, not crash the page.
+ */
+export async function loadLatestDescription(
+  supabase: ServerClient,
+  listingId: string,
+): Promise<SavedDescription | null> {
+  const { data } = await supabase
+    .from("assets")
+    .select("content, version, needs_attention")
+    .eq("listing_id", listingId)
+    .eq("type", "listing_description")
+    .order("version", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (!data) return null;
+
+  const content = data.content;
+  if (
+    typeof content !== "object" ||
+    content === null ||
+    Array.isArray(content) ||
+    typeof content.body !== "string"
+  ) {
+    return null;
+  }
+
+  return {
+    body: content.body,
+    version: data.version,
+    needsAttention: data.needs_attention,
+  };
+}
+
 /**
  * Rounds off the noise a unit conversion leaves behind so the field shows
  * "1000" rather than "1000.0000000000001", and parses back to the same stored

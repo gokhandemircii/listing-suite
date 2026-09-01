@@ -1,24 +1,27 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { generateListingDescription } from "@/lib/ai/generate";
 import { loadListingContext } from "@/lib/ai/load-context";
+import { produceAsset } from "@/lib/ai/orchestrate";
 import { createClient } from "@/lib/supabase/server";
 
 export type DescriptionState = {
   output: string | null;
   characterCount: number | null;
+  /** Section 6.4. The rare path where something survived both repair rounds. */
+  needsAttention: boolean;
   error: string | null;
   /** Routes the agent to /settings/disclosure rather than just refusing (K7). */
   needsDisclosure: boolean;
 };
 
-// A "use server" module may only export async functions, so the empty state
-// lives with the component that starts from it rather than here.
 const EMPTY_DESCRIPTION_STATE: DescriptionState = {
   output: null,
   characterCount: null,
+  needsAttention: false,
   error: null,
   needsDisclosure: false,
 };
@@ -53,14 +56,10 @@ export async function generateDescription(
     return failure("Set a length between 250 and 4000 characters.");
   }
 
-  const context = await loadListingContext(
-    supabase,
-    parsed.data.listingId,
-    userId,
-  );
+  const loaded = await loadListingContext(supabase, parsed.data.listingId, userId);
 
-  if (!context.ok) {
-    if (context.reason === "missing_disclosure") {
+  if (!loaded.ok) {
+    if (loaded.reason === "missing_disclosure") {
       // Section 7.5: generation does not start without the block. The refusal
       // is a route, not a dead end.
       return {
@@ -73,20 +72,32 @@ export async function generateDescription(
     return failure("That listing could not be found.");
   }
 
-  const result = await generateListingDescription(
-    context.context,
-    parsed.data.characterLimit,
-  );
+  const context = loaded.context;
+  const characterLimit = parsed.data.characterLimit;
+
+  const result = await produceAsset({
+    supabase,
+    listingId: parsed.data.listingId,
+    assetType: "listing_description",
+    context,
+    characterLimit,
+    generateInitial: async () => {
+      const generated = await generateListingDescription(context, characterLimit);
+      return generated.ok
+        ? { ok: true as const, body: generated.body }
+        : { ok: false as const, message: generated.message };
+    },
+    toContent: (body) => ({ body }),
+  });
 
   if (!result.ok) return failure(result.message);
 
-  // Deliberately not written to `assets`. A row there requires the review that
-  // records how it was checked (K11), and that check does not exist yet — so
-  // this is a preview the agent copies, not a stored output. Persisting
-  // arrives with the rest of the pipeline.
+  revalidatePath(`/listings/${parsed.data.listingId}`);
+
   return {
     output: result.output,
-    characterCount: result.characterCount,
+    characterCount: result.output.length,
+    needsAttention: result.needsAttention,
     error: null,
     needsDisclosure: false,
   };

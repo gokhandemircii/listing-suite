@@ -91,6 +91,57 @@ export type Database = {
         }
         Relationships: []
       }
+      assets: {
+        Row: {
+          content: Json
+          created_at: string
+          id: string
+          listing_id: string
+          needs_attention: boolean
+          review_id: string
+          source: string
+          type: string
+          version: number
+        }
+        Insert: {
+          content: Json
+          created_at?: string
+          id?: string
+          listing_id: string
+          needs_attention?: boolean
+          review_id: string
+          source: string
+          type: string
+          version: number
+        }
+        Update: {
+          content?: Json
+          created_at?: string
+          id?: string
+          listing_id?: string
+          needs_attention?: boolean
+          review_id?: string
+          source?: string
+          type?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assets_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assets_review_id_fkey"
+            columns: ["review_id"]
+            isOneToOne: false
+            referencedRelation: "standards_reviews"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       brand_kits: {
         Row: {
           agent_id: string

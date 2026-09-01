@@ -1,0 +1,242 @@
+import "server-only";
+
+import type { createClient } from "@/lib/supabase/server";
+import type { Json } from "@/lib/supabase/types";
+
+import { assembleListingOutput, bodyCharacterBudget } from "./assemble";
+import type { ListingContext } from "./context";
+import { repairText } from "./repair";
+import { recordReview, reviewAgainstStandard } from "./standards";
+import {
+  decideRound,
+  MAX_REPAIR_ROUNDS,
+  type AssetType,
+  type Finding,
+} from "./standards-schema";
+import { verifyAgainstListing } from "./verify";
+import { mergeFindings } from "./verify-schema";
+
+type ServerClient = Awaited<ReturnType<typeof createClient>>;
+
+export type GeneratedBody =
+  | { ok: true; body: string }
+  | { ok: false; message: string };
+
+export type ProduceInput = {
+  supabase: ServerClient;
+  listingId: string;
+  assetType: AssetType;
+  context: ListingContext;
+  /** The published field's limit, including what the system appends. */
+  characterLimit: number;
+  /** Round 0. Every output type brings its own. */
+  generateInitial: () => Promise<GeneratedBody>;
+  /** The accepted body in the shape this output type stores. */
+  toContent: (body: string) => Json;
+};
+
+export type ProduceResult =
+  | {
+      ok: true;
+      assetId: string;
+      body: string;
+      /** Body plus the notices the system owns — what gets published. */
+      output: string;
+      source: "generated" | "repaired";
+      needsAttention: boolean;
+      /** 0 when the first attempt was clean. */
+      repairRounds: number;
+    }
+  | { ok: false; message: string };
+
+/**
+ * Runs one output through the chain in section 6.1.
+ *
+ *   generate → (verify ‖ review) → clean? deliver : repair → …
+ *
+ * Three properties this function exists to hold:
+ *
+ * Every round writes its own review row, including the round that ends in a
+ * repair. The record is what happened, not a summary of it (K4).
+ *
+ * A chain that fails part way writes no output row at all (section 7.5). The
+ * reviews it already recorded stay, because they are true; the output does not
+ * appear, because it was never checked to the end.
+ *
+ * The output row points at the review that judged the exact text being stored.
+ * K11 makes that structural rather than careful: assets.review_id is NOT NULL,
+ * so there is no order of operations in which an unchecked output exists.
+ */
+export async function produceAsset(input: ProduceInput): Promise<ProduceResult> {
+  const {
+    supabase,
+    listingId,
+    assetType,
+    context,
+    characterLimit,
+    generateInitial,
+    toContent,
+  } = input;
+
+  const budget = bodyCharacterBudget(context, characterLimit);
+
+  const initial = await generateInitial();
+  if (!initial.ok) return { ok: false, message: initial.message };
+
+  let body = initial.body;
+
+  for (let round = 0; round <= MAX_REPAIR_ROUNDS; round++) {
+    // Section 6.1 runs these together. They overlap on purpose: the review can
+    // notice an invented claim in passing, verification is guaranteed to.
+    const [review, verification] = await Promise.all([
+      reviewAgainstStandard(body, context),
+      verifyAgainstListing(body, context),
+    ]);
+
+    if (!review.ok) return { ok: false, message: review.message };
+    if (!verification.ok) return { ok: false, message: verification.message };
+
+    const findings: Finding[] = mergeFindings(
+      review.outcome.findings,
+      verification.outcome.findings,
+    );
+
+    const reviewId = await recordReview(supabase, {
+      listingId,
+      assetType,
+      round,
+      inputText: body,
+      outcome: {
+        status: findings.length === 0 ? "clean" : "issues",
+        findings,
+        discarded: review.outcome.discarded + verification.outcome.discarded,
+      },
+      countryCode: context.address.countryCode,
+      modelId: review.modelId,
+      standardVersion: review.standardVersion,
+    });
+
+    // No review, no output. There is no fallback here by design (K11).
+    if (reviewId === null) {
+      return { ok: false, message: "We could not save the check for this output." };
+    }
+
+    const decision = decideRound(round, findings);
+
+    if (decision.action === "repair") {
+      const repaired = await repairText(body, findings, context, budget);
+      if (!repaired.ok) {
+        // A failed repair leaves the round's review recorded and no output.
+        return { ok: false, message: repaired.message };
+      }
+      body = repaired.text;
+      continue;
+    }
+
+    const stored = await storeAsset({
+      supabase,
+      listingId,
+      assetType,
+      content: toContent(body),
+      source: round === 0 ? "generated" : "repaired",
+      needsAttention: decision.action === "deliver" ? decision.needsAttention : false,
+      reviewId,
+    });
+
+    if (stored === null) {
+      return { ok: false, message: "We could not save this output. Try again." };
+    }
+
+    return {
+      ok: true,
+      assetId: stored,
+      body,
+      output: assembleListingOutput(body, context),
+      source: round === 0 ? "generated" : "repaired",
+      needsAttention:
+        decision.action === "deliver" ? decision.needsAttention : false,
+      repairRounds: round,
+    };
+  }
+
+  // decideRound returns "deliver" at the cap, so the loop always returns from
+  // inside. This is here so a future change to that function fails loudly.
+  return { ok: false, message: "The check did not finish for this output." };
+}
+
+async function storeAsset(input: {
+  supabase: ServerClient;
+  listingId: string;
+  assetType: AssetType;
+  content: Json;
+  source: "generated" | "repaired";
+  needsAttention: boolean;
+  reviewId: string;
+}): Promise<string | null> {
+  // Editing or regenerating adds a version rather than replacing one, so the
+  // history of what was published stays readable.
+  const { data: latest } = await input.supabase
+    .from("assets")
+    .select("version")
+    .eq("listing_id", input.listingId)
+    .eq("type", input.assetType)
+    .order("version", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const { data, error } = await input.supabase
+    .from("assets")
+    .insert({
+      listing_id: input.listingId,
+      type: input.assetType,
+      version: (latest?.version ?? 0) + 1,
+      content: input.content,
+      source: input.source,
+      needs_attention: input.needsAttention,
+      review_id: input.reviewId,
+    })
+    .select("id")
+    .single();
+
+  if (error) {
+    console.error(`[ai] could not store ${input.assetType}: ${error.message}`);
+    return null;
+  }
+
+  return data.id;
+}
+
+export type FanOutResult = {
+  assetType: AssetType;
+  result: ProduceResult;
+};
+
+/**
+ * Section 7.5: one button, and the output types run in parallel.
+ *
+ * Each type's own chain is sequential — it has to be, a repair depends on the
+ * review before it — but the types do not wait for each other. allSettled
+ * rather than all, because a type that throws must not take the others with
+ * it: a failed output stays absent and retryable while the rest are written.
+ */
+export async function produceAssets(
+  inputs: readonly ProduceInput[],
+): Promise<FanOutResult[]> {
+  const settled = await Promise.allSettled(
+    inputs.map((input) => produceAsset(input)),
+  );
+
+  return settled.map((entry, index) => {
+    const assetType = inputs[index]?.assetType as AssetType;
+
+    if (entry.status === "fulfilled") {
+      return { assetType, result: entry.value };
+    }
+
+    console.error(`[ai] ${assetType} chain threw: ${String(entry.reason)}`);
+    return {
+      assetType,
+      result: { ok: false, message: "Something went wrong generating this output." },
+    };
+  });
+}

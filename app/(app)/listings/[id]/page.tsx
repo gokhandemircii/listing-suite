@@ -7,6 +7,7 @@ import { deleteListing } from "../actions";
 import { ListingForm } from "../listing-form";
 import {
   loadCatalog,
+  loadLatestDescription,
   loadListingPhotos,
   loadSelectedFeatures,
   toFormValues,
@@ -53,9 +54,10 @@ export default async function ListingPage({
   const unitPreference: UnitPreference =
     agent.unit_preference === "imperial" ? "imperial" : "metric";
 
-  const [selectedFeatures, photos] = await Promise.all([
+  const [selectedFeatures, photos, savedDescription] = await Promise.all([
     loadSelectedFeatures(supabase, listing.id),
     loadListingPhotos(supabase, listing.id),
+    loadLatestDescription(supabase, listing.id),
   ]);
 
   return (
@@ -86,6 +88,7 @@ export default async function ListingPage({
         <Description
           listingId={listing.id}
           defaultCharacterLimit={agent.default_description_limit}
+          saved={savedDescription}
         />
       </div>
 

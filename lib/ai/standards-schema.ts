@@ -206,6 +206,17 @@ export function parseReviewResponse(
 }
 
 /**
+ * Section 6.1: a hard ceiling of two repair rounds.
+ *
+ * Exported so the orchestrator counts against the same number this file was
+ * written for, and so a change to it is a change in one place. There is no
+ * configuration hook and no "just one more round" path: an unbounded loop over
+ * a model that keeps almost fixing something is how a listing costs twenty
+ * pounds to write.
+ */
+export const MAX_REPAIR_ROUNDS = 2;
+
+/**
  * Section 6.1: `warn` triggers a repair as surely as `block` does. The agent
  * never sees findings, so "let the user decide" is not one of the options —
  * we fix it. `info` is recorded and changes nothing.
@@ -222,4 +233,33 @@ export function needsRepair(findings: readonly Finding[]): boolean {
  */
 export function hasBlocking(findings: readonly Finding[]): boolean {
   return findings.some((finding) => finding.severity === "block");
+}
+
+export type RoundDecision =
+  /** Findings are gone, or only `info` remains. Write the output. */
+  | { action: "accept" }
+  /** Something repairable is left and a round is available. */
+  | { action: "repair" }
+  /**
+   * Section 6.4. The rounds are spent and something is still there. The output
+   * is delivered either way — we are not an auditor — but a surviving `block`
+   * marks it for the agent's eye.
+   */
+  | { action: "deliver"; needsAttention: boolean };
+
+/**
+ * The whole control flow of section 6.1, in one place and with no I/O.
+ *
+ * `round` is the round that just produced these findings: 0 is the first
+ * generation, 1 and 2 are the repairs. The cap is not a suggestion — once
+ * MAX_REPAIR_ROUNDS is reached the answer is always "deliver", whatever is
+ * still in the list.
+ */
+export function decideRound(
+  round: number,
+  findings: readonly Finding[],
+): RoundDecision {
+  if (!needsRepair(findings)) return { action: "accept" };
+  if (round < MAX_REPAIR_ROUNDS) return { action: "repair" };
+  return { action: "deliver", needsAttention: hasBlocking(findings) };
 }

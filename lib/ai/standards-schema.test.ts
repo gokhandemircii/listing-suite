@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   CATEGORY_SEVERITY,
+  decideRound,
+  MAX_REPAIR_ROUNDS,
   FINDING_CATEGORIES,
   hasBlocking,
   needsRepair,
@@ -221,5 +223,56 @@ describe("what triggers a repair (section 6.1)", () => {
   it("marks for attention only on a remaining block (section 6.4)", () => {
     expect(hasBlocking([make("block")])).toBe(true);
     expect(hasBlocking([make("warn"), make("info")])).toBe(false);
+  });
+});
+
+describe("decideRound: the control flow of section 6.1", () => {
+  function make(severity: Finding["severity"]): Finding {
+    return {
+      category: severity === "block" ? "unverified_claim" : "occupant_targeting",
+      severity,
+      excerpt: "x",
+      explanation: "y",
+      suggestion: null,
+    };
+  }
+
+  it("accepts a clean round", () => {
+    expect(decideRound(0, [])).toEqual({ action: "accept" });
+  });
+
+  it("accepts when only info remains", () => {
+    expect(decideRound(0, [make("info")])).toEqual({ action: "accept" });
+    expect(decideRound(2, [make("info")])).toEqual({ action: "accept" });
+  });
+
+  it("repairs while a round is left", () => {
+    expect(decideRound(0, [make("warn")])).toEqual({ action: "repair" });
+    expect(decideRound(1, [make("block")])).toEqual({ action: "repair" });
+  });
+
+  it("stops at the cap, whatever is still on the list", () => {
+    // Two repair rounds, then delivery. There is no third.
+    expect(decideRound(MAX_REPAIR_ROUNDS, [make("warn")])).toEqual({
+      action: "deliver",
+      needsAttention: false,
+    });
+    expect(decideRound(MAX_REPAIR_ROUNDS, [make("block")])).toEqual({
+      action: "deliver",
+      needsAttention: true,
+    });
+  });
+
+  it("never repairs past the cap, even for a round number it should not see", () => {
+    expect(decideRound(9, [make("block")]).action).toBe("deliver");
+  });
+
+  it("marks attention only for a surviving block (section 6.4)", () => {
+    const warned = decideRound(MAX_REPAIR_ROUNDS, [make("warn"), make("info")]);
+    expect(warned).toEqual({ action: "deliver", needsAttention: false });
+  });
+
+  it("caps repairs at two", () => {
+    expect(MAX_REPAIR_ROUNDS).toBe(2);
   });
 });

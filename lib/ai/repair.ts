@@ -6,17 +6,6 @@ import { promptFacts, type ListingContext } from "./context";
 import { loadPrompt } from "./prompts";
 import type { Finding } from "./standards-schema";
 
-/**
- * Section 6.1: a hard ceiling of two repair rounds.
- *
- * Exported so the orchestrator counts against the same number this file was
- * written for, and so a change to it is a change in one place. There is no
- * configuration hook and no "just one more round" path: an unbounded loop over
- * a model that keeps almost fixing something is how a listing costs twenty
- * pounds to write.
- */
-export const MAX_REPAIR_ROUNDS = 2;
-
 export type RepairResult =
   | { ok: true; text: string; modelId: string }
   | { ok: false; reason: "too_long" | "failed"; message: string };

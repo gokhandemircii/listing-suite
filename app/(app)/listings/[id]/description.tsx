@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 
+import type { SavedDescription } from "../queries";
+
 import {
   generateDescription,
   type DescriptionState,
@@ -11,6 +13,7 @@ import {
 const EMPTY_DESCRIPTION_STATE: DescriptionState = {
   output: null,
   characterCount: null,
+  needsAttention: false,
   error: null,
   needsDisclosure: false,
 };
@@ -18,9 +21,11 @@ const EMPTY_DESCRIPTION_STATE: DescriptionState = {
 export function Description({
   listingId,
   defaultCharacterLimit,
+  saved,
 }: {
   listingId: string;
   defaultCharacterLimit: number;
+  saved: SavedDescription | null;
 }) {
   const [state, formAction, pending] = useActionState(
     generateDescription,
@@ -28,10 +33,15 @@ export function Description({
   );
   const [copied, setCopied] = useState(false);
 
+  // A fresh run wins; otherwise show what is already stored, so a description
+  // written last week is on screen without spending another generation.
+  const shown = state.output ?? saved?.body ?? null;
+  const version = state.output === null ? saved?.version ?? null : null;
+
   async function copy() {
-    if (!state.output) return;
+    if (!shown) return;
     try {
-      await navigator.clipboard.writeText(state.output);
+      await navigator.clipboard.writeText(shown);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -98,10 +108,10 @@ export function Description({
         </div>
       )}
 
-      {state.output && (
+      {shown && (
         <div className="flex flex-col gap-2">
           <pre className="whitespace-pre-wrap rounded-md border border-black/10 bg-black/[0.03] p-4 text-sm dark:border-white/15 dark:bg-white/[0.04]">
-            {state.output}
+            {shown}
           </pre>
 
           <div className="flex flex-wrap items-center gap-3">
@@ -113,10 +123,10 @@ export function Description({
               {copied ? "Copied" : "Copy"}
             </button>
             <span className="text-xs text-black/50 dark:text-white/50">
-              {state.characterCount} characters
+              {shown.length} characters
             </span>
             <span className="text-xs text-black/50 dark:text-white/50">
-              Not saved yet — copy what you want to keep.
+              {version === null ? "Saved to this listing." : `Saved, version ${version}.`}
             </span>
           </div>
         </div>
