@@ -77,7 +77,7 @@ Standart kapısı kullanıcıya görünmediği için, sessizce devre dışı bı
 | Veritabanı / Auth / Storage | Supabase | RLS her tabloda açık. Auth: **e-posta + şifre, doğrulamalı** — magic link değil |
 | Stil | Tailwind CSS | Ek UI kütüphanesi eklemeden önce sor |
 | LLM | Anthropic API | Aşağıdaki model tablosu |
-| Ödeme | Stripe | Faz 3 |
+| Ödeme | **Paddle** | Faz 3. Merchant of record — bkz. A16.8 |
 | PDF | `@react-pdf/renderer`, server-side | Vercel serverless'ta puppeteer/chromium'dan çok daha az sorunlu |
 | Test | `vitest` | §9 |
 | Görsel işleme | `sharp`, server-side | Yalnız resize / format / kompozit — üretken düzenleme yok (K1) |
@@ -337,8 +337,14 @@ standards_findings
 subscriptions
   agent_id uuid pk references agents
   plan text check (plan in ('solo','team'))
-  stripe_customer_id text
-  stripe_subscription_id text
+  paddle_customer_id text not null
+  paddle_subscription_id text not null unique
+  paddle_price_id text                  -- plan değişikliği burada görünür
+  current_period_end timestamptz
+  -- status Paddle'ın kendi kelimeleriyle saklanır:
+  -- active / trialing / past_due / paused / canceled. Kendi uydurduğumuz bir
+  -- durum, paranın gerçekten ödenip ödenmediğini belirleyenden ayrışırdı.
+  -- Satırı YALNIZCA webhook yazar (service_role); authenticated yalnız okur.
   status text
 ```
 
@@ -685,7 +691,7 @@ Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
 - [x] Tek-mülk açılış sayfası `/p/[slug]` + K7 ifşa bloğu — anon politikaları (0011, 0012), `landing_page` metin çıktısı olarak eklendi. Tarayıcıdan doğrulandı: taslak 404, satılmış sayfa duruyor + "No longer on the market" + `noindex, follow`
 - [x] Foto seti ayrımı (§7.4) — Portal-safe / Marketing-safe indirme. Portal seti **hiç işlenmez**, saklanan dosya aynen döner (K5). Zip yok: bağımlılık gerektiriyor (K10), fotoğraf başına indirme
 - [x] "Virtually Staged" etiket basma (K6) — yalnız pazarlama setinde, saklanan orijinale dokunulmadan. Koyu bar + beyaz yazı: açık renkli duvarda kaybolmasın diye
-- [ ] Stripe: solo ve team planları. **Tek para birimi (USD)**, Stripe'ın yerel ödeme yöntemleri açık. `team` = koltuk faturalaması, paylaşım yok. Bölgesel fiyatlandırma beta verisinden sonra
+- [x] **Paddle**: solo ve team planları (A16.8). `subscriptions` (0016), imzalı webhook, `/settings/billing`. `team` = koltuk faturalaması, paylaşım yok. Bölgesel fiyatlandırma beta verisinden sonra. **Paddle hesabı olmadan uçtan uca denenmedi** — imza doğrulama ve olay ayrıştırma 26 testle kapalı, gerçek bir webhook hiç gelmedi
 - [x] Kullanıcı panosu: ilan listesi, çıktı durumu — `/listings` ilan başına "n/7 yazıldı", fotoğraf sayısı, ön cephe uyarısı, dikkat isteyen çıktılar ve yayımlanmışsa public sayfa linki gösteriyor. K7 eksikse tek bir üst uyarı (§7.5), ilan ilan hata değil. Tüm sayfa için 4 sorgu, ilan başına değil
 
 ### Faz 4 — Kapalı beta (Hafta 4)
@@ -787,5 +793,6 @@ Kayıt olarak duruyor; bir daha tartışılmaz, değişmesi gerekirse yeni bir m
 | A16.2 | İfşa şablonu olan ülkeler: **US, GB, CA, AU, IE, NZ**. Diğer her ülke ilk günden serbest blokla çalışır | K7, Faz 1 |
 | A16.3 | Auth: **e-posta + şifre, doğrulamalı**. Magic link değil | §3, Faz 1 |
 | A16.4 | Public sayfa `active` iken indekslenir; `sold` olunca `noindex` + "no longer on the market" bandı, sayfa silinmez | §5 |
-| A16.5 | Fiyatlandırma **tek para birimi (USD)**, Stripe yerel ödeme yöntemleri açık. Bölgesel fiyat beta verisinden sonra | Faz 3 |
+| A16.5 | Fiyatlandırma **tek para birimi (USD)**. Bölgesel fiyat beta verisinden sonra. (Sağlayıcı A16.8 ile Paddle'a değişti; para birimi kararı aynen duruyor) | Faz 3 |
+| A16.8 | Ödeme sağlayıcısı **Stripe değil Paddle**. Paddle *merchant of record*: satıcı o, faturayı o keser, satış vergisini emlakçının ülkesinde o kaydeder, toplar ve öder. Ürün küresel olduğu için (§1) bu, "her tutan pazarda ayrı vergi kaydı" ile "tek ticari ilişki" arasındaki fark. Yeni npm paketi eklenmedi: webhook imzası `node:crypto` ile doğrulanıyor | §3, §5, Faz 3 |
 | A16.7 | `server-only` eklendi. K9 artık build zamanında zorlanıyor — client component'ten import build'i patlatıyor, test edildi | §15 |

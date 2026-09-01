@@ -576,6 +576,57 @@ export type Database = {
           },
         ]
       }
+      subscriptions: {
+        Row: {
+          agent_id: string
+          created_at: string
+          current_period_end: string | null
+          paddle_customer_id: string
+          paddle_price_id: string | null
+          paddle_subscription_id: string
+          plan: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          agent_id: string
+          created_at?: string
+          current_period_end?: string | null
+          paddle_customer_id: string
+          paddle_price_id?: string | null
+          paddle_subscription_id: string
+          plan: string
+          status: string
+          updated_at?: string
+        }
+        Update: {
+          agent_id?: string
+          created_at?: string
+          current_period_end?: string | null
+          paddle_customer_id?: string
+          paddle_price_id?: string | null
+          paddle_subscription_id?: string
+          plan?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: true
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscriptions_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: true
+            referencedRelation: "metrics_retention"
+            referencedColumns: ["agent_id"]
+          },
+        ]
+      }
       waitlist: {
         Row: {
           country_code: string | null
