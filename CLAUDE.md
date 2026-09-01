@@ -169,7 +169,9 @@ proxy.ts                       # Next 16'da middleware.ts'in yeni adı; session 
   /photos
     sets.ts                    # portal-safe / marketing-safe ayrımı
   /render
-    flyer.tsx, social.tsx, page.tsx
+    flyer.tsx                  # 2 şablon, react-pdf
+    flyer-data.ts              # saf; flyer içeriğinin kararları
+    social.tsx, page.tsx
 /components
 /supabase/migrations
 /tests
@@ -675,7 +677,7 @@ Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
 - [x] Kalan metin çıktıları: `short_description`, `social_caption`, `reel_script`, `email`, `viewing_invite` — `lib/ai/outputs.ts` tip başına sınır ve içerik ayrıştırıcısı; ortak yazım kuralları `generation/house-style.md`'de tek yerde, cache öneki = house-style + tip dosyası (altısı da 1024 eşiğinin üstünde). §7.5'in tek tuşu `/listings/[id]`'de
 
 ### Faz 3 — Doküman, sayfa, ödeme (Hafta 3)
-- [ ] Marka kitiyle renklenen PDF flyer (2 şablon)
+- [x] Marka kitiyle renklenen PDF flyer (2 şablon) — photo-led / detail-led, `@react-pdf/renderer`. K7 bloğu ve K6 satırı dipnotta; fotoğraf pazarlama setinden geliyor (etiketli). Gerçek PDF üretimi testte doğrulandı
 - [ ] Tek-mülk açılış sayfası `/p/[slug]` + K7 ifşa bloğu
 - [x] Foto seti ayrımı (§7.4) — Portal-safe / Marketing-safe indirme. Portal seti **hiç işlenmez**, saklanan dosya aynen döner (K5). Zip yok: bağımlılık gerektiriyor (K10), fotoğraf başına indirme
 - [x] "Virtually Staged" etiket basma (K6) — yalnız pazarlama setinde, saklanan orijinale dokunulmadan. Koyu bar + beyaz yazı: açık renkli duvarda kaybolmasın diye

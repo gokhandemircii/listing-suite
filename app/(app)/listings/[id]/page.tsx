@@ -12,6 +12,7 @@ import {
   loadSelectedFeatures,
   toFormValues,
 } from "../queries";
+import { FlyerLinks } from "./flyer-links";
 import { Outputs } from "./outputs";
 import { PhotoSets } from "./photo-sets";
 import { Photos } from "./photos";
@@ -91,6 +92,10 @@ export default async function ListingPage({
 
       <div className="mt-12 border-t border-black/10 pt-10 dark:border-white/15">
         <Outputs listingId={listing.id} saved={savedOutputs} />
+      </div>
+
+      <div className="mt-12 border-t border-black/10 pt-10 dark:border-white/15">
+        <FlyerLinks listingId={listing.id} />
       </div>
 
       <div className="mt-12 border-t border-black/10 pt-6 dark:border-white/15">

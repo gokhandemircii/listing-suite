@@ -17,7 +17,7 @@ export default defineConfig({
       // point of it (K9) — and it means the modules it guards cannot be loaded
       // by a runner at all. Stubbed here only; the app build is untouched.
       "server-only": fileURLToPath(
-        new URL("./tests/golden/server-only-stub.ts", import.meta.url),
+        new URL("./tests/server-only-stub.ts", import.meta.url),
       ),
       "@": fileURLToPath(new URL("./", import.meta.url)),
     },
