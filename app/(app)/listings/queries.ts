@@ -6,12 +6,6 @@ import {
   type FeatureValueType,
   type SelectedFeature,
 } from "@/lib/listings/features";
-import { attentionNote, notePointsAtListing } from "@/lib/ai/attention";
-import {
-  FINDING_CATEGORIES,
-  type Finding,
-  type FindingCategory,
-} from "@/lib/ai/standards-schema";
 import type { ListingFormInput } from "@/lib/listings/form";
 import { toInputValue } from "@/lib/money/format";
 import { orderPhotos, type PhotoView } from "@/lib/photos/sets";
@@ -116,89 +110,6 @@ export async function loadListingPhotos(
       };
     }),
   );
-}
-
-export type SavedDescription = {
-  body: string;
-  version: number;
-  needsAttention: boolean;
-  /** Section 6.4. Spans to mark inline, and the one sentence that goes with them. */
-  attentionExcerpts: string[];
-  attentionNote: string | null;
-  attentionPointsAtListing: boolean;
-};
-
-/**
- * The newest stored listing description, if one has been generated.
- *
- * Versions accumulate rather than replace (section 5), so "newest" is the one
- * with the highest version. content is jsonb, so its shape is narrowed here
- * rather than asserted — a row written by an older shape of the code should
- * read as absent, not crash the page.
- */
-export async function loadLatestDescription(
-  supabase: ServerClient,
-  listingId: string,
-): Promise<SavedDescription | null> {
-  const { data } = await supabase
-    .from("assets")
-    .select("content, version, needs_attention, review_id")
-    .eq("listing_id", listingId)
-    .eq("type", "listing_description")
-    .order("version", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  if (!data) return null;
-
-  const content = data.content;
-  if (
-    typeof content !== "object" ||
-    content === null ||
-    Array.isArray(content) ||
-    typeof content.body !== "string"
-  ) {
-    return null;
-  }
-
-  const base = {
-    body: content.body,
-    version: data.version,
-    needsAttention: data.needs_attention,
-    attentionExcerpts: [] as string[],
-    attentionNote: null as string | null,
-    attentionPointsAtListing: false,
-  };
-
-  // Only the rare path reads findings, and only its own review's (section 6.4).
-  if (!data.needs_attention) return base;
-
-  const { data: rows } = await supabase
-    .from("standards_findings")
-    .select("category, severity, excerpt, explanation, suggestion")
-    .eq("review_id", data.review_id)
-    .eq("severity", "block");
-
-  const findings: Finding[] = (rows ?? [])
-    .filter((row): row is typeof row & { category: FindingCategory } =>
-      (FINDING_CATEGORIES as readonly string[]).includes(row.category),
-    )
-    .map((row) => ({
-      category: row.category,
-      severity: "block" as const,
-      excerpt: row.excerpt,
-      explanation: row.explanation,
-      suggestion: row.suggestion,
-    }));
-
-  if (findings.length === 0) return base;
-
-  return {
-    ...base,
-    attentionExcerpts: findings.map((finding) => finding.excerpt),
-    attentionNote: attentionNote(findings),
-    attentionPointsAtListing: notePointsAtListing(findings),
-  };
 }
 
 /**

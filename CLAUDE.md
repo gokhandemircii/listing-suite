@@ -140,6 +140,8 @@ proxy.ts                       # Next 16'da middleware.ts'in yeni adı; session 
     standard-version.ts        # STANDARD_VERSION + parmak izi (§6.2)
     standards.ts               # standart denetimi (§6) — server-only
     standards-schema.ts        # saf; model yanıtını ayrıştırır ve doğrular
+    outputs.ts                 # saf; tip başına sınır, prompt dosyası, içerik ayrıştırıcı
+    attention.ts               # saf; §6.4 işareti ve notu
     repair.ts                  # onarım turu (§6.1)
     verify.ts                  # K2 doğrulaması (§7.3) — server-only
     verify-schema.ts           # saf; iddia karşılaştırması, modelsiz
@@ -670,7 +672,7 @@ Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
 - [x] Orkestrasyon (`/lib/ai/orchestrate.ts`, §7.5) + `assets` tablosu (0010) — her tur kendi review'ını yazar, yarım kalan zincir `assets` satırı yazmaz, fan-out `allSettled` ile izole. `decideRound()` §6.1'in akışını saf ve test edilebilir tutuyor
 - [x] Altın test seti (30 örnek, 5+ ülke) + onarım oranı ölçümü — `/tests/golden`, `npm run test:golden`. Vaka verisinin şekli (`cases.test.ts`, 16 test) her commit'te koşar; canlı koşu ayrı config'de ve `*.live.ts` adıyla varsayılan include'a fiziksel olarak takılmaz. **Henüz koşulmadı: anahtar gerekiyor**
 - [x] §6.4 nadir yolu: `needs_attention` işareti ve inline not — `lib/ai/attention.ts` saf ve test edilebilir; not §6.3 dili taşır (denetimden hiç söz etmez, test bunu zorluyor). "Looks right" aynı review'a işaret eden yeni sürüm yazar; elle düzenleme **yeni denetim koşar ama onarım koşmaz**
-- [ ] Kalan metin çıktıları: `short_description`, `social_caption`, `reel_script`, `email`, `viewing_invite`
+- [x] Kalan metin çıktıları: `short_description`, `social_caption`, `reel_script`, `email`, `viewing_invite` — `lib/ai/outputs.ts` tip başına sınır ve içerik ayrıştırıcısı; ortak yazım kuralları `generation/house-style.md`'de tek yerde, cache öneki = house-style + tip dosyası (altısı da 1024 eşiğinin üstünde). §7.5'in tek tuşu `/listings/[id]`'de
 
 ### Faz 3 — Doküman, sayfa, ödeme (Hafta 3)
 - [ ] Marka kitiyle renklenen PDF flyer (2 şablon)

@@ -1,0 +1,357 @@
+"use client";
+
+import Link from "next/link";
+import { useActionState, useState } from "react";
+
+import { markExcerpts } from "@/lib/ai/attention";
+import {
+  OUTPUT_SPECS,
+  TEXT_OUTPUT_TYPES,
+  type TextOutputType,
+} from "@/lib/ai/outputs";
+
+import type { SavedOutput } from "../outputs-queries";
+
+import {
+  acceptOutput,
+  editOutput,
+  generateOutputs,
+  type OutputsState,
+} from "./output-actions";
+
+const EMPTY_OUTPUTS_STATE: OutputsState = {
+  failures: [],
+  error: null,
+  needsDisclosure: false,
+};
+
+const smallButton =
+  "rounded-md border border-black/15 px-3 py-1.5 text-xs hover:border-black/40 " +
+  "disabled:opacity-40 dark:border-white/20 dark:hover:border-white/50";
+
+export function Outputs({
+  listingId,
+  saved,
+}: {
+  listingId: string;
+  saved: Partial<Record<TextOutputType, SavedOutput>>;
+}) {
+  const [state, generateAction, generating] = useActionState(
+    generateOutputs,
+    EMPTY_OUTPUTS_STATE,
+  );
+
+  const done = TEXT_OUTPUT_TYPES.filter((type) => saved[type]).length;
+
+  return (
+    <section className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-sm font-semibold">Outputs</h2>
+          <p className="mt-1 text-xs text-black/50 dark:text-white/50">
+            Written from the details above and nothing else. Review before you
+            publish.
+          </p>
+        </div>
+
+        <form action={generateAction}>
+          <input type="hidden" name="listingId" value={listingId} />
+          <button
+            type="submit"
+            disabled={generating}
+            className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
+          >
+            {generating
+              ? "Writing…"
+              : done > 0
+                ? "Write them all again"
+                : "Generate all outputs"}
+          </button>
+        </form>
+      </div>
+
+      {state.error && (
+        <div className="flex flex-col gap-2">
+          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+            {state.error}
+          </p>
+          {state.needsDisclosure && (
+            <Link
+              href="/settings/disclosure"
+              className="self-start text-sm underline underline-offset-4"
+            >
+              Set up your disclosure block
+            </Link>
+          )}
+        </div>
+      )}
+
+      {state.failures.length > 0 && (
+        <div className="rounded-md border border-amber-500/40 bg-amber-500/[0.06] p-3 text-sm">
+          <p className="font-medium">These did not come through:</p>
+          <ul className="mt-1 list-disc pl-5">
+            {state.failures.map((entry) => (
+              <li key={entry.type}>
+                {entry.type} — {entry.message}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-black/60 dark:text-white/60">
+            The rest were written. Try these again on their own.
+          </p>
+        </div>
+      )}
+
+      <div className="flex flex-col gap-4">
+        {TEXT_OUTPUT_TYPES.map((type) => (
+          <OutputCard
+            key={type}
+            listingId={listingId}
+            type={type}
+            saved={saved[type] ?? null}
+            busy={generating}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function OutputCard({
+  listingId,
+  type,
+  saved,
+  busy,
+}: {
+  listingId: string;
+  type: TextOutputType;
+  saved: SavedOutput | null;
+  busy: boolean;
+}) {
+  const spec = OUTPUT_SPECS[type];
+  const [editState, editAction, savingEdit] = useActionState(
+    editOutput,
+    EMPTY_OUTPUTS_STATE,
+  );
+  const [, regenerateAction, regenerating] = useActionState(
+    generateOutputs,
+    EMPTY_OUTPUTS_STATE,
+  );
+  const [editing, setEditing] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const marked =
+    saved !== null && saved.needsAttention && saved.attentionNote !== null;
+
+  async function copy() {
+    if (!saved) return;
+    try {
+      await navigator.clipboard.writeText(saved.content.body);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  return (
+    <div className="rounded-md border border-black/10 p-4 dark:border-white/15">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-sm font-medium">{spec.label}</h3>
+        <span className="text-xs text-black/50 dark:text-white/50">
+          {saved ? `Version ${saved.version}` : "Not written yet"}
+        </span>
+      </div>
+      <p className="mt-1 text-xs text-black/50 dark:text-white/50">{spec.hint}</p>
+
+      {!saved && (
+        <form action={regenerateAction} className="mt-3">
+          <input type="hidden" name="listingId" value={listingId} />
+          <input type="hidden" name="only" value={type} />
+          <button type="submit" disabled={busy || regenerating} className={smallButton}>
+            {regenerating ? "Writing…" : "Write this one"}
+          </button>
+        </form>
+      )}
+
+      {saved && !editing && (
+        <div className="mt-3 flex flex-col gap-3">
+          <OutputBody saved={saved} marked={marked} />
+
+          {marked && (
+            <div className="flex flex-col gap-2 rounded-md border border-amber-500/40 bg-amber-500/[0.06] p-3">
+              <p className="text-sm">{saved.attentionNote}</p>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setEditing(true)}
+                  className={smallButton}
+                >
+                  Edit this
+                </button>
+                <form action={acceptOutput}>
+                  <input type="hidden" name="listingId" value={listingId} />
+                  <input type="hidden" name="type" value={type} />
+                  <button type="submit" className={smallButton}>
+                    Looks right
+                  </button>
+                </form>
+                {saved.attentionPointsAtListing && (
+                  <span className="text-xs text-black/60 dark:text-white/60">
+                    The listing details are further up this page.
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+
+          {editState.error && (
+            <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+              {editState.error}
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={copy} className={smallButton}>
+              {copied ? "Copied" : "Copy"}
+            </button>
+            {!marked && (
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                className={smallButton}
+              >
+                Edit
+              </button>
+            )}
+            <form action={regenerateAction}>
+              <input type="hidden" name="listingId" value={listingId} />
+              <input type="hidden" name="only" value={type} />
+              <button
+                type="submit"
+                disabled={busy || regenerating}
+                className={smallButton}
+              >
+                {regenerating ? "Writing…" : "Write again"}
+              </button>
+            </form>
+            <span className="text-xs text-black/50 dark:text-white/50">
+              {saved.content.body.length} characters
+            </span>
+          </div>
+        </div>
+      )}
+
+      {saved && editing && (
+        <form action={editAction} className="mt-3 flex flex-col gap-3">
+          <input type="hidden" name="listingId" value={listingId} />
+          <input type="hidden" name="type" value={type} />
+          <textarea
+            name="body"
+            rows={10}
+            defaultValue={saved.content.body}
+            maxLength={8000}
+            className="w-full rounded-md border border-black/15 bg-transparent p-3 text-sm outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50"
+          />
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="submit"
+              disabled={savingEdit}
+              className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
+            >
+              {savingEdit ? "Saving…" : "Save"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditing(false)}
+              className="text-sm underline underline-offset-4"
+            >
+              Cancel
+            </button>
+            <span className="text-xs text-black/50 dark:text-white/50">
+              Saved as a new version. The previous one is kept.
+            </span>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}
+
+function OutputBody({
+  saved,
+  marked,
+}: {
+  saved: SavedOutput;
+  marked: boolean;
+}) {
+  const { content } = saved;
+
+  const text = (value: string) =>
+    marked ? (
+      markExcerpts(value, saved.attentionExcerpts).map((segment, index) =>
+        segment.flagged ? (
+          <mark
+            key={index}
+            className="rounded bg-amber-200/70 px-0.5 dark:bg-amber-400/30 dark:text-white"
+          >
+            {segment.text}
+          </mark>
+        ) : (
+          <span key={index}>{segment.text}</span>
+        ),
+      )
+    ) : (
+      <>{value}</>
+    );
+
+  const frame =
+    "whitespace-pre-wrap rounded-md border border-black/10 bg-black/[0.03] p-3 " +
+    "text-sm dark:border-white/15 dark:bg-white/[0.04]";
+
+  if (content.variants) {
+    return (
+      <ol className="flex flex-col gap-2">
+        {content.variants.map((variant, index) => (
+          <li key={index} className={frame}>
+            {text(variant)}
+          </li>
+        ))}
+      </ol>
+    );
+  }
+
+  if (content.beats) {
+    return (
+      <ol className="flex flex-col gap-2">
+        {content.beats.map((beat, index) => (
+          <li
+            key={index}
+            className="rounded-md border border-black/10 p-3 text-sm dark:border-white/15"
+          >
+            <p className="text-xs uppercase tracking-wide text-black/45 dark:text-white/45">
+              Shot
+            </p>
+            <p>{beat.shot}</p>
+            <p className="mt-2 text-xs uppercase tracking-wide text-black/45 dark:text-white/45">
+              Say
+            </p>
+            <p>{text(beat.say)}</p>
+          </li>
+        ))}
+      </ol>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      {content.subject && (
+        <p className="text-sm">
+          <span className="text-black/50 dark:text-white/50">Subject: </span>
+          {text(content.subject)}
+        </p>
+      )}
+      <pre className={frame}>{text(content.body)}</pre>
+    </div>
+  );
+}

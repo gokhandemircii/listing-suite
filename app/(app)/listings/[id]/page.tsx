@@ -5,14 +5,14 @@ import type { UnitPreference } from "@/lib/units/convert";
 
 import { deleteListing } from "../actions";
 import { ListingForm } from "../listing-form";
+import { loadLatestOutputs } from "../outputs-queries";
 import {
   loadCatalog,
-  loadLatestDescription,
   loadListingPhotos,
   loadSelectedFeatures,
   toFormValues,
 } from "../queries";
-import { Description } from "./description";
+import { Outputs } from "./outputs";
 import { Photos } from "./photos";
 
 export const metadata = { title: "Listing" };
@@ -54,10 +54,10 @@ export default async function ListingPage({
   const unitPreference: UnitPreference =
     agent.unit_preference === "imperial" ? "imperial" : "metric";
 
-  const [selectedFeatures, photos, savedDescription] = await Promise.all([
+  const [selectedFeatures, photos, savedOutputs] = await Promise.all([
     loadSelectedFeatures(supabase, listing.id),
     loadListingPhotos(supabase, listing.id),
-    loadLatestDescription(supabase, listing.id),
+    loadLatestOutputs(supabase, listing.id),
   ]);
 
   return (
@@ -85,11 +85,7 @@ export default async function ListingPage({
       </div>
 
       <div className="mt-12 border-t border-black/10 pt-10 dark:border-white/15">
-        <Description
-          listingId={listing.id}
-          defaultCharacterLimit={agent.default_description_limit}
-          saved={savedDescription}
-        />
+        <Outputs listingId={listing.id} saved={savedOutputs} />
       </div>
 
       <div className="mt-12 border-t border-black/10 pt-6 dark:border-white/15">
