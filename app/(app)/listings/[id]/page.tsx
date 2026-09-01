@@ -13,6 +13,7 @@ import {
   toFormValues,
 } from "../queries";
 import { Outputs } from "./outputs";
+import { PhotoSets } from "./photo-sets";
 import { Photos } from "./photos";
 
 export const metadata = { title: "Listing" };
@@ -82,6 +83,10 @@ export default async function ListingPage({
 
       <div className="mt-12 border-t border-black/10 pt-10 dark:border-white/15">
         <Photos listingId={listing.id} photos={photos} />
+      </div>
+
+      <div className="mt-12 border-t border-black/10 pt-10 dark:border-white/15">
+        <PhotoSets listingId={listing.id} photos={photos} />
       </div>
 
       <div className="mt-12 border-t border-black/10 pt-10 dark:border-white/15">

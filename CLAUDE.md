@@ -677,8 +677,8 @@ Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
 ### Faz 3 — Doküman, sayfa, ödeme (Hafta 3)
 - [ ] Marka kitiyle renklenen PDF flyer (2 şablon)
 - [ ] Tek-mülk açılış sayfası `/p/[slug]` + K7 ifşa bloğu
-- [ ] Foto seti ayrımı (§7.4) — Portal-safe / Marketing-safe indirme
-- [ ] "Virtually Staged" etiket basma (K6)
+- [x] Foto seti ayrımı (§7.4) — Portal-safe / Marketing-safe indirme. Portal seti **hiç işlenmez**, saklanan dosya aynen döner (K5). Zip yok: bağımlılık gerektiriyor (K10), fotoğraf başına indirme
+- [x] "Virtually Staged" etiket basma (K6) — yalnız pazarlama setinde, saklanan orijinale dokunulmadan. Koyu bar + beyaz yazı: açık renkli duvarda kaybolmasın diye
 - [ ] Stripe: solo ve team planları. **Tek para birimi (USD)**, Stripe'ın yerel ödeme yöntemleri açık. `team` = koltuk faturalaması, paylaşım yok. Bölgesel fiyatlandırma beta verisinden sonra
 - [ ] Kullanıcı panosu: ilan listesi, çıktı durumu
 
