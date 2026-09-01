@@ -689,7 +689,7 @@ Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
 - [x] Kullanıcı panosu: ilan listesi, çıktı durumu — `/listings` ilan başına "n/7 yazıldı", fotoğraf sayısı, ön cephe uyarısı, dikkat isteyen çıktılar ve yayımlanmışsa public sayfa linki gösteriyor. K7 eksikse tek bir üst uyarı (§7.5), ilan ilan hata değil. Tüm sayfa için 4 sorgu, ilan başına değil
 
 ### Faz 4 — Kapalı beta (Hafta 4)
-- [ ] Metrik toplama: çoklu çıktı kullanım oranı, ilan/kullanıcı/ay, D30, onarım turu oranı, §6.4 tetiklenme oranı
+- [x] Metrik toplama — beşi de mevcut tablolardan hesaplanıyor, ayrı izleme altyapısı yok. `metrics_*` görünümleri (0013), `security_invoker` + anon/authenticated yetkisi yok: yalnız SQL editörü okur
 - [ ] Kullanım şartları + gizlilik metni (§12)
 - [ ] Erken erişim
 - [ ] Geri bildirim toplama
