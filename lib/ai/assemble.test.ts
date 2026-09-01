@@ -7,9 +7,11 @@ import {
   bodyCharacterBudget,
   outputSuffix,
   renderFacts,
+  renderRepairInput,
   renderReviewInput,
 } from "./assemble";
 import type { ListingContext, PromptFacts } from "./context";
+import type { Finding } from "./standards-schema";
 
 const DISCLOSURE = "Doe & Co\nLicence 12345\nEqual Housing Opportunity";
 
@@ -212,5 +214,72 @@ describe("renderReviewInput", () => {
     const input = renderReviewInput(facts(), "GB", copy);
     expect(input).not.toContain("Licence");
     expect(input).not.toContain("Doe & Co");
+  });
+});
+
+describe("renderRepairInput", () => {
+  const copy = "A handsome house, perfect for a growing family. New roof last year.";
+
+  function problem(overrides: Partial<Finding> = {}): Finding {
+    return {
+      category: "occupant_targeting",
+      severity: "warn",
+      excerpt: "perfect for a growing family",
+      explanation: "Describes an occupant rather than the property.",
+      suggestion: "three bedrooms",
+      ...overrides,
+    };
+  }
+
+  it("numbers the problems and quotes each span exactly", () => {
+    const input = renderRepairInput(
+      facts(),
+      [problem(), problem({ excerpt: "New roof", suggestion: null })],
+      copy,
+      1000,
+    );
+
+    expect(input).toContain("1. \"perfect for a growing family\"");
+    expect(input).toContain("2. \"New roof\"");
+  });
+
+  it("passes a suggestion through and omits the line when there is none", () => {
+    expect(renderRepairInput(facts(), [problem()], copy, 1000)).toContain(
+      "Suggested replacement: three bedrooms",
+    );
+    expect(
+      renderRepairInput(facts(), [problem({ suggestion: null })], copy, 1000),
+    ).not.toContain("Suggested replacement");
+  });
+
+  it("says fix exactly these and nothing else", () => {
+    // The narrowness is the whole point: a repair that rewrites the copy
+    // makes the next round s findings unrelated to this one s.
+    expect(renderRepairInput(facts(), [problem()], copy, 1000)).toContain(
+      "fix exactly these and nothing else",
+    );
+  });
+
+  it("carries the details, so a fix can swap in a fact rather than invent one", () => {
+    const input = renderRepairInput(
+      facts({ features: ["Bay window"], specs: { beds: 3 } }),
+      [problem()],
+      copy,
+      1000,
+    );
+    expect(input).toContain("- Bay window");
+    expect(input).toContain("Bedrooms: 3");
+    expect(input).toContain("the closed set");
+  });
+
+  it("states the limit and includes the copy", () => {
+    const input = renderRepairInput(facts(), [problem()], copy, 750);
+    expect(input).toContain("Maximum length: 750 characters");
+    expect(input).toContain(copy);
+  });
+
+  it("never carries the disclosure block", () => {
+    const input = renderRepairInput(facts(), [problem()], copy, 1000);
+    expect(input).not.toContain("Licence");
   });
 });

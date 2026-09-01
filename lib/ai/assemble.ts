@@ -10,6 +10,7 @@ import { PROPERTY_TYPE_LABELS } from "@/lib/listings/form";
 import { VIRTUALLY_STAGED_NOTICE } from "@/lib/photos/sets";
 
 import type { ListingContext, PromptFacts } from "./context";
+import type { Finding } from "./standards-schema";
 
 const SEPARATOR = "\n\n";
 
@@ -116,6 +117,39 @@ export function renderReviewInput(
       renderFactsBody(facts),
     ].join("\n\n"),
     ["COPY TO REVIEW", "---", text, "---"].join("\n"),
+  ].join(SEPARATOR);
+}
+
+/**
+ * The variable half of a repair round (section 6.1).
+ *
+ * The findings are numbered and quoted exactly as they were recorded, because
+ * the repair prompt asks for those spans and nothing else to change. The
+ * property details come along so a fix can swap in a fact rather than invent
+ * one — the failure mode that turns a repair into a fresh violation.
+ */
+export function renderRepairInput(
+  facts: PromptFacts,
+  findings: readonly Finding[],
+  text: string,
+  characterLimit: number,
+): string {
+  const problems = findings.map((finding, index) => {
+    const lines = [`${index + 1}. "${finding.excerpt}" — ${finding.explanation}`];
+    if (finding.suggestion) {
+      lines.push(`   Suggested replacement: ${finding.suggestion}`);
+    }
+    return lines.join("\n");
+  });
+
+  return [
+    `Maximum length: ${characterLimit} characters, including spaces.`,
+    [
+      "PROPERTY DETAILS — the closed set any replacement may draw on.",
+      renderFactsBody(facts),
+    ].join("\n\n"),
+    ["PROBLEMS — fix exactly these and nothing else.", ...problems].join("\n"),
+    ["COPY", "---", text, "---"].join("\n"),
   ].join(SEPARATOR);
 }
 

@@ -662,7 +662,7 @@ Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
 - [x] `standards_reviews` / `standards_findings` + append-only RLS (K4) — UPDATE/DELETE politikası ve yetkisi yok, `service_role`'un TRUNCATE'i geri alındı (0008)
 - [x] Denetim motoru (`/lib/ai/standards.ts`) — ayrı geçiş, `MODELS.review`. Severity kategoriden gelir, modelden değil; `status` bulgulardan hesaplanır. Kayıt tek işlemde: `record_standards_review()` (0009)
 - [x] K2 doğrulaması (`/lib/ai/verify.ts`) — çıkarma Haiku ile, **karşılaştırma modelsiz ve deterministik**. Nitelikli özellikte değer de karşılaştırılır; alan/fiyat kanonik sayıyla değil, modele verilen biçimli string ile
-- [ ] Onarım turu (`/lib/ai/repair.ts`) + 2 tur üst sınırı
+- [x] Onarım turu (`/lib/ai/repair.ts`) + 2 tur üst sınırı — `MAX_REPAIR_ROUNDS` tek yerde, yapılandırma kancası yok. Prompt bilerek dar: yalnız işaretli span'ler değişir
 - [ ] Orkestrasyon (`/lib/ai/orchestrate.ts`, §7.5)
 - [ ] Altın test seti (30 örnek, 5+ ülke) + onarım oranı ölçümü
 - [ ] §6.4 nadir yolu: `needs_attention` işareti ve inline not
