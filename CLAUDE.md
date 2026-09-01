@@ -686,7 +686,7 @@ Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
 - [x] Foto seti ayrımı (§7.4) — Portal-safe / Marketing-safe indirme. Portal seti **hiç işlenmez**, saklanan dosya aynen döner (K5). Zip yok: bağımlılık gerektiriyor (K10), fotoğraf başına indirme
 - [x] "Virtually Staged" etiket basma (K6) — yalnız pazarlama setinde, saklanan orijinale dokunulmadan. Koyu bar + beyaz yazı: açık renkli duvarda kaybolmasın diye
 - [ ] Stripe: solo ve team planları. **Tek para birimi (USD)**, Stripe'ın yerel ödeme yöntemleri açık. `team` = koltuk faturalaması, paylaşım yok. Bölgesel fiyatlandırma beta verisinden sonra
-- [ ] Kullanıcı panosu: ilan listesi, çıktı durumu
+- [x] Kullanıcı panosu: ilan listesi, çıktı durumu — `/listings` ilan başına "n/7 yazıldı", fotoğraf sayısı, ön cephe uyarısı, dikkat isteyen çıktılar ve yayımlanmışsa public sayfa linki gösteriyor. K7 eksikse tek bir üst uyarı (§7.5), ilan ilan hata değil. Tüm sayfa için 4 sorgu, ilan başına değil
 
 ### Faz 4 — Kapalı beta (Hafta 4)
 - [ ] Metrik toplama: çoklu çıktı kullanım oranı, ilan/kullanıcı/ay, D30, onarım turu oranı, §6.4 tetiklenme oranı
