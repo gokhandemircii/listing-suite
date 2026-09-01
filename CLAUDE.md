@@ -170,6 +170,8 @@ proxy.ts                       # Next 16'da middleware.ts'in yeni adı; session 
     flyer.tsx, social.tsx, page.tsx
 /components
 /supabase/migrations
+/tests
+  /golden                      # altın test seti (§9) — gerçek model çağrısı, ayrı komut
 /types
 ```
 
@@ -611,6 +613,8 @@ Her fazın sonunda çalışması gerekenler:
 
 **Test ayrımı:** `npm test` (vitest) saf birim testleridir — API çağrısı yok, her commit'te çalışır. Altın test seti gerçek model çağrısı yapar ve para harcar; ayrı komuttur (`npm run test:golden`), CI'ın varsayılan yolunda değildir.
 
+Ayrım **isimle** zorlanır, konfigürasyona güvenilmez: canlı dosya `*.live.ts` adını taşır, `*.test.ts` değil, dolayısıyla varsayılan include'a kazara bile takılamaz. Vaka verisinin şekli (`tests/golden/cases.test.ts`) ise her commit'te koşar — kapsam sessizce aşınırsa test kırılır. `vitest.golden.config.mts` `server-only`'yi bir saplamaya alias'lar; o paket build dışında import edilince fırlatır (K9) ve koşucu onsuz modülleri hiç yükleyemez. Alias yalnız o config'de; uygulama derlemesinde koruma yerinde durur.
+
 **Temiz örneklerin işlevi:** 15 temiz örneğin yarısı bilerek puffery yüklüdür ("stunning", "must-see", "welcome home"). Bunlar bulgu üretirse §6.2'deki sınır kaymış demektir — yanlış pozitif artık kullanıcıyı rahatsız etmiyor ama maliyeti üçe katlıyor ve metni gereksiz yere törpülüyor.
 
 ---
@@ -664,7 +668,7 @@ Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
 - [x] K2 doğrulaması (`/lib/ai/verify.ts`) — çıkarma Haiku ile, **karşılaştırma modelsiz ve deterministik**. Nitelikli özellikte değer de karşılaştırılır; alan/fiyat kanonik sayıyla değil, modele verilen biçimli string ile
 - [x] Onarım turu (`/lib/ai/repair.ts`) + 2 tur üst sınırı — `MAX_REPAIR_ROUNDS` tek yerde, yapılandırma kancası yok. Prompt bilerek dar: yalnız işaretli span'ler değişir
 - [x] Orkestrasyon (`/lib/ai/orchestrate.ts`, §7.5) + `assets` tablosu (0010) — her tur kendi review'ını yazar, yarım kalan zincir `assets` satırı yazmaz, fan-out `allSettled` ile izole. `decideRound()` §6.1'in akışını saf ve test edilebilir tutuyor
-- [ ] Altın test seti (30 örnek, 5+ ülke) + onarım oranı ölçümü
+- [x] Altın test seti (30 örnek, 5+ ülke) + onarım oranı ölçümü — `/tests/golden`, `npm run test:golden`. Vaka verisinin şekli (`cases.test.ts`, 16 test) her commit'te koşar; canlı koşu ayrı config'de ve `*.live.ts` adıyla varsayılan include'a fiziksel olarak takılmaz. **Henüz koşulmadı: anahtar gerekiyor**
 - [ ] §6.4 nadir yolu: `needs_attention` işareti ve inline not
 - [ ] Kalan metin çıktıları: `short_description`, `social_caption`, `reel_script`, `email`, `viewing_invite`
 

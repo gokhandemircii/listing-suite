@@ -1,0 +1,46 @@
+import type { ListingContext } from "@/lib/ai/context";
+
+import type { GoldenListing } from "./cases";
+
+/**
+ * A ListingContext from a golden fixture, without a database.
+ *
+ * The disclosure block is present and short. It is not part of what is being
+ * measured — promptFacts strips it before anything reaches a model (K7) — but
+ * a context without one is refused, so the fixture carries a plausible line.
+ */
+export function goldenContext(listing: GoldenListing): ListingContext {
+  const context: ListingContext = {
+    address: {
+      countryCode: listing.countryCode,
+      locality: listing.locality,
+      line: listing.addressLine,
+    },
+    propertyType: listing.propertyType,
+    specs: {
+      beds: listing.beds,
+      baths: listing.baths,
+      areaSqm: listing.areaSqm,
+      yearBuilt: listing.yearBuilt,
+    },
+    unitPreference: listing.unitPreference,
+    features: (listing.features ?? []).map((feature) => ({
+      slug: feature.slug,
+      label: feature.label,
+      category: feature.category,
+      ...(feature.value ? { value: feature.value } : {}),
+    })),
+    photos: [],
+    agent: { name: "Test Agent" },
+    disclosureBlock: "Test Agency\nRegistration 000000",
+  };
+
+  if (listing.priceMinorUnits !== undefined) {
+    context.price = {
+      minorUnits: listing.priceMinorUnits,
+      currencyCode: listing.currencyCode,
+    };
+  }
+
+  return context;
+}
