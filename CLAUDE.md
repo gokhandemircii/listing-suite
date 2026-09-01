@@ -690,7 +690,7 @@ Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
 
 ### Faz 4 — Kapalı beta (Hafta 4)
 - [x] Metrik toplama — beşi de mevcut tablolardan hesaplanıyor, ayrı izleme altyapısı yok. `metrics_*` görünümleri (0013), `security_invoker` + anon/authenticated yetkisi yok: yalnız SQL editörü okur
-- [ ] Kullanım şartları + gizlilik metni (§12)
+- [x] Kullanım şartları + gizlilik metni (§12) — `/terms`, `/privacy`. Metin veri olarak `lib/legal/content.ts`'te; test iki zorunlu cümleyi harfiyen ve K3'ün yasak dilini `app/**/*.tsx` genelinde zorluyor. **Avukat okuması hâlâ bekliyor**
 - [ ] Erken erişim
 - [ ] Geri bildirim toplama
 
