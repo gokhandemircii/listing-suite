@@ -2,6 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { signOut } from "@/app/(auth)/actions";
+
+import { Feedback } from "./feedback";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -68,6 +70,10 @@ export default async function AppLayout({
         </div>
       </header>
       <div className="flex flex-1 flex-col">{children}</div>
+
+      {/* Beta (section 11, phase 4). Every signed-in page, so nobody has to
+          hunt for where to say something. */}
+      <Feedback />
     </div>
   );
 }

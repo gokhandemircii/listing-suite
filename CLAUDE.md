@@ -691,8 +691,8 @@ Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
 ### Faz 4 — Kapalı beta (Hafta 4)
 - [x] Metrik toplama — beşi de mevcut tablolardan hesaplanıyor, ayrı izleme altyapısı yok. `metrics_*` görünümleri (0013), `security_invoker` + anon/authenticated yetkisi yok: yalnız SQL editörü okur
 - [x] Kullanım şartları + gizlilik metni (§12) — `/terms`, `/privacy`. Metin veri olarak `lib/legal/content.ts`'te; test iki zorunlu cümleyi harfiyen ve K3'ün yasak dilini `app/**/*.tsx` genelinde zorluyor. **Avukat okuması hâlâ bekliyor**
-- [ ] Erken erişim
-- [ ] Geri bildirim toplama
+- [x] Erken erişim — kayıt davet kodu istiyor (`invite_codes`, 0014). Tablonun hiç politikası yok; erişim yalnız iki fonksiyondan, ikisi de boolean döner. Kodsuz gelen `/waitlist`'e gider: yalnız INSERT, SELECT politikası yok, aynı adres iki kez de "eklendin" der
+- [x] Geri bildirim toplama — her giriş yapılmış sayfanın köşesinde bir kutu (`feedback`, 0015). Mesaj + bulunduğu yol; kategori yok, çünkü sorunu tarif etmeden sınıflandırmak istemek daha kötü tarif üretir
 
 ---
 

@@ -12,6 +12,8 @@ type Props = {
   submitLabel: string;
   /** Signup only — a typo here is unrecoverable once the email is sent. */
   withPasswordConfirmation?: boolean;
+  /** Signup only, while the beta is closed. */
+  withInviteCode?: boolean;
 };
 
 const initialState: AuthFormState = { error: null };
@@ -24,6 +26,7 @@ export function AuthForm({
   action,
   submitLabel,
   withPasswordConfirmation = false,
+  withInviteCode = false,
 }: Props) {
   const [state, formAction, pending] = useActionState(action, initialState);
 
@@ -71,6 +74,24 @@ export function AuthForm({
             required
             minLength={8}
             className={fieldClass}
+          />
+        </div>
+      )}
+
+      {withInviteCode && (
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="inviteCode" className="text-sm font-medium">
+            Invite code
+          </label>
+          <input
+            id="inviteCode"
+            name="inviteCode"
+            type="text"
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            required
+            className={`${fieldClass} font-mono uppercase`}
           />
         </div>
       )}

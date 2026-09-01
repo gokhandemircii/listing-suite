@@ -39,6 +39,22 @@ export async function signUp(
   }
 
   const supabase = await createClient();
+
+  // The beta is closed (section 11, phase 4). Checked before the account is
+  // created, so nobody gets a confirmation email for an account they cannot
+  // finish making.
+  const inviteCode = String(formData.get("inviteCode") ?? "").trim();
+  const { data: codeIsValid } = await supabase.rpc("invite_code_is_valid", {
+    p_code: inviteCode,
+  });
+
+  if (codeIsValid !== true) {
+    return {
+      error:
+        "That invite code is not one we recognise. Listing Suite is in a closed beta — join the waitlist and we will send you one.",
+    };
+  }
+
   const { error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
@@ -46,6 +62,10 @@ export async function signUp(
   });
 
   if (error) return { error: error.message };
+
+  // Spent only now. A code consumed by a signup that then failed is one the
+  // person cannot use again and has no way to tell us about.
+  await supabase.rpc("redeem_invite_code", { p_code: inviteCode });
 
   redirect("/check-email");
 }
