@@ -6,6 +6,7 @@ import {
   OUTPUT_SPECS,
   parseCaptions,
   parseEmail,
+  parseLandingPage,
   parseReelScript,
   readOutputContent,
   TEXT_OUTPUT_TYPES,
@@ -13,8 +14,9 @@ import {
 
 describe("the table", () => {
   it("covers exactly the text outputs of section 7.2", () => {
-    // flyer and landing_page are documents, and belong to phase 3.
-    const documents = ["flyer", "landing_page"];
+    // Only the flyer is a document — it is rendered from the others. The
+    // property page is text, written like the rest and checked like the rest.
+    const documents = ["flyer"];
     const expected = ASSET_TYPES.filter((type) => !documents.includes(type));
     expect([...TEXT_OUTPUT_TYPES].sort()).toEqual([...expected].sort());
   });
@@ -137,6 +139,42 @@ describe("parseEmail", () => {
   it("falls back to the whole text when the format is missing", () => {
     const raw = "Just a paragraph with no subject line.";
     expect(parseEmail(raw)).toEqual({ body: raw });
+  });
+});
+
+describe("parseLandingPage", () => {
+  const page = [
+    "HEADLINE: Four-bedroom Victorian on Maple Grove",
+    "OPENING:",
+    "A handsome house that keeps its light all afternoon.",
+    "DETAIL:",
+    "Inside, four bedrooms over two floors.",
+    "",
+    "Outside, a walled garden and a garage.",
+  ].join("\n");
+
+  it("separates the three parts", () => {
+    const parsed = parseLandingPage(page);
+    expect(parsed.headline).toBe("Four-bedroom Victorian on Maple Grove");
+    expect(parsed.opening).toBe(
+      "A handsome house that keeps its light all afternoon.",
+    );
+  });
+
+  it("stores the page text rather than the envelope it arrived in", () => {
+    const parsed = parseLandingPage(page);
+    expect(parsed.body).not.toContain("HEADLINE:");
+    expect(parsed.body).not.toContain("OPENING:");
+    expect(parsed.body).not.toContain("DETAIL:");
+    expect(parsed.body).toBe(
+      "A handsome house that keeps its light all afternoon.\n\n" +
+        "Inside, four bedrooms over two floors.\n\nOutside, a walled garden and a garage.",
+    );
+  });
+
+  it("falls back to the whole text when a part is missing", () => {
+    const raw = "HEADLINE: Only a headline";
+    expect(parseLandingPage(raw)).toEqual({ body: raw });
   });
 });
 

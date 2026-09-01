@@ -1,5 +1,6 @@
 /**
- * The eight outputs, minus the two that are documents (section 7.2).
+ * The seven text outputs of section 7.2 — everything but the flyer, which is a
+ * document rendered from the others rather than written.
  *
  * One place that knows, per output type: what it is called, which prompt writes
  * it, how long it may be, and how the finished text becomes the row stored in
@@ -20,6 +21,7 @@ export const TEXT_OUTPUT_TYPES = [
   "reel_script",
   "email",
   "viewing_invite",
+  "landing_page",
 ] as const;
 
 export type TextOutputType = (typeof TEXT_OUTPUT_TYPES)[number];
@@ -32,6 +34,9 @@ export type OutputContent = {
   beats?: { shot: string; say: string }[];
   /** email. */
   subject?: string;
+  /** landing_page. */
+  headline?: string;
+  opening?: string;
 };
 
 export type OutputSpec = {
@@ -110,6 +115,24 @@ export function parseEmail(body: string): OutputContent {
   return { body: text, subject };
 }
 
+/** HEADLINE / OPENING / DETAIL, each on its own labelled line. */
+export function parseLandingPage(body: string): OutputContent {
+  const headline = body.match(/^\s*HEADLINE\s*:\s*(.+)$/im)?.[1]?.trim();
+
+  const opening = body
+    .match(/^\s*OPENING\s*:\s*\n?([\s\S]*?)(?=^\s*DETAIL\s*:)/im)?.[1]
+    ?.trim();
+
+  const detail = body.match(/^\s*DETAIL\s*:\s*\n?([\s\S]*)$/im)?.[1]?.trim();
+
+  if (!headline || !opening || !detail) return { body: body.trim() };
+
+  // The stored body is the page text, not the envelope it arrived in — the
+  // opening and the detail, in the order a reader meets them. The headline
+  // rides alongside, because the page shows it separately.
+  return { body: `${opening}\n\n${detail}`, headline, opening };
+}
+
 // --- The table ----------------------------------------------------------------
 
 export const OUTPUT_SPECS: Readonly<Record<TextOutputType, OutputSpec>> = {
@@ -154,6 +177,14 @@ export const OUTPUT_SPECS: Readonly<Record<TextOutputType, OutputSpec>> = {
     characterLimit: 6000,
     hint: "For the people already on your list.",
     parse: parseEmail,
+  },
+  landing_page: {
+    type: "landing_page",
+    label: "Property page",
+    promptFile: "generation/landing-page.md",
+    characterLimit: 3000,
+    hint: "The text of your single-property page.",
+    parse: parseLandingPage,
   },
   viewing_invite: {
     type: "viewing_invite",
@@ -206,6 +237,8 @@ export function readOutputContent(content: unknown): OutputContent | null {
   }
 
   if (typeof record.subject === "string") parsed.subject = record.subject;
+  if (typeof record.headline === "string") parsed.headline = record.headline;
+  if (typeof record.opening === "string") parsed.opening = record.opening;
 
   return parsed;
 }

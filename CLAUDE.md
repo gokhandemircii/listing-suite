@@ -393,9 +393,13 @@ K4'ün dürüst ifadesi: **uygulamanın erişebildiği hiçbir rol bir satırı 
 
 **`assets` akışı:** sıra her zaman `standards_reviews` INSERT → `assets` INSERT şeklindedir; FK yönü ve K11 bunu zorunlu kılar. Kullanıcı metni elle düzenlerse eski satır **değiştirilmez**: yeni denetim koşar, `version` artar, `source = 'edited'` yazılır.
 
-**Public sayfa RLS'i (`/p/[slug]`, auth yok):** anon rolü için ayrı, dar okuma politikaları — `listings` yalnız `status = 'active'`, `assets` yalnız `type = 'landing_page'` ve en güncel version, `listing_photos` yalnız o ilanın satırları. Taslak ilanlar ve diğer çıktı tipleri anon'a kapalı. Fotoğraf bucket'ı **private**; public sayfa fotoğrafları server component içinde üretilen signed URL ile servis edilir.
+**Public sayfa RLS'i (`/p/[slug]`, auth yok):** anon rolü için ayrı, dar okuma politikaları — `listings` **yalnız `status <> 'draft'`**, `assets` yalnız `type = 'landing_page'` ve en güncel version, `listing_photos` yalnız o ilanın satırları. Diğer çıktı tipleri anon'a kapalı. Fotoğraf bucket'ı **private**; public sayfa fotoğrafları server component içinde üretilen signed URL ile servis edilir.
 
-**Public sayfa indekslenmesi:** `status = 'active'` iken sayfa arama motorlarına açıktır — emlakçının işine yarayan şey budur. `sold` olduğunda sayfa **silinmez**: `noindex` işaretlenir ve üstüne "no longer on the market" bandı basılır. Satılmış ilanın canlı kalması hem emlakçının portföy vitrinidir hem de dışarıdaki linkleri kırmaz.
+**Neden `active` değil `<> 'draft'`:** bu bölüm önce "yalnız `active`" diyordu ve A16.4 ile çelişiyordu — A16.4 satılmış ilanın sayfasının **kalmasını** şart koşuyor. İkisi birden harfiyen uygulanamaz. Üstelik "yalnız active" satış sürecinde (`pending`) sayfanın kaybolup satış bitince geri gelmesi demekti; kimsenin istemediği davranış. Kural şu hale getirildi: **bir ilan yayımlandıysa açıktır ve açık kalır; yalnız `draft` özeldir**, çünkü taslak hiç yayımlanmadı. Tek tanım `listing_is_public()` fonksiyonunda (0011), her anon politikası onu çağırır ki ayrışamasınlar.
+
+**anon'un okuduğu iki ek şey.** `agent_disclosures.rendered_block` — K7 her çıktının altına bloğu şart koşuyor ve public sayfa bir çıktıdır; blok zaten yayımlanmak için var. `agents.unit_preference` — **sütun düzeyinde** yetkiyle (0012), satır politikasıyla değil: `grant select (unit_preference)`. Yoksa sayfa alanı ülkeden tahmin ediyordu ve metrik bir emlakçının İngiltere ilanında üretilen metin "160 m²" derken kutu "1,722 sq ft" diyordu — aynı mülk, aynı sayfa, iki birim. İsim, telefon, limit anon'a kapalı kalır.
+
+**Public sayfa indekslenmesi:** `status = 'active'` iken sayfa arama motorlarına açıktır — emlakçının işine yarayan şey budur. `sold` olduğunda sayfa **silinmez**: `noindex` işaretlenir ve üstüne "no longer on the market" bandı basılır. Satılmış ilanın canlı kalması hem emlakçının portföy vitrinidir hem de dışarıdaki linkleri kırmaz. `pending` de aynı şekilde açık kalır ve `noindex` alır, üstünde "under offer" bandıyla — indekslenen tek durum `active`.
 
 ---
 
@@ -678,7 +682,7 @@ Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
 
 ### Faz 3 — Doküman, sayfa, ödeme (Hafta 3)
 - [x] Marka kitiyle renklenen PDF flyer (2 şablon) — photo-led / detail-led, `@react-pdf/renderer`. K7 bloğu ve K6 satırı dipnotta; fotoğraf pazarlama setinden geliyor (etiketli). Gerçek PDF üretimi testte doğrulandı
-- [ ] Tek-mülk açılış sayfası `/p/[slug]` + K7 ifşa bloğu
+- [x] Tek-mülk açılış sayfası `/p/[slug]` + K7 ifşa bloğu — anon politikaları (0011, 0012), `landing_page` metin çıktısı olarak eklendi. Tarayıcıdan doğrulandı: taslak 404, satılmış sayfa duruyor + "No longer on the market" + `noindex, follow`
 - [x] Foto seti ayrımı (§7.4) — Portal-safe / Marketing-safe indirme. Portal seti **hiç işlenmez**, saklanan dosya aynen döner (K5). Zip yok: bağımlılık gerektiriyor (K10), fotoğraf başına indirme
 - [x] "Virtually Staged" etiket basma (K6) — yalnız pazarlama setinde, saklanan orijinale dokunulmadan. Koyu bar + beyaz yazı: açık renkli duvarda kaybolmasın diye
 - [ ] Stripe: solo ve team planları. **Tek para birimi (USD)**, Stripe'ın yerel ödeme yöntemleri açık. `team` = koltuk faturalaması, paylaşım yok. Bölgesel fiyatlandırma beta verisinden sonra
