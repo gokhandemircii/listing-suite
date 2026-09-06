@@ -781,6 +781,8 @@ Karara bağlanmamış maddeler. Karar verilince bu bölümden ilgili §'ye taş�
 
 **A16.6 — Haiku model ID'si doğrulanmalı.** §3'te `claude-haiku-4-5-20251001` yazıyor. Anthropic'in güncel model tablosu bu modeli tarih ekisiz `claude-haiku-4-5` olarak listeliyor ve "tarih eki ekleme" diyor. İkisi de gerçek olabilir (tarihli sürüm sabitlemesi). **Canlı anahtar gelince** Models API ile (`client.models.list()`) doğrula, doğru olanı §3'e ve `/lib/ai/client.ts`'teki `MODELS` sabitine yaz. Yanlışsa ilk `extraction` çağrısında 404 döner — sessiz bir hata değil ama Faz 2'ye kadar fark edilmez.
 
+Kontrol hazır ve anahtar bekliyor: `npx vitest run --config vitest.golden.config.mts tests/golden/models.live.ts`. `models.list()` çağırır, üretim çağrısı yapmaz, ve `MODELS` sabitindeki üç ID'yi hesabın model listesine karşı doğrular. Yanlış olan varsa doğrusu çıktıda listelenir. Ayrıca denetim modelinin ucuz modele düşürülmediğini de kontrol eder — §3 "kalite kritik, ucuzlatma" diyor ve bu, kötü bir fatura gününde düzenlenecek satır.
+
 ---
 
 ### Karara bağlananlar
