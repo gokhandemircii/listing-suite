@@ -706,17 +706,18 @@ Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
 
 Genel duyurudan önce hepsi tamamlanmalı:
 
-- [ ] Kullanım şartlarında: "Outputs are drafts. Review before publishing is the user's responsibility."
-- [ ] Kullanım şartlarında: "This product does not provide legal advice and does not assess compliance with the law of any country."
-- [ ] Hiçbir yerde "guarantee" / "compliant" / "ensure compliance" geçmiyor (K3) — repo genelinde grep ile doğrula
-- [ ] Hiçbir yerde bir ülke adı bir uygunluk iddiasıyla birlikte geçmiyor (K3)
-- [ ] Standart kayıtları gerçekten append-only — UPDATE, DELETE **ve TRUNCATE** denemesi **`authenticated` ve `service_role` rolleriyle** test edildi (K4). Migration rolüyle test etmek geçer ve hiçbir şey kanıtlamaz (§5)
-- [ ] `assets.review_id` NOT NULL ve bypass edilemiyor (K11) — review'sız insert denemesi test edildi
+- [x] Kullanım şartlarında: "Outputs are drafts. Review before publishing is the user's responsibility." — `lib/legal/content.test.ts` harfiyen arıyor
+- [x] Kullanım şartlarında: "This product does not provide legal advice and does not assess compliance with the law of any country." — aynı test
+- [x] Hiçbir yerde "guarantee" / "compliant" / "ensure compliance" geçmiyor (K3) — repo grep'i 2026-09-22: kalan eşleşmeler yalnız kod yorumu ve yasak listesinin kendisi. Test artık flyer'ı ve ifşa şablonlarını da tarıyor (önce yalnız `app/`)
+- [x] Hiçbir yerde bir ülke adı bir uygunluk iddiasıyla birlikte geçmiyor (K3)
+- [x] Standart kayıtları gerçekten append-only — UPDATE, DELETE **ve TRUNCATE** denemesi **`authenticated` ve `service_role` rolleriyle** test edildi (K4). Migration rolüyle test etmek geçer ve hiçbir şey kanıtlamaz (§5) — 2026-09-22 canlıda: iki tabloda, iki rolde 12/12 deneme `42501 permission denied`. Yetki düzeyinde, RLS değil
+- [x] `assets.review_id` NOT NULL ve bypass edilemiyor (K11) — review'sız insert denemesi test edildi — `authenticated` RLS'e, `service_role` yetkiye takılıyor; tablo sahibi bile `23502 not-null` alıyor
 - [ ] Portal setinde hiçbir bindirme yok (görsel olarak doğrula)
-- [ ] K6 sorusu atlanamıyor
-- [ ] K7 ifşa bloğu boşken üretim başlamıyor
+- [x] K6 sorusu atlanamıyor — sunucu yalnız "yes"/"no" kabul ediyor; sütun NOT NULL ve varsayılansız (canlıda doğrulandı)
+- [x] K7 ifşa bloğu boşken üretim başlamıyor — tek üretim girişi (`generateOutputs`) `buildListingContext`'ten geçiyor, boş/boşluk blok modelden önce reddediliyor, birim testli
 - [ ] Supabase Site URL gerçek alan adı, ve "Confirm signup" şablonu `token_hash` akışına geçirildi (§5) — cihaz değiştiren kullanıcı doğrulama yapabiliyor, gerçek bir e-posta ile test edildi
-- [ ] Anthropic anahtarı istemci bundle'ında yok (build çıktısında grep)
+- [x] Anthropic anahtarı istemci bundle'ında yok (build çıktısında grep) — anahtar boş olduğu için sahte bir işaret anahtarıyla build alındı; `.next/static`'te işaret, değişken adı, `sk-ant` ve API adresi yok
+- [ ] **Supabase Pro plan** — ücretsiz plan 7 gün işlem görmeyen projeyi duraklatıyor (2026-09-22'de oldu). Beta'da bir sessiz hafta = ürün kapalı
 - [ ] Altın test seti geçiyor, onarım oranı ≥ %90
 - [ ] En az bir avukat kullanım şartlarını ve ürün metnini okudu (ABD + İngiltere/AB perspektifi)
 
