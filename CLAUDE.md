@@ -99,6 +99,8 @@ Değişken hiçbir şey (ilan verisi, ülke kodu, tarih, kullanıcı adı) break
 
 **Batch API**: gerçek zamanlı olmayan işler (toplu yeniden üretim, geçmiş ilan analizi) için kullan, %50 indirim sağlar.
 
+**Geliştirme anahtarı:** `listing-suite-dev`, 30 günlük, **~2026-10-22'de doluyor**. Dolunca her model çağrısı 401 döner; konsolda yeni anahtar oluşturulup `.env.local`'a yazılır. Yayın için ayrı bir anahtar oluşturulur, bu kullanılmaz.
+
 Model ID'leri değişebilir. Yeni bir modele geçmeden önce https://platform.claude.com/docs/en/about-claude/models/overview kontrol et ve sor.
 
 ---
@@ -780,9 +782,7 @@ Aşağıdakiler onaylandı; ayrıca sormaya gerek yok. Listede olmayan **her** p
 
 Karara bağlanmamış maddeler. Karar verilince bu bölümden ilgili §'ye taşınır.
 
-**A16.6 — Haiku model ID'si doğrulanmalı.** §3'te `claude-haiku-4-5-20251001` yazıyor. Anthropic'in güncel model tablosu bu modeli tarih ekisiz `claude-haiku-4-5` olarak listeliyor ve "tarih eki ekleme" diyor. İkisi de gerçek olabilir (tarihli sürüm sabitlemesi). **Canlı anahtar gelince** Models API ile (`client.models.list()`) doğrula, doğru olanı §3'e ve `/lib/ai/client.ts`'teki `MODELS` sabitine yaz. Yanlışsa ilk `extraction` çağrısında 404 döner — sessiz bir hata değil ama Faz 2'ye kadar fark edilmez.
-
-Kontrol hazır ve anahtar bekliyor: `npx vitest run --config vitest.golden.config.mts tests/golden/models.live.ts`. `models.list()` çağırır, üretim çağrısı yapmaz, ve `MODELS` sabitindeki üç ID'yi hesabın model listesine karşı doğrular. Yanlış olan varsa doğrusu çıktıda listelenir. Ayrıca denetim modelinin ucuz modele düşürülmediğini de kontrol eder — §3 "kalite kritik, ucuzlatma" diyor ve bu, kötü bir fatura gününde düzenlenecek satır.
+Şu an açık karar yok.
 
 ---
 
@@ -798,4 +798,5 @@ Kayıt olarak duruyor; bir daha tartışılmaz, değişmesi gerekirse yeni bir m
 | A16.4 | Public sayfa `active` iken indekslenir; `sold` olunca `noindex` + "no longer on the market" bandı, sayfa silinmez | §5 |
 | A16.5 | Fiyatlandırma **tek para birimi (USD)**. Bölgesel fiyat beta verisinden sonra. (Sağlayıcı A16.8 ile Paddle'a değişti; para birimi kararı aynen duruyor) | Faz 3 |
 | A16.8 | Ödeme sağlayıcısı **Stripe değil Paddle**. Paddle *merchant of record*: satıcı o, faturayı o keser, satış vergisini emlakçının ülkesinde o kaydeder, toplar ve öder. Ürün küresel olduğu için (§1) bu, "her tutan pazarda ayrı vergi kaydı" ile "tek ticari ilişki" arasındaki fark. Yeni npm paketi eklenmedi: webhook imzası `node:crypto` ile doğrulanıyor | §3, §5, Faz 3 |
+| A16.6 | Model ID'leri canlı API'ye karşı doğrulandı (2026-09-22, `models.list()`): `MODELS`'teki üçü de hesapta var, tarihli `claude-haiku-4-5-20251001` dahil. Değişiklik gerekmedi. Model tablosu her değiştiğinde `tests/golden/models.live.ts` yeniden koşulur | §3 |
 | A16.7 | `server-only` eklendi. K9 artık build zamanında zorlanıyor — client component'ten import build'i patlatıyor, test edildi | §15 |
