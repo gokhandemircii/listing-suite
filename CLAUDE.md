@@ -717,7 +717,7 @@ Genel duyurudan önce hepsi tamamlanmalı:
 - [x] K7 ifşa bloğu boşken üretim başlamıyor — tek üretim girişi (`generateOutputs`) `buildListingContext`'ten geçiyor, boş/boşluk blok modelden önce reddediliyor, birim testli
 - [ ] Supabase Site URL gerçek alan adı, ve "Confirm signup" şablonu `token_hash` akışına geçirildi (§5) — cihaz değiştiren kullanıcı doğrulama yapabiliyor, gerçek bir e-posta ile test edildi
 - [x] Anthropic anahtarı istemci bundle'ında yok (build çıktısında grep) — anahtar boş olduğu için sahte bir işaret anahtarıyla build alındı; `.next/static`'te işaret, değişken adı, `sk-ant` ve API adresi yok
-- [ ] **Supabase Pro plan** — ücretsiz plan 7 gün işlem görmeyen projeyi duraklatıyor (2026-09-22'de oldu). Beta'da bir sessiz hafta = ürün kapalı
+- [ ] **Supabase Pro plan — ilk gerçek kullanıcı verisinden önce, bugün değil.** Sebep duraklatma değil: ücretsiz plan yalnız 7 gün **hiç** işlem görmeyen projeyi durduruyor (2026-09-22'de geliştirme arasında oldu, geri açılış veri kaybetmedi); aktif beta projeyi uyanık tutar. Asıl sebepler: (1) ücretsiz depolama 1 GB ≈ 50 ilan (2048 px JPEG, ilan başına ~25 foto), (2) gerçek kullanıcı verisi için yedek — plan sayfasında doğrula
 - [ ] Altın test seti geçiyor, onarım oranı ≥ %90
 - [ ] En az bir avukat kullanım şartlarını ve ürün metnini okudu (ABD + İngiltere/AB perspektifi)
 
