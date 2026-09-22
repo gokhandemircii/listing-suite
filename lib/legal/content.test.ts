@@ -78,19 +78,21 @@ describe("the user-facing product says nothing K3 forbids", () => {
    * Section 12 asks for this to be verified by grep across the repo. Doing it
    * as a test means it cannot be forgotten before a release.
    *
-   * Scoped to what a user reads: the app's own pages and components. Prompts
-   * are excluded deliberately — they INSTRUCT a model not to claim compliance,
+   * Scoped to what a user reads: the app's own pages and components, the
+   * flyer (a PDF the agent hands out), and the disclosure templates (the
+   * labels an agent fills in, printed under every output). Prompts are
+   * excluded deliberately — they INSTRUCT a model not to claim compliance,
    * so they contain the words by necessity, and a check that flagged them
    * would be turned off within a week.
    */
-  function sourceFiles(directory: string): string[] {
+  function sourceFiles(directory: string, extension: string): string[] {
     const found: string[] = [];
 
     for (const entry of readdirSync(directory)) {
       const path = join(directory, entry);
       if (statSync(path).isDirectory()) {
-        found.push(...sourceFiles(path));
-      } else if (entry.endsWith(".tsx")) {
+        found.push(...sourceFiles(path, extension));
+      } else if (entry.endsWith(extension) && !entry.includes(".test.")) {
         found.push(path);
       }
     }
@@ -100,8 +102,14 @@ describe("the user-facing product says nothing K3 forbids", () => {
 
   it("keeps claim language out of every page and component", () => {
     const offenders: string[] = [];
+    const root = process.cwd();
+    const userFacing = [
+      ...sourceFiles(join(root, "app"), ".tsx"),
+      ...sourceFiles(join(root, "lib", "render"), ".tsx"),
+      ...sourceFiles(join(root, "lib", "disclosures", "templates"), ".ts"),
+    ];
 
-    for (const path of sourceFiles(join(process.cwd(), "app"))) {
+    for (const path of userFacing) {
       const lowered = readFileSync(path, "utf8").toLowerCase();
       for (const claim of FORBIDDEN_CLAIMS) {
         if (lowered.includes(claim)) offenders.push(`${path}: "${claim}"`);
