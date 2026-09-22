@@ -198,6 +198,50 @@ const MIN_CACHEABLE_TOKENS: Readonly<Record<string, number>> = {
 
 const DEFAULT_MIN_CACHEABLE_TOKENS = 1024;
 
+// --- Request shape per model ------------------------------------------------
+
+/**
+ * Haiku 4.5 predates `output_config.effort` and adaptive thinking; the API
+ * rejects either with a 400. This was invisible until the first live run,
+ * where every claim extraction failed on "This model does not support the
+ * effort parameter" — and so every output failed K2 verification.
+ */
+const NO_EFFORT_OR_ADAPTIVE: ReadonlySet<string> = new Set([
+  "claude-haiku-4-5-20251001",
+]);
+
+type Effort = "low" | "medium" | "high" | "xhigh" | "max";
+
+/**
+ * The model-dependent part of a request. Pure, so the rule above is tested
+ * without a network call.
+ */
+export function requestShape(
+  model: ModelId,
+  effort: Effort,
+  thinking: boolean,
+): {
+  output_config?: { effort: Effort };
+  thinking?: { type: "adaptive" };
+} {
+  if (NO_EFFORT_OR_ADAPTIVE.has(model)) {
+    // Dropping effort is safe: it only tunes depth. Dropping thinking is not —
+    // a caller that asked for it would silently get a shallower answer.
+    if (thinking) {
+      throw new AiError(`${model} does not support adaptive thinking`, {
+        userMessage: "Something went wrong preparing this output.",
+        retryable: false,
+      });
+    }
+    return {};
+  }
+
+  return {
+    output_config: { effort },
+    ...(thinking ? { thinking: { type: "adaptive" as const } } : {}),
+  };
+}
+
 function checkPrefixStability(
   promptId: string,
   prefix: string,
@@ -247,9 +291,15 @@ export type CompleteOptions = {
   /** Everything variable. Sits below the cache breakpoint. */
   input: string;
   maxTokens?: number;
-  /** Thinking depth and overall token spend. Defaults to "high". */
-  effort?: "low" | "medium" | "high" | "xhigh" | "max";
-  /** Adaptive thinking. On by default; turn off only for trivial extraction. */
+  /**
+   * Thinking depth and overall token spend. Defaults to "high". Ignored on
+   * models that do not take it (see requestShape).
+   */
+  effort?: Effort;
+  /**
+   * Adaptive thinking. On by default; turn off only for trivial extraction.
+   * Must be false for a model without adaptive thinking.
+   */
   thinking?: boolean;
 };
 
@@ -291,8 +341,7 @@ export async function complete(
     const response = await getClient().messages.create({
       model,
       max_tokens: maxTokens,
-      output_config: { effort },
-      ...(thinking ? { thinking: { type: "adaptive" as const } } : {}),
+      ...requestShape(model, effort, thinking),
       system: [
         {
           type: "text",
