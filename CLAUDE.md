@@ -726,6 +726,7 @@ Pazar testi yok, eksiksiz çıkış kararı (Gökhan, 2026-09-23). İlk gerçek 
 - [x] Doğrulayıcı sayı okuması — "two-car", "four hundred fifty thousand pounds" yanlış alarm veriyordu; alan/fiyat artık değerle ve **birim/para birimiyle** karşılaştırılıyor ("120 sq ft" ≠ 120 m²)
 - [x] Standart v2 (§6.2): özelliğe eklenen konum/kapsam/yön/fiziksel ayrıntı iddiadır
 - [x] Özellik nitelikleri (0017) — formda isteğe bağlı kapsam/konum/yön; model yalnız girileni yazar, doğrulayıcı kesin karşılaştırır. Çıkarıcı niteliği bağlamayı unutursa kod, cümleciğe bakarak **yalnız destekleyici yönde** kurtarır (tüm adı geçen özellikler aynı kaydı taşımalı). Adres parçaları (posta kodu dahil) kendiliğinden desteklidir
+- [x] Dönem adları, on yıllar, yüzyıllar yıl aralığıdır — "Victorian" 1897'de doğru, 1930'da bulgu; "1930s" 1935'i kapsar
 
 ---
 
@@ -745,7 +746,7 @@ Genel duyurudan önce hepsi tamamlanmalı:
 - [ ] Supabase Site URL gerçek alan adı, ve "Confirm signup" şablonu `token_hash` akışına geçirildi (§5) — cihaz değiştiren kullanıcı doğrulama yapabiliyor, gerçek bir e-posta ile test edildi
 - [x] Anthropic anahtarı istemci bundle'ında yok (build çıktısında grep) — anahtar boş olduğu için sahte bir işaret anahtarıyla build alındı; `.next/static`'te işaret, değişken adı, `sk-ant` ve API adresi yok
 - [ ] **Supabase Pro plan — ilk gerçek kullanıcı verisinden önce, bugün değil.** Sebep duraklatma değil: ücretsiz plan yalnız 7 gün **hiç** işlem görmeyen projeyi durduruyor (2026-09-22'de geliştirme arasında oldu, geri açılış veri kaybetmedi); aktif beta projeyi uyanık tutar. Asıl sebepler: (1) ücretsiz depolama 1 GB ≈ 50 ilan (2048 px JPEG, ilan başına ~25 foto), (2) gerçek kullanıcı verisi için yedek — plan sayfasında doğrula
-- [ ] Altın test seti geçiyor, onarım oranı ≥ %90 — ilk tam koşu 80/81, onarım ≥ %90 ve yanlış pozitif ≤ %20 eşikleri geçti (kesin sayılar basılmadı; raporlayıcı düzeltildi). Tek hata düzeltildi. Nitelik alanlarından sonra **son standartla bir tam koşu daha** gerekiyor, sonra işaretlenir
+- [x] Altın test seti geçiyor, onarım oranı ≥ %90 — 2026-09-23, standart v2 + nitelikler (`b758745`): **85/85, onarım 20/20 (%100)**, yanlış pozitif 2/16. Dönem düzeltmesinden sonra (`01c0bfe`) temiz yarı yeniden: **1/16**. Kalan tek yanlış pozitif koşudan koşuya değişiyor (Haiku çıkarma varyansı), bütçenin (%20) altında. Her standart değişikliğinden sonra yeniden koşulur
 - [ ] En az bir avukat kullanım şartlarını ve ürün metnini okudu (ABD + İngiltere/AB perspektifi)
 
 ---
