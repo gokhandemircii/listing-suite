@@ -55,17 +55,20 @@ export async function signUp(
     };
   }
 
+  // The code rides along in the account's metadata and is spent by the
+  // database when the profile is created (migration 0018). The check above is
+  // for a helpful message; the trigger is the gate, because signup itself is
+  // a public endpoint this action does not stand in front of.
   const { error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
-    options: { emailRedirectTo: `${await siteOrigin()}/auth/confirm` },
+    options: {
+      emailRedirectTo: `${await siteOrigin()}/auth/confirm`,
+      data: { invite_code: inviteCode },
+    },
   });
 
   if (error) return { error: error.message };
-
-  // Spent only now. A code consumed by a signup that then failed is one the
-  // person cannot use again and has no way to tell us about.
-  await supabase.rpc("redeem_invite_code", { p_code: inviteCode });
 
   redirect("/check-email");
 }

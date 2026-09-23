@@ -68,6 +68,14 @@ export async function completeOnboarding(
   });
 
   if (error) {
+    // The invite is spent here, not at signup (migration 0018). An account
+    // made without one — or with one that has since run out — stops here.
+    if (error.message.includes("invite_required")) {
+      return {
+        error:
+          "Your account does not have a usable invite code. Listing Suite is in a closed beta — join the waitlist and we will send you one.",
+      };
+    }
     return { error: "We could not save your profile. Please try again." };
   }
 

@@ -784,6 +784,7 @@ export type Database = {
     }
     Functions: {
       invite_code_is_valid: { Args: { p_code: string }; Returns: boolean }
+      latest_page_version: { Args: { p_listing_id: string }; Returns: number }
       listing_is_public: { Args: { p_listing_id: string }; Returns: boolean }
       record_standards_review: {
         Args: {

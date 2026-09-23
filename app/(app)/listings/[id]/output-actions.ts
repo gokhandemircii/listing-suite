@@ -17,6 +17,7 @@ import {
   TEXT_OUTPUT_TYPES,
   type TextOutputType,
 } from "@/lib/ai/outputs";
+import { checkQuota, QUOTA_WINDOW_MS, type QuotaDecision } from "@/lib/ai/quota";
 import { createClient } from "@/lib/supabase/server";
 
 export type OutputsState = {
@@ -42,6 +43,29 @@ async function session() {
   const { data } = await supabase.auth.getClaims();
   const userId = data?.claims?.sub;
   return typeof userId === "string" ? { supabase, userId } : null;
+}
+
+/**
+ * The daily ceiling, checked before any model is called. Every output chain
+ * records a round-0 review, so the count needs no table of its own; RLS keeps
+ * it to the caller's own listings.
+ */
+async function withinQuota(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  requested: number,
+): Promise<QuotaDecision> {
+  const since = new Date(Date.now() - QUOTA_WINDOW_MS).toISOString();
+  const { count, error } = await supabase
+    .from("standards_reviews")
+    .select("id", { count: "exact", head: true })
+    .eq("round", 0)
+    .gte("reviewed_at", since);
+
+  // Fail closed: a count that could not be read is not permission to spend.
+  if (error || count === null) {
+    return { ok: false, message: "Something went wrong. Please try again in a moment." };
+  }
+  return checkQuota(count, requested);
 }
 
 /**
@@ -112,6 +136,9 @@ export async function generateOutputs(
     parsed.data.only && isTextOutputType(parsed.data.only)
       ? [parsed.data.only]
       : [...TEXT_OUTPUT_TYPES];
+
+  const quota = await withinQuota(current.supabase, types.length);
+  if (!quota.ok) return failure(quota.message);
 
   const inputs: ProduceInput[] = types.map((type) => {
     const characterLimit = limitFor(type, agentDefault);
@@ -220,6 +247,10 @@ export async function editOutput(
   if (!loaded.ok) return failure("That listing could not be found.");
 
   const type = parsed.data.type as TextOutputType;
+
+  // An edit runs a review and a verification of its own, so it counts.
+  const quota = await withinQuota(current.supabase, 1);
+  if (!quota.ok) return failure(quota.message);
 
   const result = await storeEditedAsset({
     supabase: current.supabase,
