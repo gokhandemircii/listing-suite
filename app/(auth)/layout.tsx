@@ -11,7 +11,7 @@ export default function AuthLayout({
 
       {/* Reachable before signing up, which is when someone actually wants to
           read them. */}
-      <nav className="flex gap-4 text-xs text-black/50 dark:text-white/50">
+      <nav className="flex gap-4 text-xs text-black/60 dark:text-white/50">
         <Link href="/terms" className="underline underline-offset-4">
           Terms
         </Link>

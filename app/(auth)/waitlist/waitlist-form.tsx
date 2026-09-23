@@ -43,7 +43,7 @@ export function WaitlistForm() {
       <div className="flex flex-col gap-1.5">
         <label htmlFor="countryCode" className="text-sm font-medium">
           Where you work{" "}
-          <span className="font-normal text-black/50 dark:text-white/50">
+          <span className="font-normal text-black/60 dark:text-white/50">
             (optional)
           </span>
         </label>
@@ -60,7 +60,7 @@ export function WaitlistForm() {
       <div className="flex flex-col gap-1.5">
         <label htmlFor="note" className="text-sm font-medium">
           Anything you want us to know{" "}
-          <span className="font-normal text-black/50 dark:text-white/50">
+          <span className="font-normal text-black/60 dark:text-white/50">
             (optional)
           </span>
         </label>

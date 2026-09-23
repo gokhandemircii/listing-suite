@@ -171,7 +171,7 @@ export function ListingForm({
             </select>
           </Field>
         </div>
-        <p className="text-xs text-black/50 dark:text-white/50">
+        <p className="text-xs text-black/60 dark:text-white/50">
           The country the property is in, which is not always the country you
           work in.
         </p>
@@ -243,7 +243,7 @@ export function ListingForm({
             />
           </Field>
         </div>
-        <p className="text-xs text-black/50 dark:text-white/50">
+        <p className="text-xs text-black/60 dark:text-white/50">
           Rooms sits next to bedrooms because plenty of markets quote a total
           room count instead. Fill in whichever your market uses.
         </p>
@@ -361,11 +361,11 @@ export function ListingForm({
       <fieldset className={sectionClass}>
         <legend className={legendClass}>
           Features{" "}
-          <span className="font-normal text-black/50 dark:text-white/50">
+          <span className="font-normal text-black/60 dark:text-white/50">
             ({selectedCount} selected)
           </span>
         </legend>
-        <p className="text-xs text-black/50 dark:text-white/50">
+        <p className="text-xs text-black/60 dark:text-white/50">
           Everything written about this property comes from what you tick here.
           Anything left unticked will not appear in the copy. Where a feature
           asks where it is, how far it goes or which way it faces, those are
@@ -379,7 +379,7 @@ export function ListingForm({
           >
             <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
               {group.label}
-              <span className="ml-2 font-normal text-black/50 dark:text-white/50">
+              <span className="ml-2 font-normal text-black/60 dark:text-white/50">
                 {group.features.filter((f) => features[f.id]?.checked).length} of{" "}
                 {group.features.length}
               </span>
@@ -424,7 +424,7 @@ export function ListingForm({
                           className={`${fieldClass} w-24 py-1`}
                           aria-label={`${feature.label} value`}
                         />
-                        <span className="text-xs text-black/50 dark:text-white/50">
+                        <span className="text-xs text-black/60 dark:text-white/50">
                           {unitLabel(feature.valueUnit)}
                         </span>
                       </div>
@@ -541,7 +541,7 @@ function Field({
       <label htmlFor={name} className="text-sm font-medium">
         {label}
         {optional && (
-          <span className="font-normal text-black/50 dark:text-white/50">
+          <span className="font-normal text-black/60 dark:text-white/50">
             {" "}
             (optional)
           </span>

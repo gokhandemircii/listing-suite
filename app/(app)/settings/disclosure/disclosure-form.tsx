@@ -85,7 +85,7 @@ export function DisclosureForm({
               <label htmlFor={field.key} className="text-sm font-medium">
                 {field.label}
                 {!field.required && (
-                  <span className="font-normal text-black/50 dark:text-white/50">
+                  <span className="font-normal text-black/60 dark:text-white/50">
                     {" "}
                     (optional)
                   </span>
@@ -106,7 +106,7 @@ export function DisclosureForm({
                 className={fieldClass}
               />
               {field.hint && (
-                <p className="text-xs text-black/50 dark:text-white/50">
+                <p className="text-xs text-black/60 dark:text-white/50">
                   {field.hint}
                 </p>
               )}
@@ -127,7 +127,7 @@ export function DisclosureForm({
             onChange={(event) => setFreeText(event.target.value)}
             className={`${fieldClass} font-mono`}
           />
-          <p className="text-xs text-black/50 dark:text-white/50">
+          <p className="text-xs text-black/60 dark:text-white/50">
             Whatever your market expects you to publish — agency name, licence or
             registration numbers, anything else. One item per line.
           </p>
@@ -139,7 +139,7 @@ export function DisclosureForm({
         <pre className="min-h-24 whitespace-pre-wrap rounded-md border border-black/10 bg-black/[0.03] p-3 text-sm dark:border-white/15 dark:bg-white/[0.04]">
           {preview || "Nothing yet."}
         </pre>
-        <p className="text-xs text-black/50 dark:text-white/50">
+        <p className="text-xs text-black/60 dark:text-white/50">
           Printed under every output exactly as it appears here.
         </p>
       </div>

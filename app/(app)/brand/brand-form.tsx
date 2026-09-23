@@ -110,7 +110,7 @@ export function BrandForm({
             </label>
           ))}
         </div>
-        <p className="text-xs text-black/50 dark:text-white/50">
+        <p className="text-xs text-black/60 dark:text-white/50">
           A family rather than a font name, so the same choice works on the page
           and in the PDF.
         </p>
@@ -201,7 +201,7 @@ function AssetField({
             className="max-h-full max-w-full object-contain"
           />
         ) : (
-          <span className="text-xs text-black/40 dark:text-white/40">
+          <span className="text-xs text-black/60 dark:text-white/60">
             Nothing yet
           </span>
         )}
@@ -215,7 +215,7 @@ function AssetField({
         onChange={(event) => pick(event.target.files?.[0] ?? null)}
         className="text-sm file:mr-3 file:rounded-md file:border file:border-black/15 file:bg-transparent file:px-3 file:py-1.5 file:text-sm dark:file:border-white/20 dark:file:text-white"
       />
-      <p className="text-xs text-black/50 dark:text-white/50">
+      <p className="text-xs text-black/60 dark:text-white/50">
         {hint} Up to {MAX_BRAND_UPLOAD_BYTES / (1024 * 1024)} MB.
       </p>
     </div>
@@ -311,7 +311,7 @@ function Preview({
           </div>
         </div>
       </div>
-      <p className="text-xs text-black/50 dark:text-white/50">
+      <p className="text-xs text-black/60 dark:text-white/50">
         These are the colours and the typeface your flyer and property page use.
       </p>
     </div>

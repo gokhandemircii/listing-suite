@@ -37,7 +37,7 @@ export function Feedback() {
         <button
           type="button"
           onClick={() => setOpen(false)}
-          className="text-xs text-black/50 underline underline-offset-4 dark:text-white/50"
+          className="text-xs text-black/60 underline underline-offset-4 dark:text-white/50"
         >
           Close
         </button>

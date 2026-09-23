@@ -17,7 +17,7 @@ export type AuthFormState = { error: string | null };
 
 async function siteOrigin(): Promise<string> {
   const origin = (await headers()).get("origin");
-  return origin ?? process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  return origin ?? process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3001";
 }
 
 export async function signUp(

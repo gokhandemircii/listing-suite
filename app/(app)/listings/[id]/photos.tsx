@@ -132,7 +132,7 @@ export function Photos({
     <section className="flex flex-col gap-6">
       <div>
         <h2 className="text-sm font-semibold">Photos</h2>
-        <p className="mt-1 text-xs text-black/50 dark:text-white/50">
+        <p className="mt-1 text-xs text-black/60 dark:text-white/50">
           Uploaded as they are. Photos are resized to fit and never altered.
         </p>
       </div>
@@ -153,7 +153,7 @@ export function Photos({
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <span className="text-xs text-black/40 dark:text-white/40">
+                  <span className="text-xs text-black/60 dark:text-white/60">
                     Unavailable
                   </span>
                 )}
@@ -235,11 +235,12 @@ export function Photos({
           ref={inputRef}
           type="file"
           multiple
+          aria-label="Add photos"
           accept={ACCEPTED_PHOTO_UPLOAD_TYPES.join(",")}
           onChange={(event) => addFiles(event.target.files)}
           className="text-sm file:mr-3 file:rounded-md file:border file:border-black/15 file:bg-transparent file:px-3 file:py-1.5 file:text-sm dark:file:border-white/20 dark:file:text-white"
         />
-        <p className="text-xs text-black/50 dark:text-white/50">
+        <p className="text-xs text-black/60 dark:text-white/50">
           Up to {MAX_PHOTO_UPLOAD_BYTES / (1024 * 1024)} MB each.
         </p>
 
@@ -290,7 +291,7 @@ export function Photos({
                       Yes
                     </label>
                     {item.staged === null && (
-                      <span className="text-xs text-black/50 dark:text-white/50">
+                      <span className="text-xs text-black/60 dark:text-white/50">
                         Needed before upload
                       </span>
                     )}
@@ -345,7 +346,7 @@ export function Photos({
           </div>
         )}
 
-        <p className="text-xs text-black/50 dark:text-white/50">
+        <p className="text-xs text-black/60 dark:text-white/50">
           If a third party virtually staged a photo, say so. Staged photos are
           labelled wherever they appear in marketing and a line is added to the
           listing copy.

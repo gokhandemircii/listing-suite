@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 
 import { readOutputContent } from "@/lib/ai/outputs";
 import { PROPERTY_TYPE_LABELS, type PropertyType } from "@/lib/listings/form";
@@ -49,7 +50,11 @@ type PublicListing = {
   agent_id: string;
 };
 
-async function loadPage(slug: string) {
+/**
+ * Once per request. generateMetadata and the page both need it, and without
+ * this every view ran the queries and minted every signed photo URL twice.
+ */
+const loadPage = cache(async (slug: string) => {
   const supabase = await createClient();
 
   const { data: listing } = await supabase
@@ -128,7 +133,7 @@ async function loadPage(slug: string) {
       ? "imperial"
       : "metric") as UnitPreference,
   };
-}
+});
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
@@ -139,9 +144,29 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     page.copy?.headline ??
     `${page.listing.address_line}, ${page.listing.locality}`;
 
+  const description = page.copy?.opening ?? undefined;
+  const site = process.env.NEXT_PUBLIC_SITE_URL;
+  const url = site ? `${site}/p/${slug}` : undefined;
+
   return {
     title,
-    description: page.copy?.opening ?? undefined,
+    description,
+    alternates: url ? { canonical: url } : undefined,
+    // Agents share these pages in messages and on social media, where the
+    // preview is most of the pitch. The image is the lead photo, served by
+    // ./og-image with the staging label when K6 requires it.
+    openGraph: {
+      title,
+      description,
+      url,
+      type: "website",
+      images: page.photos.length > 0 ? [{ url: `/p/${slug}/og-image` }] : undefined,
+    },
+    twitter: {
+      card: page.photos.length > 0 ? "summary_large_image" : "summary",
+      title,
+      description,
+    },
     // A16.4: on the market, search engines are welcome. Off it, the page stays
     // up for the links that point at it but stops being advertised.
     robots:
@@ -226,7 +251,7 @@ export default async function PropertyPage({ params }: PageProps) {
                   className="w-full rounded-md"
                 />
                 {(photo.roomLabel || photo.isVirtuallyStaged) && (
-                  <figcaption className="text-xs text-black/50 dark:text-white/50">
+                  <figcaption className="text-xs text-black/60 dark:text-white/50">
                     {photo.roomLabel}
                     {photo.roomLabel && photo.isVirtuallyStaged && " · "}
                     {/* K6: stated wherever the photograph appears. */}
@@ -243,7 +268,7 @@ export default async function PropertyPage({ params }: PageProps) {
         <dl className="mt-8 flex flex-wrap gap-x-8 gap-y-3">
           {specs.map((spec) => (
             <div key={spec.label}>
-              <dt className="text-xs uppercase tracking-wide text-black/45 dark:text-white/45">
+              <dt className="text-xs uppercase tracking-wide text-black/60 dark:text-white/60">
                 {spec.label}
               </dt>
               <dd className="text-sm font-medium">{spec.value}</dd>

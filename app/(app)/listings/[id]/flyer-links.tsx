@@ -23,7 +23,7 @@ export function FlyerLinks({ listingId }: { listingId: string }) {
     <section className="flex flex-col gap-4">
       <div>
         <h2 className="text-sm font-semibold">Flyer</h2>
-        <p className="mt-1 text-xs text-black/50 dark:text-white/50">
+        <p className="mt-1 text-xs text-black/60 dark:text-white/50">
           A4 PDF, in your brand colours and typeface.
         </p>
       </div>
@@ -35,7 +35,7 @@ export function FlyerLinks({ listingId }: { listingId: string }) {
             className="flex flex-col gap-2 rounded-md border border-black/10 p-4 dark:border-white/15"
           >
             <h3 className="text-sm font-medium">{template.title}</h3>
-            <p className="text-xs text-black/50 dark:text-white/50">
+            <p className="text-xs text-black/60 dark:text-white/50">
               {template.hint}
             </p>
             <a

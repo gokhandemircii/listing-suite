@@ -103,7 +103,7 @@ export default async function BillingPage() {
         </a>
       )}
 
-      <p className="mt-8 text-xs text-black/50 dark:text-white/50">
+      <p className="mt-8 text-xs text-black/60 dark:text-white/50">
         Invoices, card details and cancellation are all in the receipt emails
         Paddle sends you.{" "}
         <Link href="/terms" className="underline underline-offset-4">

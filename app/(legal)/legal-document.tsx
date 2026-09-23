@@ -11,7 +11,7 @@ export function LegalDocumentPage({ document }: { document: LegalDocument }) {
     <main className="mx-auto w-full max-w-2xl px-6 py-12">
       <Link
         href="/"
-        className="text-sm text-black/50 underline underline-offset-4 dark:text-white/50"
+        className="text-sm text-black/60 underline underline-offset-4 dark:text-white/50"
       >
         Listing Suite
       </Link>

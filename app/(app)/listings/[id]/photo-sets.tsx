@@ -26,7 +26,7 @@ export function PhotoSets({
     <section className="flex flex-col gap-4">
       <div>
         <h2 className="text-sm font-semibold">Photo sets</h2>
-        <p className="mt-1 text-xs text-black/50 dark:text-white/50">
+        <p className="mt-1 text-xs text-black/60 dark:text-white/50">
           The same photographs, prepared two ways. Nothing is retouched.
         </p>
       </div>
@@ -78,7 +78,7 @@ function SetColumn({
   return (
     <div className="rounded-md border border-black/10 p-4 dark:border-white/15">
       <h3 className="text-sm font-medium">{title}</h3>
-      <p className="mt-1 text-xs text-black/50 dark:text-white/50">{hint}</p>
+      <p className="mt-1 text-xs text-black/60 dark:text-white/50">{hint}</p>
 
       <ol className="mt-3 flex flex-col gap-1">
         {photos.map((photo, index) => (

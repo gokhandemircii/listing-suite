@@ -39,7 +39,7 @@ export function OnboardingForm({ countries, currencies }: Props) {
           maxLength={120}
           className={fieldClass}
         />
-        <p className="text-xs text-black/50 dark:text-white/50">
+        <p className="text-xs text-black/60 dark:text-white/50">
           Appears on the documents you hand to clients.
         </p>
       </div>
@@ -64,7 +64,7 @@ export function OnboardingForm({ countries, currencies }: Props) {
             </option>
           ))}
         </select>
-        <p className="text-xs text-black/50 dark:text-white/50">
+        <p className="text-xs text-black/60 dark:text-white/50">
           Sets the default for new listings. You can list in any country.
         </p>
       </div>
@@ -106,7 +106,7 @@ export function OnboardingForm({ countries, currencies }: Props) {
           <input type="radio" name="unitPreference" value="imperial" />
           Imperial — square feet
         </label>
-        <p className="text-xs text-black/50 dark:text-white/50">
+        <p className="text-xs text-black/60 dark:text-white/50">
           How you enter and read sizes. Changing it later reformats what you see,
           it does not change any listing.
         </p>
@@ -114,7 +114,7 @@ export function OnboardingForm({ countries, currencies }: Props) {
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="phone" className="text-sm font-medium">
-          Phone <span className="font-normal text-black/50 dark:text-white/50">(optional)</span>
+          Phone <span className="font-normal text-black/60 dark:text-white/50">(optional)</span>
         </label>
         <input
           id="phone"

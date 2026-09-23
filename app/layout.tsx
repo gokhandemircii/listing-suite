@@ -13,6 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  // Makes relative metadata URLs (the property page's share image, canonical
+  // links) absolute, which is what the crawlers that read them require.
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3001"),
   title: {
     default: "Listing Suite",
     template: "%s · Listing Suite",

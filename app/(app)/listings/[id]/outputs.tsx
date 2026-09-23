@@ -56,7 +56,7 @@ export function Outputs({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold">Outputs</h2>
-          <p className="mt-1 text-xs text-black/50 dark:text-white/50">
+          <p className="mt-1 text-xs text-black/60 dark:text-white/50">
             Written from the details above and nothing else. Review before you
             publish.
           </p>
@@ -187,11 +187,11 @@ function OutputCard({
     <div className="rounded-md border border-black/10 p-4 dark:border-white/15">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-sm font-medium">{spec.label}</h3>
-        <span className="text-xs text-black/50 dark:text-white/50">
+        <span className="text-xs text-black/60 dark:text-white/50">
           {saved ? `Version ${saved.version}` : "Not written yet"}
         </span>
       </div>
-      <p className="mt-1 text-xs text-black/50 dark:text-white/50">{spec.hint}</p>
+      <p className="mt-1 text-xs text-black/60 dark:text-white/50">{spec.hint}</p>
 
       {!saved && (
         <form action={regenerateAction} className="mt-3">
@@ -209,7 +209,7 @@ function OutputCard({
 
           {suffix !== "" && (
             <div className="rounded-md border border-dashed border-black/15 p-3 dark:border-white/20">
-              <p className="text-xs text-black/50 dark:text-white/50">
+              <p className="text-xs text-black/60 dark:text-white/50">
                 Added under every output, and included when you copy:
               </p>
               <pre className="mt-1 whitespace-pre-wrap text-xs">{suffix}</pre>
@@ -273,7 +273,7 @@ function OutputCard({
                 {regenerating ? "Writing…" : "Write again"}
               </button>
             </form>
-            <span className="text-xs text-black/50 dark:text-white/50">
+            <span className="text-xs text-black/60 dark:text-white/50">
               {published} of {limit} characters as published
             </span>
             {over > 0 && (
@@ -311,7 +311,7 @@ function OutputCard({
             >
               Cancel
             </button>
-            <span className="text-xs text-black/50 dark:text-white/50">
+            <span className="text-xs text-black/60 dark:text-white/50">
               Saving keeps the previous version.
             </span>
           </div>
@@ -372,11 +372,11 @@ function OutputBody({
             key={index}
             className="rounded-md border border-black/10 p-3 text-sm dark:border-white/15"
           >
-            <p className="text-xs uppercase tracking-wide text-black/45 dark:text-white/45">
+            <p className="text-xs uppercase tracking-wide text-black/60 dark:text-white/60">
               Shot
             </p>
             <p>{beat.shot}</p>
-            <p className="mt-2 text-xs uppercase tracking-wide text-black/45 dark:text-white/45">
+            <p className="mt-2 text-xs uppercase tracking-wide text-black/60 dark:text-white/60">
               Say
             </p>
             <p>{text(beat.say)}</p>
@@ -390,7 +390,7 @@ function OutputBody({
     <div className="flex flex-col gap-2">
       {content.subject && (
         <p className="text-sm">
-          <span className="text-black/50 dark:text-white/50">Subject: </span>
+          <span className="text-black/60 dark:text-white/50">Subject: </span>
           {text(content.subject)}
         </p>
       )}

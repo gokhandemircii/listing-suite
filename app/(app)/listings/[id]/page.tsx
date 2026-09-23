@@ -127,7 +127,7 @@ export default async function ListingPage({
             Delete this listing
           </button>
         </form>
-        <p className="mt-2 text-xs text-black/50 dark:text-white/50">
+        <p className="mt-2 text-xs text-black/60 dark:text-white/50">
           Removes the listing and everything generated from it.
         </p>
       </div>

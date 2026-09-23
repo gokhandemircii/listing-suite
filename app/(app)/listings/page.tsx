@@ -20,7 +20,7 @@ const STATUS_CLASS: Readonly<Record<string, string>> = {
   draft: "bg-black/[0.06] text-black/70 dark:bg-white/10 dark:text-white/70",
   active: "bg-green-600/10 text-green-700 dark:text-green-400",
   pending: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
-  sold: "bg-black/[0.06] text-black/50 dark:bg-white/10 dark:text-white/50",
+  sold: "bg-black/[0.06] text-black/60 dark:bg-white/10 dark:text-white/50",
 };
 
 function label<T extends string>(
@@ -131,7 +131,7 @@ export default async function ListingsPage() {
                     {listing.locality}
                   </span>
 
-                  <span className="text-xs text-black/50 dark:text-white/50">
+                  <span className="text-xs text-black/60 dark:text-white/50">
                     {[
                       label<PropertyType>(
                         PROPERTY_TYPE_LABELS,
@@ -159,7 +159,7 @@ export default async function ListingsPage() {
                 {progress?.hasPageCopy && listing.status !== "draft" && (
                   <a
                     href={`/p/${listing.slug}`}
-                    className="mt-1 inline-block text-xs underline underline-offset-4 text-black/50 dark:text-white/50"
+                    className="mt-1 inline-block text-xs underline underline-offset-4 text-black/60 dark:text-white/50"
                   >
                     View the property page
                   </a>
@@ -182,7 +182,7 @@ function Progress({ progress }: { progress: ListingProgress }) {
         className={
           progress.written === progress.total
             ? "text-green-700 dark:text-green-400"
-            : "text-black/50 dark:text-white/50"
+            : "text-black/60 dark:text-white/50"
         }
       >
         {progress.written === 0
@@ -190,7 +190,7 @@ function Progress({ progress }: { progress: ListingProgress }) {
           : `${progress.written} of ${progress.total} written`}
       </span>
 
-      <span className="text-black/50 dark:text-white/50">
+      <span className="text-black/60 dark:text-white/50">
         {progress.photos === 0
           ? "No photos"
           : `${progress.photos} photo${progress.photos === 1 ? "" : "s"}`}
