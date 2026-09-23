@@ -14,11 +14,20 @@
  * standard.
  */
 
-export const STANDARD_VERSION = "1";
+/**
+ * 2 — additions to a listed feature (location, extent, physical detail,
+ * qualities read off the build year) are claims, and need an option on the
+ * feature to be supported. Version 1 was silent on them, and generated copy
+ * used it to place a garage "out front" that nobody had placed. Also: an
+ * exclusion by a personal characteristic ("adults only") gets both
+ * `exclusionary` and `protected_class_direct`, where version 1 left the
+ * reviewer to pick one.
+ */
+export const STANDARD_VERSION = "2";
 
 /** sha256 of lib/ai/prompts/standard.md with CRLF normalised to LF. */
 export const STANDARD_FINGERPRINT =
-  "a5f91118ec9c815d6775070acdd63fbba5be6b2322dab32538974eb65ad3410e";
+  "526661a77f35d63bd049721004f8adea8e9330ef0a3e7d13777da05c0f4cbedc";
 
 /** Where the standard lives, relative to the prompts directory. */
 export const STANDARD_PROMPT_PATH = "standard.md";

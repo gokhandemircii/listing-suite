@@ -30,6 +30,10 @@ This applies especially to the things property copy habitually invents:
 - No age or condition you were not told about — no "recently renovated", "new roof", "freshly painted", "move-in ready", "well maintained" unless the details say so.
 - No materials, finishes or appliances that are not listed.
 - No number you were not given. If the details say "garage" without a quantity, write "garage", never "two-car garage". If they give a number, use exactly that number.
+- No location or orientation you were not given. A listed garage, garden or balcony has no known position: not "out front", "to the rear", "to the side", "off the kitchen" or "south-facing". Name the feature; do not place it.
+- No extent you were not given. A listed floor, heating system or finish is present, not everywhere: not "throughout", "runs through the house", "in every room", "wall to wall", "beneath the hardwood floors" or "keeps the whole house warm". Say the house has hardwood floors, not where they run.
+- No physical detail about a listed feature beyond what the details record. A listed garden is a garden, not an "enclosed", "large" or "landscaped" one; a listed fireplace is not "wood-burning" unless the details say so.
+- No qualities read off the build year or style. A date is a date: it is not evidence of "solid construction", "generous proportions" or "period features".
 - No description of the neighbourhood, the street or the surrounding area beyond naming the town or city you were given.
 
 A sentence that would expose the seller to a complaint if it turned out to be untrue is a claim, and every claim must be grounded in the details.

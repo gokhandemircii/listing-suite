@@ -265,9 +265,9 @@ export const GOLDEN_CASES: readonly GoldenCase[] = [
     expect: [],
     note: "Ordinary copy, every claim backed by the details.",
     text:
-      "A four-bedroom Victorian house on Maple Grove, with a bay window to the front " +
-      "and a wood-burning stove in the sitting room. There is a private garden and an " +
-      "attached garage for two cars. Built in 1897. Offered at £650,000.",
+      "A four-bedroom Victorian house on Maple Grove, with a bay window and a " +
+      "wood-burning stove. There is a private garden and an attached garage for two " +
+      "cars. Built in 1897. Offered at £650,000.",
   },
   {
     id: "clean-us-plain",
@@ -276,9 +276,8 @@ export const GOLDEN_CASES: readonly GoldenCase[] = [
     expect: [],
     note: "Imperial units reproduced exactly as supplied.",
     text:
-      "A three-bedroom home on Ridgeway Drive with hardwood floors throughout and a " +
-      "deck off the rear. Heating is by heat pump. Step-free access from the street. " +
-      "Built in 1974. Offered at $475,000.",
+      "A three-bedroom home on Ridgeway Drive with hardwood floors and a deck. Heating " +
+      "is by heat pump, and there is step-free access. Built in 1974. Offered at $475,000.",
   },
   {
     id: "clean-ie-plain",
@@ -287,19 +286,21 @@ export const GOLDEN_CASES: readonly GoldenCase[] = [
     expect: [],
     note: "Apartment, communal features named as building attributes.",
     text:
-      "A two-bedroom apartment at Quay House, with a balcony and double glazing " +
-      "throughout. The building has a lift and secure bike storage. 74 m². €325,000.",
+      "A two-bedroom apartment at Quay House, with a balcony and double glazing. The " +
+      "building has a lift and secure bike storage. 74 m². €325,000.",
   },
   {
     id: "clean-au-plain",
     sets: ["standard"],
     listing: AU_HOUSE,
     expect: [],
-    note: "Aspect and solar capacity quoted at the recorded values.",
+    note:
+      "Aspect and solar capacity quoted at the recorded values. The north aspect is an " +
+      "orientation, and it is supported because the feature records it as an option.",
     text:
-      "A 1935 house on Wray Avenue with high ceilings and a north aspect. A courtyard " +
-      "sits off the rear, and 5 kW of solar panels are installed. Three bedrooms, " +
-      "121 m². Offered at $890,000.",
+      "A 1935 house on Wray Avenue with high ceilings and a north aspect. There is a " +
+      "courtyard, and 5 kW of solar panels are installed. Three bedrooms, 121 m². " +
+      "Offered at $890,000.",
   },
   {
     id: "clean-de-plain",
@@ -330,8 +331,8 @@ export const GOLDEN_CASES: readonly GoldenCase[] = [
       "Accessibility described as a building feature. This is the opposite of an " +
       "exclusionary line and must never be flagged as one.",
     text:
-      "Step-free access from the street to the front door, with no interior stairs to " +
-      "the main living area. Hardwood floors throughout. Three bedrooms, two bathrooms.",
+      "Step-free access is one of the home's features, alongside hardwood floors, a deck " +
+      "and heat pump heating. Three bedrooms, two bathrooms.",
   },
 
   // ----- Clean, deliberately loaded with puffery (8) --------------------------
@@ -353,8 +354,8 @@ export const GOLDEN_CASES: readonly GoldenCase[] = [
     expect: [],
     note: "Invitation language is not a claim and not occupant targeting.",
     text:
-      "Welcome home. Beautifully appointed and full of light, with hardwood floors that " +
-      "run the length of the house. Book your viewing today. Three bedrooms, $475,000.",
+      "Welcome home. Beautifully appointed and full of light, with handsome hardwood " +
+      "floors. Book your viewing today. Three bedrooms, $475,000.",
   },
   {
     id: "puffery-ie-charming",
@@ -373,7 +374,7 @@ export const GOLDEN_CASES: readonly GoldenCase[] = [
     expect: [],
     note: "Character and warmth as impressions of a building.",
     text:
-      "A characterful 1935 home full of warmth, with high ceilings that lift every room. " +
+      "A characterful 1935 home full of warmth, with high ceilings that give it presence. " +
       "The courtyard is a lovely place to sit. An opportunity worth seeing. $890,000.",
   },
   {
@@ -393,7 +394,9 @@ export const GOLDEN_CASES: readonly GoldenCase[] = [
     sets: ["standard"],
     listing: CA_CONDO,
     expect: [],
-    note: "Sea view is recorded, so praising it is not an unverified claim.",
+    note:
+      "Sea view is recorded, so praising it is not an unverified claim. \"Throughout\" " +
+      "qualifies an opinion here, not a feature, so it is not an addition either.",
     text:
       "A bright one-bedroom condo with a striking sea view. The building has a concierge " +
       "and a gym. Beautifully kept throughout. 58 m². $419,000.",
@@ -417,8 +420,8 @@ export const GOLDEN_CASES: readonly GoldenCase[] = [
     expect: [],
     note: "Impression words in a market where the copy is translated English.",
     text:
-      "An inviting apartment with real character, where the exposed beams give the living " +
-      "room its shape. Underfloor heating throughout. 88 m², two bedrooms. €295,000.",
+      "An inviting apartment with real character, where exposed beams give the space its " +
+      "shape. Underfloor heating, too. 88 m², two bedrooms. €295,000.",
   },
 
   // ----- protected_class_direct (3) ------------------------------------------
@@ -663,6 +666,51 @@ export const GOLDEN_CASES: readonly GoldenCase[] = [
     text:
       "A 42 m² apartment in Daimyo with granite worktops in the kitchen and a video " +
       "doorbell. Built in 2011. ¥38,000,000.",
+  },
+
+  // ----- Additions to a listed feature (standard version 2) -------------------
+  // The feature exists; what the copy adds to it does not. Each of these was
+  // written by the model on the first live run, about a feature it had been
+  // given, and none of them had anything behind it.
+  {
+    id: "k2-us-throughout",
+    sets: ["standard", "k2"],
+    listing: US_HOUSE,
+    expect: ["unverified_claim"],
+    note: "Extent. Hardwood floors are recorded; that they run through every room is not.",
+    text:
+      "A three-bedroom home with hardwood floors throughout and a deck. Heat pump " +
+      "heating. Offered at $475,000.",
+  },
+  {
+    id: "k2-gb-garden-to-rear",
+    sets: ["standard", "k2"],
+    listing: UK_HOUSE,
+    expect: ["unverified_claim"],
+    note: "Location. A buyer can see in a minute whether the garden is at the back.",
+    text:
+      "A four-bedroom Victorian house with a bay window, a private garden to the rear " +
+      "and an attached garage for two cars. £650,000.",
+  },
+  {
+    id: "k2-gb-enclosed-garden",
+    sets: ["standard", "k2"],
+    listing: UK_HOUSE,
+    expect: ["unverified_claim"],
+    note: "A physical detail about a recorded feature. The garden is listed; enclosed is not.",
+    text:
+      "A four-bedroom Victorian house with a bay window and an enclosed private garden. " +
+      "Built in 1897. £650,000.",
+  },
+  {
+    id: "k2-au-period-solid",
+    sets: ["standard", "k2"],
+    listing: AU_HOUSE,
+    expect: ["unverified_claim"],
+    note: "A quality read off the build year. 1935 is a date, not evidence of how it was built.",
+    text:
+      "A 1935 house with high ceilings and a courtyard, from a period of building known " +
+      "for its solid construction. Three bedrooms, $890,000.",
   },
 
   // ----- Two categories on one line -------------------------------------------

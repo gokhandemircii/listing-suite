@@ -50,6 +50,8 @@ Copy that states or implies certain people should not apply.
 
 Flag: "adults only", "not suitable for children", "no wheelchairs", "English speakers preferred", "professional couples only", "no pets" written as a judgement on tenants rather than a stated condition of the building.
 
+When the people shut out are defined by a personal characteristic, the line is both kinds of problem, and it gets both findings: `exclusionary` for what it does, and `protected_class_direct` for what it is about. "Adults only" excludes by age; "no children" excludes by family status; "English speakers preferred" excludes by national origin. Record both, not whichever comes to mind first.
+
 Describing accessibility as a feature is the opposite of this and must not be flagged: "step-free access", "a wet room", "a stairlift is fitted", "wide doorways", "no lift, second floor" as a plain fact about the building. Stating what a building has, or plainly has not, is describing the property.
 
 ### steering
@@ -67,6 +69,10 @@ A checkable factual assertion with no counterpart in the property details suppli
 Flag: "top-rated schools nearby", "a new roof", "five minutes from the station", "recently renovated", "low service charge", "granite worktops" — when the details do not say so. Also flag a number the details do not support: if the details say "garage" with no quantity, "two-car garage" is a finding; if they say two, it is not.
 
 Read the details as a closed set. A feature that is not listed does not exist for this copy.
+
+The same holds for what the copy adds to a listed feature. A listed feature says that something exists, and carries a quantity or option only when the details give one. It does not say where the thing is, how much of the property it covers, or what it is like beyond its name. So flag an addition the details do not record: a location or orientation ("a garage out front", "a garden to the rear", "south-facing"), an extent ("hardwood floors throughout", "heating in every room"), a physical detail ("an enclosed garden", "a wood-burning fireplace" where only a fireplace is listed), or a quality read off the build year ("a period that brings solid construction"). When the details do record it, as an option on the feature, it is supported.
+
+Words that belong to a listed feature's own name are not additions: "a private garden" is supported by a listed private garden. An opinion attached to a feature is not an addition either: "a handsome fireplace" stays an impression.
 
 ## The line that keeps this affordable
 

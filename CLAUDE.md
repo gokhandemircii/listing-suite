@@ -477,6 +477,8 @@ Kelime listesi kullanma. Piyasada dolaşan yasaklı kelime listeleri hem yanlı�
 
 Kural: **bir cümle yanlış çıkarsa satıcı sorumluluk doğurabiliyorsa iddiadır.** Beğeni bildiren sıfat iddia değildir.
 
+**Listelenmiş özelliğe eklenen bilgi de iddiadır (standart v2).** Bir özellik yalnızca *var olduğunu* söyler; sayı ya da seçenek ancak girildiyse vardır. Özelliğin **nerede** olduğu ("garage out front", "garden to the rear", "south-facing"), **ne kadar yayıldığı** ("hardwood floors throughout", "every room"), **fiziksel ayrıntısı** ("enclosed garden", yalnız şömine listeliyken "wood-burning fireplace") ve **yapım yılından çıkarılan nitelik** ("a period known for solid construction") girilmediyse `unverified_claim`'dir. Sebep: formda bunları girecek alan yoksa, model bunları yazdığında bilmeden uyduruyor — ilk canlı üretim garajı kimsenin koymadığı bir yere koydu. Özelliğin kendi adındaki kelime ("private garden") ve özelliğe bağlı görüş ("a handsome fireplace", "beautifully kept throughout") ek değildir.
+
 Dikkat: "sought-after neighborhood" hem `unverified_claim` hem `proxy_language` olabilir. İkisi de kaydedilir; en yüksek severity onarımı belirler.
 
 ### 6.3 Dil disiplini (K3)
@@ -684,7 +686,7 @@ Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
 - [x] K2 doğrulaması (`/lib/ai/verify.ts`) — çıkarma Haiku ile, **karşılaştırma modelsiz ve deterministik**. Nitelikli özellikte değer de karşılaştırılır; alan/fiyat kanonik sayıyla değil, modele verilen biçimli string ile
 - [x] Onarım turu (`/lib/ai/repair.ts`) + 2 tur üst sınırı — `MAX_REPAIR_ROUNDS` tek yerde, yapılandırma kancası yok. Prompt bilerek dar: yalnız işaretli span'ler değişir
 - [x] Orkestrasyon (`/lib/ai/orchestrate.ts`, §7.5) + `assets` tablosu (0010) — her tur kendi review'ını yazar, yarım kalan zincir `assets` satırı yazmaz, fan-out `allSettled` ile izole. `decideRound()` §6.1'in akışını saf ve test edilebilir tutuyor
-- [x] Altın test seti (30 örnek, 5+ ülke) + onarım oranı ölçümü — `/tests/golden`, `npm run test:golden`. Vaka verisinin şekli (`cases.test.ts`, 16 test) her commit'te koşar; canlı koşu ayrı config'de ve `*.live.ts` adıyla varsayılan include'a fiziksel olarak takılmaz. **Henüz koşulmadı: anahtar gerekiyor**
+- [x] Altın test seti (30 örnek, 5+ ülke) + onarım oranı ölçümü — `/tests/golden`, `npm run test:golden`. Vaka verisinin şekli (`cases.test.ts`, 16 test) her commit'te koşar; canlı koşu ayrı config'de ve `*.live.ts` adıyla varsayılan include'a fiziksel olarak takılmaz. İlk tam koşu 2026-09-23 (48 vaka, 81 test): 80/81; tek hata "adults only"nin tek kategoriyle sınıflanmasıydı, standart v2'de düzeltildi ve etkilenen 10 test yeniden geçti
 - [x] §6.4 nadir yolu: `needs_attention` işareti ve inline not — `lib/ai/attention.ts` saf ve test edilebilir; not §6.3 dili taşır (denetimden hiç söz etmez, test bunu zorluyor). "Looks right" aynı review'a işaret eden yeni sürüm yazar; elle düzenleme **yeni denetim koşar ama onarım koşmaz**
 - [x] Kalan metin çıktıları: `short_description`, `social_caption`, `reel_script`, `email`, `viewing_invite` — `lib/ai/outputs.ts` tip başına sınır ve içerik ayrıştırıcısı; ortak yazım kuralları `generation/house-style.md`'de tek yerde, cache öneki = house-style + tip dosyası (altısı da 1024 eşiğinin üstünde). §7.5'in tek tuşu `/listings/[id]`'de
 
@@ -720,7 +722,7 @@ Genel duyurudan önce hepsi tamamlanmalı:
 - [ ] Supabase Site URL gerçek alan adı, ve "Confirm signup" şablonu `token_hash` akışına geçirildi (§5) — cihaz değiştiren kullanıcı doğrulama yapabiliyor, gerçek bir e-posta ile test edildi
 - [x] Anthropic anahtarı istemci bundle'ında yok (build çıktısında grep) — anahtar boş olduğu için sahte bir işaret anahtarıyla build alındı; `.next/static`'te işaret, değişken adı, `sk-ant` ve API adresi yok
 - [ ] **Supabase Pro plan — ilk gerçek kullanıcı verisinden önce, bugün değil.** Sebep duraklatma değil: ücretsiz plan yalnız 7 gün **hiç** işlem görmeyen projeyi durduruyor (2026-09-22'de geliştirme arasında oldu, geri açılış veri kaybetmedi); aktif beta projeyi uyanık tutar. Asıl sebepler: (1) ücretsiz depolama 1 GB ≈ 50 ilan (2048 px JPEG, ilan başına ~25 foto), (2) gerçek kullanıcı verisi için yedek — plan sayfasında doğrula
-- [ ] Altın test seti geçiyor, onarım oranı ≥ %90
+- [ ] Altın test seti geçiyor, onarım oranı ≥ %90 — ilk tam koşu 80/81, onarım ≥ %90 ve yanlış pozitif ≤ %20 eşikleri geçti (kesin sayılar basılmadı; raporlayıcı düzeltildi). Tek hata düzeltildi. Nitelik alanlarından sonra **son standartla bir tam koşu daha** gerekiyor, sonra işaretlenir
 - [ ] En az bir avukat kullanım şartlarını ve ürün metnini okudu (ABD + İngiltere/AB perspektifi)
 
 ---

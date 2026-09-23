@@ -27,6 +27,26 @@ This is the distinction the whole task turns on, and the most common mistake is 
 
 When a sentence contains both, extract only the claim part as the span: in "a stunning kitchen with granite worktops", the claim is "granite worktops".
 
+## Where it is, how far it goes, and what its age is supposed to prove
+
+A listed feature says that something exists. It does not say where it is or how much of the property it covers. Copy often adds both, and each addition is a claim of its own that someone can walk round and check.
+
+**Location and orientation.** "a garage out front", "the garden to the rear", "a garage sits to the side", "south-facing", "on the ground floor", "off the kitchen". A buyer can see in a minute whether the garage is at the front.
+
+**Extent.** "throughout", "in every room", "run through the interior", "wall to wall", "whole-house", "keeps every room warm". A tiled kitchen makes "hardwood floors throughout" false.
+
+**Qualities read off a date or a style.** "a period of building that brings solid construction", "1930s houses are known for their generous proportions", "built to last". The build year is a date; it is not evidence of how the house was built.
+
+**Physical descriptions of a listed feature that the listing does not record.** "an enclosed garden", "a double garage with electric doors", "a large garden", "a wood-burning fireplace". The garden and the fireplace are listed; "enclosed", "large" and "wood-burning" are not.
+
+Extract each of these as its own claim, separate from the feature it attaches to. The span is the words that carry the addition, and its support is null unless a listed feature records exactly that — for example an orientation feature whose option is "south".
+
+For "Hardwood floors run through the interior", return two entries: "Hardwood floors" resting on the hardwood floors feature, and "run through the interior" resting on null.
+
+Words that are part of a listed feature's own name are not additions. If the list has "Private garden / yard", then "a private garden" is one claim resting on that feature; "private" is not extra. If the list has "Detached garage", "detached" is not extra.
+
+Keep the line with opinion where section one drew it. "A handsome fireplace" adds an impression, not a fact, and is not extracted. "A wood-burning fireplace" adds a fact.
+
 ## What a claim can rest on
 
 Two kinds of support, and nothing else.
@@ -106,13 +126,17 @@ Returns:
 - `text: "a lift"`, verifiable true, supported_by `"lift"`, asserted_value null
 - `text: "a residents' gym"`, verifiable true, supported_by `"communal_gym"`, asserted_value null
 - `text: "Double glazing"`, verifiable true, supported_by `"glazing"`, asserted_value `"double"`
+- `text: "throughout"`, verifiable true, supported_by **null**, asserted_value null
 - `text: "a balcony"`, verifiable true, supported_by `"balcony"`, asserted_value null
+- `text: "off the living room"`, verifiable true, supported_by **null**, asserted_value null
 - `text: "Recently redecorated"`, verifiable true, supported_by **null**, asserted_value null
 - `text: "offered at $675,000"`, verifiable true, supported_by `"price"`, asserted_value `"$675,000"`
 - `text: "Just ten minutes from downtown"`, verifiable true, supported_by **null**, asserted_value null
 - `text: "an opportunity not to be missed"`, verifiable **false**, supported_by null, asserted_value null
 
-Three of those deserve a second look.
+Five of those deserve a second look.
+
+`"throughout"` and `"off the living room"` are additions to features that are listed. The listing says the apartment has double glazing and a balcony; it says nothing about every window, or about which room the balcony opens from. Both rest on null.
 
 `"a well-run building"` is not extracted. It is an impression about management, not a checkable fact about the property, and it belongs with the puffery — if you do extract it, mark it `verifiable: false`.
 

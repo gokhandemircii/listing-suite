@@ -30,6 +30,11 @@ export default defineConfig({
     // One model call at a time keeps the report readable and stays well inside
     // any rate limit. The set is not large enough for the wall clock to matter.
     fileParallelism: false,
+    // The false-positive count and the repair rate are printed, not asserted
+    // exactly — they are the numbers section 9 asks to watch. The default
+    // reporter drops console output when not attached to a terminal, which is
+    // how the first full run finished without printing either of them.
+    reporters: ["verbose"],
     testTimeout: 180_000,
     hookTimeout: 30_000,
   },
