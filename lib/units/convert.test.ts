@@ -62,7 +62,7 @@ describe("formatting", () => {
     expect(formatLotArea(toSqm(0.34, "acre"), "imperial")).toBe("0.34 acres");
     expect(formatLotArea(toSqm(3000, "sqft"), "imperial")).toBe("3,000 sq ft");
     expect(formatLotArea(1375, "metric")).toBe("1,375 m²");
-    expect(formatLotArea(24000, "metric")).toBe("2.40 ha");
+    expect(formatLotArea(24000, "metric")).toBe("2.4 ha");
   });
 });
 
@@ -83,5 +83,14 @@ describe("parseArea", () => {
       ok: false,
       reason: "out_of_range",
     });
+  });
+});
+
+describe("lot areas without padding", () => {
+  it("drops trailing zeros that copy would otherwise reproduce", () => {
+    // "a 5.00-acre parcel" came out of the first live land listing.
+    expect(formatLotArea(toSqm(5, "acre"), "imperial")).toBe("5 acres");
+    expect(formatLotArea(10_000, "metric")).toBe("1 ha");
+    expect(formatLotArea(toSqm(0.25, "acre"), "imperial")).toBe("0.25 acres");
   });
 });

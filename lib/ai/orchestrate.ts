@@ -263,36 +263,51 @@ async function storeAsset(input: {
 }): Promise<string | null> {
   // Editing or regenerating adds a version rather than replacing one, so the
   // history of what was published stays readable.
-  const { data: latest } = await input.supabase
-    .from("assets")
-    .select("version")
-    .eq("listing_id", input.listingId)
-    .eq("type", input.assetType)
-    .order("version", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  //
+  // Read-then-insert races: two chains for the same output finishing together
+  // (a double submit, two tabs) both read the same latest version and the
+  // second insert hits unique (listing_id, type, version). Without a retry that
+  // output — already paid for — was dropped and reported as failed. On a
+  // conflict, read again and take the next number.
+  for (let attempt = 1; attempt <= MAX_STORE_ATTEMPTS; attempt++) {
+    const { data: latest } = await input.supabase
+      .from("assets")
+      .select("version")
+      .eq("listing_id", input.listingId)
+      .eq("type", input.assetType)
+      .order("version", { ascending: false })
+      .limit(1)
+      .maybeSingle();
 
-  const { data, error } = await input.supabase
-    .from("assets")
-    .insert({
-      listing_id: input.listingId,
-      type: input.assetType,
-      version: (latest?.version ?? 0) + 1,
-      content: input.content,
-      source: input.source,
-      needs_attention: input.needsAttention,
-      review_id: input.reviewId,
-    })
-    .select("id")
-    .single();
+    const { data, error } = await input.supabase
+      .from("assets")
+      .insert({
+        listing_id: input.listingId,
+        type: input.assetType,
+        version: (latest?.version ?? 0) + 1,
+        content: input.content,
+        source: input.source,
+        needs_attention: input.needsAttention,
+        review_id: input.reviewId,
+      })
+      .select("id")
+      .single();
 
-  if (error) {
-    console.error(`[ai] could not store ${input.assetType}: ${error.message}`);
-    return null;
+    if (!error) return data.id;
+
+    if (error.code !== UNIQUE_VIOLATION || attempt === MAX_STORE_ATTEMPTS) {
+      console.error(`[ai] could not store ${input.assetType}: ${error.message}`);
+      return null;
+    }
   }
 
-  return data.id;
+  return null;
 }
+
+/** Postgres' code for a unique constraint violation. */
+const UNIQUE_VIOLATION = "23505";
+
+const MAX_STORE_ATTEMPTS = 3;
 
 export type FanOutResult = {
   assetType: AssetType;

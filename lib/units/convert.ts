@@ -64,8 +64,11 @@ export function formatArea(
   locale = "en-US",
 ): string {
   const decimals = DECIMALS[unit];
+  // Up to the unit's precision, and no trailing zeros: "5 acres" and "2.4 ha",
+  // not "5.00 acres" and "2.40 ha". Generated copy reproduces this string
+  // exactly, so padding here became "a 5.00-acre parcel" in the copy.
   const value = new Intl.NumberFormat(locale, {
-    minimumFractionDigits: decimals,
+    minimumFractionDigits: 0,
     maximumFractionDigits: decimals,
   }).format(fromSqm(sqm, unit));
 
