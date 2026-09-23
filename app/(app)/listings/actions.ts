@@ -7,6 +7,7 @@ import { z } from "zod";
 import { parseListingForm, type ListingFormInput } from "@/lib/listings/form";
 import { readQualifierInputs, toQualifierKinds } from "@/lib/listings/qualifiers";
 import { buildListingSlug, randomSlugSuffix } from "@/lib/listings/slug";
+import { PHOTO_BUCKET } from "@/lib/photos/upload-limits";
 import { createClient } from "@/lib/supabase/server";
 import type { UnitPreference } from "@/lib/units/convert";
 
@@ -330,15 +331,56 @@ export async function updateListing(
 export async function deleteListing(formData: FormData): Promise<void> {
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
-  if (typeof claims?.claims?.sub !== "string") redirect("/login");
+  const userId = claims?.claims?.sub;
+  if (typeof userId !== "string") redirect("/login");
 
   const listingId = String(formData.get("listingId") ?? "");
-  if (listingId === "") redirect("/listings");
+  if (!z.uuid().safeParse(listingId).success) redirect("/listings");
 
   // RLS decides whether this row belongs to the caller; there is no ownership
-  // check to forget here.
-  await supabase.from("listings").delete().eq("id", listingId);
+  // check to forget here. The returned rows say whether anything was deleted.
+  const { data: deleted } = await supabase
+    .from("listings")
+    .delete()
+    .eq("id", listingId)
+    .select("id");
+
+  // The rows cascade; files in storage do not. The privacy notice promises
+  // that deleting a listing deletes its photographs, and the pre-launch audit
+  // found them left behind in the bucket. Only once the row is really gone,
+  // and only inside the caller's own folder for this listing — the storage
+  // policy would refuse anything else anyway.
+  if (deleted && deleted.length > 0) {
+    await removeListingFiles(supabase, `${userId}/${listingId}`);
+  }
 
   revalidatePath("/listings");
   redirect("/listings");
 }
+
+/** Every file under a listing's folder, in pages, then all of them at once. */
+async function removeListingFiles(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  folder: string,
+): Promise<void> {
+  const paths: string[] = [];
+  for (let offset = 0; ; offset += STORAGE_PAGE) {
+    const { data, error } = await supabase.storage
+      .from(PHOTO_BUCKET)
+      .list(folder, { limit: STORAGE_PAGE, offset });
+    if (error || !data || data.length === 0) break;
+    paths.push(...data.map((file) => `${folder}/${file.name}`));
+    if (data.length < STORAGE_PAGE) break;
+  }
+
+  if (paths.length === 0) return;
+
+  const { error } = await supabase.storage.from(PHOTO_BUCKET).remove(paths);
+  if (error) {
+    // The listing is gone either way; what is left is a file nobody can reach
+    // through the app. Logged so it can be cleaned up, not surfaced.
+    console.error(`[listings] could not remove files under ${folder}: ${error.message}`);
+  }
+}
+
+const STORAGE_PAGE = 100;

@@ -4,7 +4,6 @@ import { systemLines } from "@/lib/ai/system-lines";
 import { createClient } from "@/lib/supabase/server";
 import type { UnitPreference } from "@/lib/units/convert";
 
-import { deleteListing } from "../actions";
 import { ListingForm } from "../listing-form";
 import { loadLatestOutputs } from "../outputs-queries";
 import {
@@ -13,6 +12,7 @@ import {
   loadSelectedFeatures,
   toFormValues,
 } from "../queries";
+import { DeleteListing } from "./delete-listing";
 import { FlyerLinks } from "./flyer-links";
 import { Outputs } from "./outputs";
 import { PhotoSets } from "./photo-sets";
@@ -118,15 +118,7 @@ export default async function ListingPage({
       </div>
 
       <div className="mt-12 border-t border-black/10 pt-6 dark:border-white/15">
-        <form action={deleteListing}>
-          <input type="hidden" name="listingId" value={listing.id} />
-          <button
-            type="submit"
-            className="text-sm text-red-600 underline underline-offset-4 dark:text-red-400"
-          >
-            Delete this listing
-          </button>
-        </form>
+        <DeleteListing listingId={listing.id} address={listing.address_line} />
         <p className="mt-2 text-xs text-black/60 dark:text-white/50">
           Removes the listing and everything generated from it.
         </p>
