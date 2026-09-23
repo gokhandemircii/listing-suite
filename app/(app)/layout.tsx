@@ -40,8 +40,10 @@ export default async function AppLayout({
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
-      <header className="flex items-center justify-between border-b border-black/10 px-6 py-3 dark:border-white/15">
-        <div className="flex items-center gap-6">
+      {/* Wraps on a phone. On one line it ran off a 375px screen and took
+          Sign out with it — there was no way to sign out on mobile. */}
+      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-black/10 px-4 py-3 sm:px-6 dark:border-white/15">
+        <nav className="flex flex-wrap items-center gap-x-4 gap-y-1 sm:gap-x-6">
           <Link href="/listings" className="text-sm font-semibold tracking-tight">
             Listing Suite
           </Link>
@@ -63,10 +65,12 @@ export default async function AppLayout({
           >
             Disclosure
           </Link>
-        </div>
-        <div className="flex items-center gap-4">
+        </nav>
+        <div className="flex min-w-0 items-center gap-4">
           {typeof email === "string" && (
-            <span className="text-sm text-black/60 dark:text-white/60">{email}</span>
+            <span className="hidden max-w-[16rem] truncate text-sm text-black/60 sm:inline dark:text-white/60">
+              {email}
+            </span>
           )}
           <form action={signOut}>
             <button type="submit" className="text-sm underline underline-offset-4">
