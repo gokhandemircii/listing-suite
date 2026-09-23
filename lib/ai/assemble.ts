@@ -7,10 +7,12 @@
 
 import { COUNTRIES } from "@/lib/geo/countries";
 import { PROPERTY_TYPE_LABELS } from "@/lib/listings/form";
-import { VIRTUALLY_STAGED_NOTICE } from "@/lib/photos/sets";
 
 import type { ListingContext, PromptFacts } from "./context";
 import type { Finding } from "./standards-schema";
+import { systemLines, withSystemLines } from "./system-lines";
+
+export { systemLines, withSystemLines } from "./system-lines";
 
 const SEPARATOR = "\n\n";
 
@@ -163,15 +165,10 @@ export function renderRepairInput(
  * would stop being a standard notice.
  */
 export function outputSuffix(context: ListingContext): string {
-  const parts: string[] = [];
-
-  if (context.photos.some((photo) => photo.isVirtuallyStaged)) {
-    parts.push(VIRTUALLY_STAGED_NOTICE);
-  }
-
-  parts.push(context.disclosureBlock.trim());
-
-  return parts.join(SEPARATOR);
+  return systemLines({
+    disclosureBlock: context.disclosureBlock,
+    anyVirtuallyStaged: context.photos.some((photo) => photo.isVirtuallyStaged),
+  });
 }
 
 /**
@@ -194,5 +191,5 @@ export function assembleListingOutput(
   body: string,
   context: ListingContext,
 ): string {
-  return [body.trim(), outputSuffix(context)].join(SEPARATOR);
+  return withSystemLines(body, outputSuffix(context));
 }

@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 
+import { systemLines } from "@/lib/ai/system-lines";
 import { createClient } from "@/lib/supabase/server";
 import type { UnitPreference } from "@/lib/units/convert";
 
@@ -56,11 +57,24 @@ export default async function ListingPage({
   const unitPreference: UnitPreference =
     agent.unit_preference === "imperial" ? "imperial" : "metric";
 
-  const [selectedFeatures, photos, savedOutputs] = await Promise.all([
+  const [selectedFeatures, photos, savedOutputs, { data: disclosure }] = await Promise.all([
     loadSelectedFeatures(supabase, listing.id),
     loadListingPhotos(supabase, listing.id),
     loadLatestOutputs(supabase, listing.id),
+    supabase
+      .from("agent_disclosures")
+      .select("rendered_block")
+      .eq("agent_id", userId)
+      .maybeSingle(),
   ]);
+
+  // K6 and K7: the lines the system adds under every output. Shown under each
+  // output and included in what Copy puts on the clipboard, because copying
+  // into a portal is how most of these outputs are published.
+  const suffix = systemLines({
+    disclosureBlock: disclosure?.rendered_block ?? "",
+    anyVirtuallyStaged: photos.some((photo) => photo.isVirtuallyStaged),
+  });
 
   return (
     <main className="mx-auto w-full max-w-3xl p-6">
@@ -91,7 +105,12 @@ export default async function ListingPage({
       </div>
 
       <div className="mt-12 border-t border-black/10 pt-10 dark:border-white/15">
-        <Outputs listingId={listing.id} saved={savedOutputs} />
+        <Outputs
+          listingId={listing.id}
+          saved={savedOutputs}
+          suffix={suffix}
+          descriptionLimit={agent.default_description_limit}
+        />
       </div>
 
       <div className="mt-12 border-t border-black/10 pt-10 dark:border-white/15">

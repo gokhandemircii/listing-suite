@@ -7,8 +7,10 @@ import { markExcerpts } from "@/lib/ai/attention";
 import {
   OUTPUT_SPECS,
   TEXT_OUTPUT_TYPES,
+  characterLimitFor,
   type TextOutputType,
 } from "@/lib/ai/outputs";
+import { withSystemLines } from "@/lib/ai/system-lines";
 
 import type { SavedOutput } from "../outputs-queries";
 
@@ -32,9 +34,15 @@ const smallButton =
 export function Outputs({
   listingId,
   saved,
+  suffix,
+  descriptionLimit,
 }: {
   listingId: string;
   saved: Partial<Record<TextOutputType, SavedOutput>>;
+  /** K6 and K7 lines the system adds under every output. */
+  suffix: string;
+  /** The agent's own limit for the listing description (section 7.2). */
+  descriptionLimit: number;
 }) {
   const [state, generateAction, generating] = useActionState(
     generateOutputs,
@@ -110,6 +118,8 @@ export function Outputs({
             type={type}
             saved={saved[type] ?? null}
             busy={generating}
+            suffix={suffix}
+            limit={characterLimitFor(type, descriptionLimit)}
           />
         ))}
       </div>
@@ -122,31 +132,50 @@ function OutputCard({
   type,
   saved,
   busy,
+  suffix,
+  limit,
 }: {
   listingId: string;
   type: TextOutputType;
   saved: SavedOutput | null;
   busy: boolean;
+  suffix: string;
+  limit: number;
 }) {
   const spec = OUTPUT_SPECS[type];
+  const [editing, setEditing] = useState(false);
+  // Close the editor once a save lands, so the new version — and any line it
+  // needs looked at — is what the agent sees next. Left open, the flag only
+  // appeared after a reload, and an agent could publish without seeing it.
   const [editState, editAction, savingEdit] = useActionState(
-    editOutput,
+    async (previous: Awaited<ReturnType<typeof editOutput>>, formData: FormData) => {
+      const result = await editOutput(previous, formData);
+      if (!result.error) setEditing(false);
+      return result;
+    },
     EMPTY_OUTPUTS_STATE,
   );
   const [, regenerateAction, regenerating] = useActionState(
     generateOutputs,
     EMPTY_OUTPUTS_STATE,
   );
-  const [editing, setEditing] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const marked =
     saved !== null && saved.needsAttention && saved.attentionNote !== null;
 
+  // The body was written to fit with the system lines as they were then. A
+  // staged photo or a longer disclosure added since can push it over, and a
+  // portal cuts or refuses what is over — so say so rather than let it paste.
+  const published = saved ? withSystemLines(saved.content.body, suffix).length : 0;
+  const over = published - limit;
+
   async function copy() {
     if (!saved) return;
     try {
-      await navigator.clipboard.writeText(saved.content.body);
+      // What the agent pastes is what gets published, so it carries the lines
+      // the system adds (K6, K7) — not the body alone.
+      await navigator.clipboard.writeText(withSystemLines(saved.content.body, suffix));
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -177,6 +206,15 @@ function OutputCard({
       {saved && !editing && (
         <div className="mt-3 flex flex-col gap-3">
           <OutputBody saved={saved} marked={marked} />
+
+          {suffix !== "" && (
+            <div className="rounded-md border border-dashed border-black/15 p-3 dark:border-white/20">
+              <p className="text-xs text-black/50 dark:text-white/50">
+                Added under every output, and included when you copy:
+              </p>
+              <pre className="mt-1 whitespace-pre-wrap text-xs">{suffix}</pre>
+            </div>
+          )}
 
           {marked && (
             <div className="flex flex-col gap-2 rounded-md border border-amber-500/40 bg-amber-500/[0.06] p-3">
@@ -236,8 +274,13 @@ function OutputCard({
               </button>
             </form>
             <span className="text-xs text-black/50 dark:text-white/50">
-              {saved.content.body.length} characters
+              {published} of {limit} characters as published
             </span>
+            {over > 0 && (
+              <span role="status" className="text-xs text-amber-700 dark:text-amber-400">
+                {over} over the limit with the lines above. Write it again to fit.
+              </span>
+            )}
           </div>
         </div>
       )}
@@ -269,7 +312,7 @@ function OutputCard({
               Cancel
             </button>
             <span className="text-xs text-black/50 dark:text-white/50">
-              Saved as a new version. The previous one is kept.
+              Saving keeps the previous version.
             </span>
           </div>
         </form>

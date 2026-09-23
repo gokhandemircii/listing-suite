@@ -11,6 +11,7 @@ import {
   type ProduceInput,
 } from "@/lib/ai/orchestrate";
 import {
+  characterLimitFor,
   isTextOutputType,
   OUTPUT_SPECS,
   TEXT_OUTPUT_TYPES,
@@ -50,9 +51,7 @@ async function session() {
  * rest carry the ceiling their format imposes.
  */
 function limitFor(type: TextOutputType, agentDefault: number): number {
-  return type === "listing_description"
-    ? agentDefault
-    : OUTPUT_SPECS[type].characterLimit;
+  return characterLimitFor(type, agentDefault);
 }
 
 const generatePayload = z.object({

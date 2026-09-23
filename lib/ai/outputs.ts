@@ -242,3 +242,13 @@ export function readOutputContent(content: unknown): OutputContent | null {
 
   return parsed;
 }
+
+/**
+ * The published length an output must fit. Only the listing description is
+ * configurable per agent (section 7.2); the rest carry the ceiling their
+ * format imposes. Shared by generation and the output screen, so the limit a
+ * body was written to is the one the agent is warned against.
+ */
+export function characterLimitFor(type: TextOutputType, agentDefault: number): number {
+  return type === "listing_description" ? agentDefault : OUTPUT_SPECS[type].characterLimit;
+}
