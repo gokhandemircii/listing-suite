@@ -124,35 +124,134 @@ function normalize(text: string): string {
 
 /**
  * Copy writes "two-car garage" as often as "2-car garage", and a claim that
- * says one while the listing says the other is the same claim. Words up to
- * twenty cover every count a property carries.
+ * says one while the listing says the other is the same claim. A script meant
+ * to be read aloud goes further: "four hundred fifty thousand pounds" is
+ * £450,000, and "a hundred and twenty square metres" is 120 m². Every one of
+ * those reached the repair pass on the first live run as a false claim.
  */
-const NUMBER_WORDS: Readonly<Record<string, number>> = {
+const UNIT_WORDS: Readonly<Record<string, number>> = {
   zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7,
   eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13,
   fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18,
-  nineteen: 19, twenty: 20,
-  half: 0.5, "a half": 0.5,
+  nineteen: 19,
 };
+
+const TENS_WORDS: Readonly<Record<string, number>> = {
+  twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70,
+  eighty: 80, ninety: 90,
+};
+
+const SCALE_WORDS: Readonly<Record<string, number>> = {
+  thousand: 1_000, million: 1_000_000, billion: 1_000_000_000,
+};
+
+/** "k" and "m" as in "£450k" and "$1.2m". */
+const SCALE_SUFFIXES: Readonly<Record<string, number>> = {
+  k: 1_000, thousand: 1_000, m: 1_000_000, million: 1_000_000,
+  bn: 1_000_000_000, billion: 1_000_000_000,
+};
+
+function isNumberWord(token: string): boolean {
+  return (
+    token in UNIT_WORDS ||
+    token in TENS_WORDS ||
+    token === "hundred" ||
+    token in SCALE_WORDS ||
+    token === "half"
+  );
+}
+
+/**
+ * The first run of number words in a phrase, as a number. "a" and "and" are
+ * read only inside a run, so "a hundred and twenty square metres" is 120 and
+ * "a garage" is not a number at all.
+ */
+function parseNumberWords(tokens: readonly string[]): number | null {
+  const start = tokens.findIndex(
+    (token, index) =>
+      (isNumberWord(token) && token !== "half") ||
+      ((token === "a" || token === "an") && isNumberWord(tokens[index + 1] ?? "")),
+  );
+  if (start === -1) return null;
+
+  let total = 0;
+  let current = 0;
+  let seen = false;
+
+  for (let index = start; index < tokens.length; index++) {
+    const token = tokens[index];
+    if (token === undefined) break;
+
+    if (token === "a" || token === "an") {
+      if (!isNumberWord(tokens[index + 1] ?? "")) break;
+      continue;
+    }
+    if (token === "and") {
+      const next = tokens[index + 1] ?? "";
+      if (!seen || (!isNumberWord(next) && next !== "a")) break;
+      continue;
+    }
+
+    if (token in UNIT_WORDS) current += UNIT_WORDS[token] ?? 0;
+    else if (token in TENS_WORDS) current += TENS_WORDS[token] ?? 0;
+    else if (token === "hundred") current = (current || 1) * 100;
+    else if (token in SCALE_WORDS) {
+      total += (current || 1) * (SCALE_WORDS[token] ?? 1);
+      current = 0;
+    } else if (token === "half") current += 0.5;
+    else break;
+
+    seen = true;
+  }
+
+  return seen ? total + current : null;
+}
 
 export function parseAssertedNumber(value: string): number | null {
   const cleaned = normalize(value).replace(/,/g, "");
 
-  const direct = cleaned.match(/-?\d+(\.\d+)?/);
-  if (direct) return Number(direct[0]);
-
-  for (const [word, amount] of Object.entries(NUMBER_WORDS)) {
-    if (cleaned === word || cleaned.startsWith(`${word} `) || cleaned.endsWith(` ${word}`)) {
-      return amount;
-    }
+  const direct = cleaned.match(/(-?\d+(?:\.\d+)?)\s*(bn|billion|million|thousand|k|m)?\b/);
+  if (direct?.[1]) {
+    const scale = direct[2] ? (SCALE_SUFFIXES[direct[2]] ?? 1) : 1;
+    // "120 m" with a following ² is a unit, not a million; normalize() keeps
+    // the ², so the \b above only matches "m" when it stands on its own.
+    if (direct[2] === "m" && /\d\s*m[²2]/.test(cleaned)) return Number(direct[1]);
+    return Number(direct[1]) * scale;
   }
 
+  return parseNumberWords(cleaned.replace(/-/g, " ").split(/[^a-z]+/).filter(Boolean));
+}
+
+type AreaUnitFamily = "sqm" | "sqft" | "acre" | "hectare";
+
+/**
+ * Which unit a measurement is written in, when it says. Numbers alone would
+ * let "120 sq ft" pass for 120 m² — a tenth of the size, and a claim a buyer
+ * can check with a tape measure.
+ */
+function areaUnitOf(text: string): AreaUnitFamily | null {
+  const lowered = normalize(text);
+  if (/sq\.?\s?(ft|feet)|square (feet|foot)|ft²|ft2/.test(lowered)) return "sqft";
+  if (/m²|\bm2\b|\bsq\.?\s?m\b|\bsqm\b|square met(re|er)s?/.test(lowered)) return "sqm";
+  if (/\bacres?\b/.test(lowered)) return "acre";
+  if (/\bha\b|\bhectares?\b/.test(lowered)) return "hectare";
   return null;
 }
 
-/** Digits only, so "1,292 sq ft" and "1292 sq ft" compare equal. */
-function digitsOf(value: string): string {
-  return value.replace(/[^\d]/g, "");
+/**
+ * The currency a price is written in, when it says. Only clear conflicts
+ * count: "$450,000" against £450,000 is a different price, while a price that
+ * names no currency, or one this cannot read, is left to the number.
+ */
+function currencyOf(text: string): string | null {
+  const lowered = normalize(text);
+  const symbol = lowered.match(/[£$€¥₹]/)?.[0];
+  if (symbol) return symbol;
+  if (/\bpounds?\b|\bgbp\b/.test(lowered)) return "£";
+  if (/\bdollars?\b|\busd\b|\baud\b|\bcad\b|\bnzd\b/.test(lowered)) return "$";
+  if (/\beuros?\b|\beur\b/.test(lowered)) return "€";
+  if (/\byen\b|\bjpy\b/.test(lowered)) return "¥";
+  return null;
 }
 
 function isSpecKey(value: string): value is SpecKey {
@@ -235,10 +334,10 @@ function finding(claim: ExtractedClaim, explanation: string): Finding {
  * Compares extracted claims against the listing, and returns a finding for
  * each one the listing does not support.
  *
- * Area and price are compared on digits rather than value: the copy reproduces
- * the string /lib/units and /lib/money produced, so a claim that quotes a
- * different number is a mismatch and one that quotes the same number in a
- * different format is not.
+ * Area and price are compared by value against the string /lib/units and
+ * /lib/money produced: a claim that quotes a different number, unit or
+ * currency is a mismatch, and one that writes the same number another way —
+ * grouped, ungrouped or in words — is not.
  */
 export function verifyClaims(
   claims: readonly ExtractedClaim[],
@@ -343,15 +442,30 @@ function specMismatch(
   if (spec.text !== undefined) {
     if (normalize(spec.text) === normalize(assertedValue)) return null;
 
-    // "1,292 sq ft" and "1292 sq ft" are the same measurement written twice.
-    // Digits alone decide, so formatting never reads as a false claim — and a
-    // different number still does.
-    const recordedDigits = digitsOf(spec.text);
-    if (recordedDigits !== "" && recordedDigits === digitsOf(assertedValue)) {
-      return null;
+    const mismatch = `The listing records ${spec.text}, not ${assertedValue}.`;
+
+    // "1,292 sq ft", "1292 sq ft" and "one thousand two hundred and ninety-two
+    // square feet" are one measurement written three ways. The value decides,
+    // not the digits: "1.50 acres" and "1.5 acres" share a value and not a
+    // digit string.
+    const recorded = parseAssertedNumber(spec.text);
+    const asserted = parseAssertedNumber(assertedValue);
+    // A text spec with no number in it (a town, a property type) matched above
+    // or not at all.
+    if (recorded === null || asserted === null) return mismatch;
+
+    // The same number in another unit or currency is another claim.
+    const recordedUnit = areaUnitOf(spec.text);
+    const assertedUnit = areaUnitOf(assertedValue);
+    if (recordedUnit && assertedUnit && recordedUnit !== assertedUnit) return mismatch;
+
+    const recordedCurrency = currencyOf(spec.text);
+    const assertedCurrency = currencyOf(assertedValue);
+    if (recordedCurrency && assertedCurrency && recordedCurrency !== assertedCurrency) {
+      return mismatch;
     }
 
-    return `The listing records ${spec.text}, not ${assertedValue}.`;
+    return recorded === asserted ? null : mismatch;
   }
 
   return null;

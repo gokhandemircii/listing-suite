@@ -109,6 +109,33 @@ describe("parseAssertedNumber", () => {
   it("returns null when there is no number in it", () => {
     expect(parseAssertedNumber("several")).toBeNull();
     expect(parseAssertedNumber("")).toBeNull();
+    expect(parseAssertedNumber("a garage")).toBeNull();
+  });
+
+  it("reads a word joined to its noun by a hyphen", () => {
+    // The first live run flagged "two-car" against a recorded 2 on four outputs.
+    expect(parseAssertedNumber("two-car")).toBe(2);
+    expect(parseAssertedNumber("three-bedroom")).toBe(3);
+    expect(parseAssertedNumber("2-car")).toBe(2);
+  });
+
+  it("reads numbers written out for a script read aloud", () => {
+    expect(parseAssertedNumber("four hundred fifty thousand pounds")).toBe(450_000);
+    expect(parseAssertedNumber("a hundred and twenty square metres")).toBe(120);
+    expect(parseAssertedNumber("one thousand two hundred and ninety-two square feet")).toBe(1292);
+    expect(parseAssertedNumber("two and a half")).toBe(2.5);
+    expect(parseAssertedNumber("one million")).toBe(1_000_000);
+  });
+
+  it("reads shorthand for thousands and millions", () => {
+    expect(parseAssertedNumber("£450k")).toBe(450_000);
+    expect(parseAssertedNumber("$1.2m")).toBe(1_200_000);
+    expect(parseAssertedNumber("1.2 million")).toBe(1_200_000);
+  });
+
+  it("does not mistake square metres for millions", () => {
+    expect(parseAssertedNumber("120 m²")).toBe(120);
+    expect(parseAssertedNumber("120 m2")).toBe(120);
   });
 });
 
@@ -293,6 +320,107 @@ describe("specs", () => {
         COPY,
       ).findings,
     ).toHaveLength(1);
+  });
+});
+
+describe("the same value written another way is the same claim", () => {
+  // Each of these reached the repair pass on the first live run, and the
+  // repair removed or mangled a sentence that was true.
+  it("accepts a quantity written as a hyphenated word", () => {
+    const outcome = verifyClaims(
+      [claim({ text: "two-car garage", assertedValue: "two-car" })],
+      context(),
+      COPY,
+    );
+    expect(outcome.findings).toHaveLength(0);
+  });
+
+  it("accepts a price written out in words", () => {
+    const copy = "Priced at four hundred fifty thousand pounds.";
+    const outcome = verifyClaims(
+      [
+        claim({
+          text: "four hundred fifty thousand pounds",
+          supportedBy: "price",
+          assertedValue: "four hundred fifty thousand pounds",
+        }),
+      ],
+      context(),
+      copy,
+    );
+    expect(outcome.findings).toHaveLength(0);
+  });
+
+  it("accepts an area written out in words", () => {
+    const copy = "Three bedrooms in a hundred and twenty square metres.";
+    const outcome = verifyClaims(
+      [
+        claim({
+          text: "a hundred and twenty square metres",
+          supportedBy: "interior_area",
+          assertedValue: "a hundred and twenty square metres",
+        }),
+      ],
+      context(),
+      copy,
+    );
+    expect(outcome.findings).toHaveLength(0);
+  });
+
+  it("accepts a lot area that differs only in trailing zeros", () => {
+    // 1 ha of lot is shown as "1.00 ha"; copy writing "1 ha" is the same.
+    const withLot = context({ specs: { beds: 3, lotSqm: 10_000 } });
+    const outcome = verifyClaims(
+      [claim({ text: "1 ha", supportedBy: "lot_area", assertedValue: "1 ha" })],
+      withLot,
+      "Set in 1 ha of land.",
+    );
+    expect(outcome.findings).toHaveLength(0);
+  });
+
+  it("still flags a different number written in words", () => {
+    const copy = "Priced at four hundred thousand pounds.";
+    const outcome = verifyClaims(
+      [
+        claim({
+          text: "four hundred thousand pounds",
+          supportedBy: "price",
+          assertedValue: "four hundred thousand pounds",
+        }),
+      ],
+      context(),
+      copy,
+    );
+    expect(outcome.findings).toHaveLength(1);
+  });
+});
+
+describe("the same number in another unit or currency is a different claim", () => {
+  it("flags square feet against a recorded area in square metres", () => {
+    const outcome = verifyClaims(
+      [claim({ text: "120 sq ft", supportedBy: "interior_area", assertedValue: "120 sq ft" })],
+      context(),
+      "A house of 120 sq ft.",
+    );
+    expect(outcome.findings).toHaveLength(1);
+  });
+
+  it("flags dollars against a price recorded in pounds", () => {
+    const outcome = verifyClaims(
+      [claim({ text: "$450,000", supportedBy: "price", assertedValue: "$450,000" })],
+      context(),
+      "Offered at $450,000.",
+    );
+    expect(outcome.findings).toHaveLength(1);
+  });
+
+  it("does not demand a unit the copy left out", () => {
+    const outcome = verifyClaims(
+      [claim({ text: "450,000", supportedBy: "price", assertedValue: "450,000" })],
+      context(),
+      "Offered at 450,000.",
+    );
+    expect(outcome.findings).toHaveLength(0);
   });
 });
 
