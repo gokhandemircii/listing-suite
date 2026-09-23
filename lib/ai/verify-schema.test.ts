@@ -8,6 +8,7 @@ import {
   parseAssertedNumber,
   parseClaimResponse,
   verifyClaims,
+  yearRangeOf,
   type ExtractedClaim,
 } from "./verify-schema";
 
@@ -851,6 +852,75 @@ describe("the address is the listing's own", () => {
       [claim({ text: "BS6 5LP", supportedBy: "postal_code", assertedValue: "BS6 5LP" })],
       context(),
       copy,
+    );
+    expect(outcome.findings).toHaveLength(1);
+  });
+});
+
+describe("periods, decades and centuries are years", () => {
+  // The final golden run under standard v2 flagged "Victorian" on a house
+  // built in 1897, consistently. The word is the build year, said another way.
+  const built = (yearBuilt: number) =>
+    context({ specs: { beds: 3, baths: 2, areaSqm: 120, yearBuilt } });
+
+  it("reads the ranges", () => {
+    expect(yearRangeOf("Victorian")).toEqual([1837, 1901]);
+    expect(yearRangeOf("a 1930s house")).toEqual([1930, 1939]);
+    expect(yearRangeOf("19th-century")).toEqual([1801, 1900]);
+    expect(yearRangeOf("handsome")).toBeNull();
+  });
+
+  it("accepts a period that contains the recorded year", () => {
+    const outcome = verifyClaims(
+      [claim({ text: "Victorian", supportedBy: null, assertedValue: null })],
+      built(1897),
+      "A four-bedroom Victorian house.",
+    );
+    expect(outcome.findings).toHaveLength(0);
+  });
+
+  it("flags a period that does not", () => {
+    const outcome = verifyClaims(
+      [claim({ text: "Victorian", supportedBy: null, assertedValue: null })],
+      built(1930),
+      "A four-bedroom Victorian house.",
+    );
+    expect(outcome.findings).toHaveLength(1);
+  });
+
+  it("accepts a decade that contains the recorded year", () => {
+    // Comparing "1930s" as the number 1930 against 1935 called it false.
+    const outcome = verifyClaims(
+      [claim({ text: "1930s", supportedBy: "year_built", assertedValue: "1930s" })],
+      built(1935),
+      "A 1930s house.",
+    );
+    expect(outcome.findings).toHaveLength(0);
+  });
+
+  it("still wants the exact year when an exact year is claimed", () => {
+    const outcome = verifyClaims(
+      [claim({ text: "built in 1934", supportedBy: "year_built", assertedValue: "1934" })],
+      built(1935),
+      "It was built in 1934.",
+    );
+    expect(outcome.findings).toHaveLength(1);
+  });
+
+  it("does not let a period carry other content through", () => {
+    const outcome = verifyClaims(
+      [claim({ text: "Victorian cornicing", supportedBy: null, assertedValue: null })],
+      built(1897),
+      "Original Victorian cornicing.",
+    );
+    expect(outcome.findings).toHaveLength(1);
+  });
+
+  it("flags a period when no build year is recorded", () => {
+    const outcome = verifyClaims(
+      [claim({ text: "Victorian", supportedBy: null, assertedValue: null })],
+      context({ specs: { beds: 3 } }),
+      "A Victorian house.",
     );
     expect(outcome.findings).toHaveLength(1);
   });

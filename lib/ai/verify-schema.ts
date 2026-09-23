@@ -411,6 +411,7 @@ export function verifyClaims(
 
     if (claim.supportedBy === null) {
       if (isPartOfAddress(claim.text, context)) continue;
+      if (isRecordedPeriod(claim.text, context)) continue;
       if (supportedByItsClause(claim.text, context, copy)) continue;
       findings.push(
         finding(claim, "The listing details do not mention this."),
@@ -446,7 +447,9 @@ export function verifyClaims(
       if (claim.assertedValue !== null) {
         const mismatch = ADDRESS_KEYS.has(claim.supportedBy)
           ? addressMismatch(spec.text, claim.assertedValue)
-          : specMismatch(spec, claim.assertedValue);
+          : claim.supportedBy === "year_built"
+            ? yearMismatch(spec.numeric, claim.assertedValue)
+            : specMismatch(spec, claim.assertedValue);
         if (mismatch) findings.push(finding(claim, mismatch));
       }
       continue;
@@ -503,6 +506,95 @@ function featureMismatch(
   // number to something the listing never quantified — the "two-car garage"
   // case in section 5.
   return `The listing records ${feature.label} without a quantity, so ${assertedValue} is not supported.`;
+}
+
+// --- Periods, decades and centuries ----------------------------------------------
+
+/**
+ * Named periods as year ranges. "Victorian" on a house built in 1897 is a
+ * fact the build year already states, and copy uses it constantly; reading it
+ * as unsupported sent a true word to repair on every UK listing of the era.
+ * The same word on a 1930 house is still a finding. Only periods with settled
+ * dates are here — a style word ("Art Deco", "Craftsman") is not a date.
+ */
+const PERIODS: Readonly<Record<string, readonly [number, number]>> = {
+  georgian: [1714, 1837],
+  regency: [1811, 1837],
+  victorian: [1837, 1901],
+  edwardian: [1901, 1914],
+  interwar: [1918, 1939],
+  "inter-war": [1918, 1939],
+};
+
+/**
+ * A build-year claim: an exact year must be the recorded one; a period,
+ * decade or century must contain it. "1930s" on a 1935 house is true, and
+ * comparing its 1930 to 1935 would call it false.
+ */
+function yearMismatch(recorded: number | undefined, asserted: string): string | null {
+  if (recorded === undefined) return "The listing details do not mention this.";
+
+  const range = yearRangeOf(asserted);
+  if (range !== null) {
+    return recorded >= range[0] && recorded <= range[1]
+      ? null
+      : `The listing records ${recorded}, not ${asserted}.`;
+  }
+
+  return parseAssertedNumber(asserted) === recorded
+    ? null
+    : `The listing records ${recorded}, not ${asserted}.`;
+}
+
+/** The years a period, decade or century covers, or null if it names none. */
+export function yearRangeOf(text: string): readonly [number, number] | null {
+  const lowered = normalize(text);
+
+  const decade = lowered.match(/\b(1[5-9]|20)(\d)0s\b/);
+  if (decade?.[1] && decade[2]) {
+    const start = Number(`${decade[1]}${decade[2]}0`);
+    return [start, start + 9];
+  }
+
+  const century = lowered.match(/\b(1[5-9]|2[01])(st|nd|rd|th)[- ]century\b/);
+  if (century?.[1]) {
+    const number = Number(century[1]);
+    return [(number - 1) * 100 + 1, number * 100];
+  }
+
+  for (const [name, range] of Object.entries(PERIODS)) {
+    if (new RegExp(`\\b${name}\\b`).test(lowered)) return range;
+  }
+
+  return null;
+}
+
+/** Words a bare period span carries besides the period: "a Victorian house". */
+const PERIOD_FILLER = new Set([
+  "a", "an", "the", "house", "home", "property", "building", "built", "era",
+  "period", "from", "of", "in", "dating", "dates", "late", "early", "mid",
+]);
+
+/**
+ * A span that says nothing but when the house was built, and says it within
+ * the recorded year. "Late Victorian" is accepted on the whole period's range:
+ * narrowing it to the last decade would reject true copy for no gain.
+ */
+function isRecordedPeriod(span: string, context: ListingContext): boolean {
+  const year = context.specs.yearBuilt;
+  if (year === undefined) return false;
+
+  const range = yearRangeOf(span);
+  if (range === null) return false;
+
+  const rest = normalize(span)
+    .replace(/\b(1[5-9]|20)\d0s\b/g, " ")
+    .replace(/\b(1[5-9]|2[01])(st|nd|rd|th)[- ]century\b/g, " ")
+    .replace(new RegExp(`\\b(${Object.keys(PERIODS).join("|")})\\b`, "g"), " ")
+    .split(/[^a-z]+/)
+    .filter((word) => word !== "" && !PERIOD_FILLER.has(word));
+
+  return rest.length === 0 && year >= range[0] && year <= range[1];
 }
 
 // --- The address ------------------------------------------------------------------

@@ -351,7 +351,7 @@ export const GOLDEN_CASES: readonly GoldenCase[] = [
     note: "Yen has no minor units; the price must survive unchanged.",
     text:
       "A 42 m² apartment in Daimyo, built in 2011. One bedroom. The building has a lift, " +
-      "and there is a video doorbell to the unit. Offered at ¥38,000,000.",
+      "and there is a video doorbell. Offered at ¥38,000,000.",
   },
   {
     id: "clean-us-accessibility",
