@@ -47,7 +47,9 @@ function built(input: ContextSources): ListingContext {
   return result.context;
 }
 
-function feature(overrides: Partial<ContextSources["features"][number]> = {}) {
+function feature(
+  overrides: Partial<ContextSources["features"][number]> = {},
+): ContextSources["features"][number] {
   return {
     slug: "bay_window",
     label: "Bay window",
@@ -56,6 +58,9 @@ function feature(overrides: Partial<ContextSources["features"][number]> = {}) {
     value_unit: null,
     value_numeric: null,
     value_option: null,
+    extent: null,
+    position: null,
+    orientation: null,
     ...overrides,
   };
 }
@@ -239,6 +244,86 @@ describe("describeFeature", () => {
         value: { kind: "enum", option: "heat_pump" },
       }),
     ).toBe("Heating type: heat pump");
+  });
+
+  it("adds recorded qualifiers after the value", () => {
+    expect(
+      describeFeature({
+        slug: "private_garden",
+        label: "Private garden / yard",
+        category: "exterior",
+        qualifiers: { position: "rear", orientation: "south" },
+      }),
+    ).toBe("Private garden / yard (at the rear, facing south)");
+
+    expect(
+      describeFeature({
+        slug: "detached_garage",
+        label: "Detached garage",
+        category: "exterior",
+        value: { kind: "number", amount: 2, unit: "car" },
+        qualifiers: { position: "side" },
+      }),
+    ).toBe("Detached garage (2 car; at the side)");
+
+    expect(
+      describeFeature({
+        slug: "glazing",
+        label: "Glazing",
+        category: "systems",
+        value: { kind: "enum", option: "double" },
+        qualifiers: { extent: "throughout" },
+      }),
+    ).toBe("Glazing: double (throughout)");
+  });
+});
+
+describe("qualifiers in the context", () => {
+  it("carries what the agent recorded", () => {
+    const context = built(
+      sources({
+        features: [
+          feature({
+            slug: "private_garden",
+            label: "Private garden / yard",
+            category: "exterior",
+            position: "rear",
+            orientation: "south_west",
+          }),
+        ],
+      }),
+    );
+    expect(context.features[0]?.qualifiers).toEqual({
+      position: "rear",
+      orientation: "south_west",
+    });
+  });
+
+  it("carries nothing when nothing was recorded — not an empty object", () => {
+    // An empty qualifiers object would read as "recorded, and blank".
+    const context = built(sources({ features: [feature()] }));
+    expect(context.features[0] && "qualifiers" in context.features[0]).toBe(false);
+  });
+
+  it("drops a value outside the vocabulary rather than passing it on", () => {
+    const context = built(
+      sources({ features: [feature({ slug: "patio", position: "upstairs" })] }),
+    );
+    expect(context.features[0]?.qualifiers).toBeUndefined();
+  });
+
+  it("never phrases an unrecorded qualifier as unknown", () => {
+    // "position unknown" in a prompt reads as an invitation to guess.
+    const facts = promptFacts(
+      built(
+        sources({
+          features: [
+            feature({ slug: "patio", label: "Patio", category: "exterior" }),
+          ],
+        }),
+      ),
+    );
+    expect(facts.features).toEqual(["Patio"]);
   });
 });
 

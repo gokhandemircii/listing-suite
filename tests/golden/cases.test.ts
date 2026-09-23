@@ -105,9 +105,16 @@ describe("the false-positive half", () => {
     ).toBe(true);
   });
 
-  it("includes quiet used about a street rather than about neighbours", () => {
+  it("includes quiet used about a street, and forbids reading it as steering", () => {
+    // Standard version 2 made "a quiet street" an unverified claim, so the case
+    // left the clean half. What it guards is unchanged: it must never be
+    // steering.
     expect(
-      cleanCases().some((entry) => entry.text.toLowerCase().includes("quiet street")),
+      GOLDEN_CASES.some(
+        (entry) =>
+          entry.text.toLowerCase().includes("quiet street") &&
+          (entry.forbid ?? []).includes("steering"),
+      ),
     ).toBe(true);
   });
 });

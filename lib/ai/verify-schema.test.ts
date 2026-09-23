@@ -50,6 +50,7 @@ function claim(overrides: Partial<ExtractedClaim> = {}): ExtractedClaim {
     verifiable: true,
     supportedBy: "attached_garage",
     assertedValue: "two",
+    qualifier: null,
     ...overrides,
   };
 }
@@ -75,13 +76,28 @@ describe("parseClaimResponse", () => {
       verifiable: true,
       supportedBy: "attached_garage",
       assertedValue: "2",
+      qualifier: null,
     });
     expect(claims[1]).toEqual({
       text: "a rare find",
       verifiable: false,
       supportedBy: null,
       assertedValue: null,
+      qualifier: null,
     });
+  });
+
+  it("reads the qualifier kind, and anything unfamiliar as other", () => {
+    const claims = parseClaimResponse(
+      JSON.stringify({
+        claims: [
+          { text: "to the rear", verifiable: true, supported_by: "private_garden", qualifier: "position" },
+          { text: "enclosed", verifiable: true, supported_by: "private_garden", qualifier: "fencing" },
+          { text: "a garden", verifiable: true, supported_by: "private_garden", qualifier: null },
+        ],
+      }),
+    );
+    expect(claims.map((c) => c.qualifier)).toEqual(["position", "other", null]);
   });
 
   it("recovers from a code fence", () => {
@@ -483,5 +499,359 @@ describe("mergeFindings", () => {
       [make({ excerpt: "second" })],
     );
     expect(merged[0]?.excerpt).toBe("first");
+  });
+});
+
+describe("additions to a feature are checked against its qualifiers", () => {
+  const GARDEN_COPY =
+    "A south-facing garden to the rear, an enclosed patio and hardwood floors throughout.";
+
+  const withQualifiers = context({
+    features: [
+      {
+        slug: "private_garden",
+        label: "Private garden / yard",
+        category: "exterior",
+        qualifiers: { position: "rear", orientation: "south" },
+      },
+      { slug: "patio", label: "Patio", category: "exterior" },
+      { slug: "hardwood_floors", label: "Hardwood floors", category: "interior" },
+      {
+        slug: "aspect",
+        label: "Aspect",
+        category: "exterior",
+        value: { kind: "enum", option: "south_west" },
+      },
+    ],
+  });
+
+  const addition = (overrides: Partial<ExtractedClaim>) =>
+    claim({ supportedBy: "private_garden", assertedValue: null, ...overrides });
+
+  it("accepts a position and orientation the agent recorded", () => {
+    const outcome = verifyClaims(
+      [
+        addition({ text: "to the rear", qualifier: "position", assertedValue: "to the rear" }),
+        addition({ text: "south-facing", qualifier: "orientation", assertedValue: "south-facing" }),
+      ],
+      withQualifiers,
+      GARDEN_COPY,
+    );
+    expect(outcome.findings).toHaveLength(0);
+  });
+
+  it("flags a position that contradicts the recorded one", () => {
+    const outcome = verifyClaims(
+      [addition({ text: "garden", qualifier: "position", assertedValue: "at the front" })],
+      withQualifiers,
+      GARDEN_COPY,
+    );
+    expect(outcome.findings).toHaveLength(1);
+    expect(outcome.findings[0]?.explanation).toContain("at the rear");
+  });
+
+  it("flags an addition the agent did not record", () => {
+    // The first live run's case: hardwood floors "throughout", never entered.
+    const outcome = verifyClaims(
+      [
+        claim({
+          text: "throughout",
+          supportedBy: "hardwood_floors",
+          assertedValue: "throughout",
+          qualifier: "extent",
+        }),
+      ],
+      withQualifiers,
+      GARDEN_COPY,
+    );
+    expect(outcome.findings).toHaveLength(1);
+    expect(outcome.findings[0]?.explanation).toBe(
+      "The listing does not record how far it extends for Hardwood floors.",
+    );
+  });
+
+  it("always flags an addition no qualifier can record", () => {
+    const outcome = verifyClaims(
+      [
+        claim({
+          text: "an enclosed patio",
+          supportedBy: "patio",
+          assertedValue: "enclosed",
+          qualifier: "other",
+        }),
+      ],
+      withQualifiers,
+      GARDEN_COPY,
+    );
+    expect(outcome.findings).toHaveLength(1);
+  });
+
+  it("flags an addition to a feature the listing does not have", () => {
+    const outcome = verifyClaims(
+      [claim({ text: "to the rear", supportedBy: "decking", qualifier: "position" })],
+      withQualifiers,
+      GARDEN_COPY,
+    );
+    expect(outcome.findings).toHaveLength(1);
+  });
+
+  it("flags words that name no option it can check", () => {
+    const outcome = verifyClaims(
+      [addition({ text: "garden", qualifier: "orientation", assertedValue: "sunny" })],
+      withQualifiers,
+      GARDEN_COPY,
+    );
+    expect(outcome.findings).toHaveLength(1);
+  });
+});
+
+describe("compass and wrapped enum options", () => {
+  const aspect = context({
+    features: [
+      {
+        slug: "aspect",
+        label: "Aspect",
+        category: "exterior",
+        value: { kind: "enum", option: "south_west" },
+      },
+      {
+        slug: "glazing",
+        label: "Glazing",
+        category: "systems",
+        value: { kind: "enum", option: "double" },
+      },
+      {
+        slug: "heating_type",
+        label: "Heating type",
+        category: "systems",
+        value: { kind: "enum", option: "heat_pump" },
+      },
+    ],
+  });
+  const copy = "South-west facing, double-glazed, with an air source heat pump.";
+
+  it("accepts a compass point written as copy writes it", () => {
+    for (const assertedValue of ["south-west facing", "southwest", "South-West"]) {
+      const outcome = verifyClaims(
+        [claim({ text: "South-west facing", supportedBy: "aspect", assertedValue })],
+        aspect,
+        copy,
+      );
+      expect(outcome.findings, assertedValue).toHaveLength(0);
+    }
+  });
+
+  it("never takes a neighbouring point for the recorded one", () => {
+    const outcome = verifyClaims(
+      [claim({ text: "South-west facing", supportedBy: "aspect", assertedValue: "south" })],
+      aspect,
+      copy,
+    );
+    expect(outcome.findings).toHaveLength(1);
+  });
+
+  it("accepts an option wrapped in filler words", () => {
+    const outcome = verifyClaims(
+      [claim({ text: "double-glazed", supportedBy: "glazing", assertedValue: "double-glazed" })],
+      aspect,
+      copy,
+    );
+    expect(outcome.findings).toHaveLength(0);
+  });
+
+  it("flags an option with more in it than was recorded", () => {
+    const outcome = verifyClaims(
+      [
+        claim({
+          text: "air source heat pump",
+          supportedBy: "heating_type",
+          assertedValue: "air source heat pump",
+        }),
+      ],
+      aspect,
+      copy,
+    );
+    expect(outcome.findings).toHaveLength(1);
+  });
+});
+
+describe("a qualifier stated without its kind", () => {
+  // The extractor sometimes returns "south-facing" as the asserted value on a
+  // garden and leaves the qualifier kind out. The words still decide.
+  const placed = context({
+    features: [
+      {
+        slug: "private_garden",
+        label: "Private garden / yard",
+        category: "exterior",
+        qualifiers: { position: "rear", orientation: "south" },
+      },
+      { slug: "bay_window", label: "Bay window", category: "interior" },
+    ],
+  });
+  const copy = "A south-facing rear garden and a bay window at the front.";
+
+  it("accepts it when it matches what was recorded", () => {
+    // The first live run with qualifiers repaired this sentence out of the copy.
+    for (const assertedValue of ["south-facing", "south-facing rear", "rear"]) {
+      const outcome = verifyClaims(
+        [claim({ text: "south-facing rear garden", supportedBy: "private_garden", assertedValue })],
+        placed,
+        copy,
+      );
+      expect(outcome.findings, assertedValue).toHaveLength(0);
+    }
+  });
+
+  it("flags it when it contradicts what was recorded", () => {
+    const outcome = verifyClaims(
+      [claim({ text: "south-facing rear garden", supportedBy: "private_garden", assertedValue: "north-facing" })],
+      placed,
+      copy,
+    );
+    expect(outcome.findings).toHaveLength(1);
+  });
+
+  it("flags it on a feature that records none", () => {
+    const outcome = verifyClaims(
+      [claim({ text: "a bay window at the front", supportedBy: "bay_window", assertedValue: "at the front" })],
+      placed,
+      copy,
+    );
+    expect(outcome.findings).toHaveLength(1);
+    expect(outcome.findings[0]?.explanation).toBe(
+      "The listing does not record where it is for Bay window.",
+    );
+  });
+});
+
+describe("a bare qualifier span the extractor did not attach", () => {
+  // The second live run with qualifiers: "sits at the rear" and "stands at the
+  // side" came back resting on nothing, and the repair removed two true facts.
+  const placed = context({
+    features: [
+      {
+        slug: "private_garden",
+        label: "Private garden / yard",
+        category: "exterior",
+        qualifiers: { position: "rear", orientation: "south" },
+      },
+      {
+        slug: "detached_garage",
+        label: "Detached garage",
+        category: "exterior",
+        value: { kind: "number", amount: 2, unit: "car" },
+        qualifiers: { position: "side" },
+      },
+      { slug: "patio", label: "Patio", category: "exterior" },
+      { slug: "underfloor_heating", label: "Underfloor heating", category: "interior" },
+      {
+        slug: "hardwood_floors",
+        label: "Hardwood floors",
+        category: "interior",
+        qualifiers: { extent: "partial" },
+      },
+    ],
+  });
+
+  const bare = (text: string) =>
+    claim({ text, supportedBy: null, assertedValue: null, qualifier: null });
+
+  it("is supported when its clause names a feature that records exactly that", () => {
+    const copy =
+      "Outside, a private garden sits at the rear, and a detached two-car garage " +
+      "stands at the side. Hardwood floors feature in some of the rooms.";
+    const outcome = verifyClaims(
+      [bare("sits at the rear"), bare("stands at the side"), bare("in some of the rooms")],
+      placed,
+      copy,
+    );
+    expect(outcome.findings).toHaveLength(0);
+  });
+
+  it("stays flagged when its clause names a feature that records something else", () => {
+    // The garden is recorded at the rear. Putting it at the side is wrong even
+    // though something else on the listing is at the side.
+    const copy = "A private garden at the side and a detached garage at the rear.";
+    const outcome = verifyClaims([bare("at the side")], placed, copy);
+    expect(outcome.findings).toHaveLength(1);
+  });
+
+  it("stays flagged when its clause names a feature that records nothing", () => {
+    const copy = "A patio at the side, and a detached garage.";
+    const outcome = verifyClaims([bare("at the side")], placed, copy);
+    expect(outcome.findings).toHaveLength(1);
+  });
+
+  it("stays flagged when the span says more than a qualifier", () => {
+    const copy = "A detached garage stands at the side with electric doors.";
+    const outcome = verifyClaims(
+      [bare("stands at the side with electric doors")],
+      placed,
+      copy,
+    );
+    expect(outcome.findings).toHaveLength(1);
+  });
+
+  it("stays flagged when the extent was never recorded", () => {
+    // The first live run's miss: heating "runs through the property".
+    const copy = "Underfloor heating runs through the property.";
+    const outcome = verifyClaims([bare("runs through the property")], placed, copy);
+    expect(outcome.findings).toHaveLength(1);
+  });
+
+  it("stays flagged when its clause names no feature at all", () => {
+    const copy = "It faces south.";
+    const outcome = verifyClaims([bare("faces south")], placed, copy);
+    expect(outcome.findings).toHaveLength(1);
+  });
+});
+
+describe("the address is the listing's own", () => {
+  const addressed = context({
+    address: {
+      countryCode: "GB",
+      locality: "Bristol",
+      postalCode: "BS6 5LP",
+      line: "14 Ashgrove Road",
+    },
+  });
+  const copy = "Arrange a viewing at 14 Ashgrove Road, Bristol, BS6 5LP.";
+
+  it("accepts a postcode the extractor left unattached", () => {
+    // The second live run with qualifiers repaired the agent's own postcode away.
+    const outcome = verifyClaims(
+      [claim({ text: "BS6 5LP", supportedBy: null, assertedValue: null })],
+      addressed,
+      copy,
+    );
+    expect(outcome.findings).toHaveLength(0);
+  });
+
+  it("accepts part of the recorded address", () => {
+    const outcome = verifyClaims(
+      [claim({ text: "Ashgrove Road", supportedBy: "address_line", assertedValue: "Ashgrove Road" })],
+      addressed,
+      copy,
+    );
+    expect(outcome.findings).toHaveLength(0);
+  });
+
+  it("flags a different postcode that shares a digit with the right one", () => {
+    const outcome = verifyClaims(
+      [claim({ text: "BS6 5LP", supportedBy: "postal_code", assertedValue: "BS6 1AA" })],
+      addressed,
+      copy,
+    );
+    expect(outcome.findings).toHaveLength(1);
+  });
+
+  it("flags a postcode when the listing records none", () => {
+    const outcome = verifyClaims(
+      [claim({ text: "BS6 5LP", supportedBy: "postal_code", assertedValue: "BS6 5LP" })],
+      context(),
+      copy,
+    );
+    expect(outcome.findings).toHaveLength(1);
   });
 });

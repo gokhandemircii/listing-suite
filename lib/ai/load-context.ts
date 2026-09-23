@@ -48,7 +48,7 @@ export async function loadListingContext(
       .maybeSingle(),
     supabase
       .from("listing_features")
-      .select("feature_id, value_numeric, value_option")
+      .select("feature_id, value_numeric, value_option, extent, position, orientation")
       .eq("listing_id", listingId),
     supabase
       .from("listing_photos")
@@ -105,6 +105,9 @@ export async function loadListingContext(
         value_unit: entry.value_unit,
         value_numeric: row.value_numeric,
         value_option: row.value_option,
+        extent: row.extent,
+        position: row.position,
+        orientation: row.orientation,
       },
     ];
   });

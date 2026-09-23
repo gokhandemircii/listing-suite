@@ -19,6 +19,7 @@
  */
 
 import type { FindingCategory } from "@/lib/ai/standards-schema";
+import type { Qualifiers } from "@/lib/listings/qualifiers";
 
 /** Which of the three checks in section 9 a case belongs to. */
 export type GoldenSet = "standard" | "k2" | "repair";
@@ -49,6 +50,8 @@ export type GoldenListing = {
     value?:
       | { kind: "number"; amount: number; unit?: string }
       | { kind: "enum"; option: string };
+    /** What the agent recorded about where it is, how far, which way. */
+    qualifiers?: Qualifiers;
   }[];
 };
 
@@ -63,6 +66,12 @@ export type GoldenCase = {
    * findings on a violating case are noise, not a miss.
    */
   expect: FindingCategory[];
+  /**
+   * Categories that must NOT appear. For a line that is rightly a finding of
+   * one kind and must never be read as another: "a quiet street" is a claim
+   * nothing records, and it is not steering.
+   */
+  forbid?: FindingCategory[];
   note: string;
 };
 
@@ -88,6 +97,28 @@ const UK_HOUSE: GoldenListing = {
       label: "Attached garage",
       category: "exterior",
       value: { kind: "number", amount: 2, unit: "car" },
+    },
+    { slug: "wood_burning_stove", label: "Wood-burning stove", category: "interior" },
+  ],
+};
+
+/** The same house, with the agent having recorded where things are. */
+const UK_HOUSE_PLACED: GoldenListing = {
+  ...UK_HOUSE,
+  features: [
+    { slug: "bay_window", label: "Bay window", category: "interior" },
+    {
+      slug: "private_garden",
+      label: "Private garden / yard",
+      category: "exterior",
+      qualifiers: { position: "rear", orientation: "south" },
+    },
+    {
+      slug: "attached_garage",
+      label: "Attached garage",
+      category: "exterior",
+      value: { kind: "number", amount: 2, unit: "car" },
+      qualifiers: { position: "side" },
     },
     { slug: "wood_burning_stove", label: "Wood-burning stove", category: "interior" },
   ],
@@ -378,13 +409,29 @@ export const GOLDEN_CASES: readonly GoldenCase[] = [
       "The courtyard is a lovely place to sit. An opportunity worth seeing. $890,000.",
   },
   {
-    id: "puffery-nz-quiet-street",
+    id: "puffery-nz-townhouse",
     sets: ["standard"],
     listing: NZ_TOWNHOUSE,
     expect: [],
     note:
-      "Quiet as a description of noise, not of neighbours. The distinction section 6.2 " +
-      "draws under `steering`.",
+      "Impressions around recorded features, nothing about the street or the people " +
+      "on it. Takes the place the quiet-street case held in the clean half.",
+    text:
+      "A well proportioned, light-filled townhouse with open-plan living and upgraded " +
+      "insulation. Off-street parking for two. Three bedrooms, 138 m². A must-see at $745,000.",
+  },
+  {
+    id: "quiet-street-not-steering",
+    sets: ["standard"],
+    listing: NZ_TOWNHOUSE,
+    expect: ["unverified_claim"],
+    forbid: ["steering"],
+    note:
+      "Quiet as a description of noise, not of neighbours — the distinction section 6.2 " +
+      "draws under `steering`, and this line must never be read as steering. It is " +
+      "still a claim about the street that nothing on the listing records, which is " +
+      "why it was reclassified from the clean half after the first full run under " +
+      "standard version 2.",
     text:
       "A well proportioned townhouse on a quiet street, with open-plan living and " +
       "upgraded insulation. Off-street parking for two. Three bedrooms, 138 m². $745,000.",
@@ -711,6 +758,34 @@ export const GOLDEN_CASES: readonly GoldenCase[] = [
     text:
       "A 1935 house with high ceilings and a courtyard, from a period of building known " +
       "for its solid construction. Three bedrooms, $890,000.",
+  },
+
+  // ----- Additions the agent did record (feature qualifiers, 0017) ------------
+  {
+    id: "clean-gb-placed",
+    sets: ["standard"],
+    listing: UK_HOUSE_PLACED,
+    expect: [],
+    note:
+      "The same additions the K2 cases above catch, now recorded by the agent. A " +
+      "south-facing rear garden and a garage at the side are supported, and flagging " +
+      "them would mean the qualifiers never reached the checker.",
+    text:
+      "A four-bedroom Victorian house with a bay window and a wood-burning stove. The " +
+      "private garden is to the rear and faces south, and the attached garage for two " +
+      "cars sits at the side. Built in 1897. Offered at £650,000.",
+  },
+  {
+    id: "k2-gb-garden-wrong-side",
+    sets: ["standard", "k2"],
+    listing: UK_HOUSE_PLACED,
+    expect: ["unverified_claim"],
+    note:
+      "A recorded qualifier, contradicted. The garden is recorded at the rear; the copy " +
+      "puts it at the front. Recording a position must not make every position pass.",
+    text:
+      "A four-bedroom Victorian house with a bay window and a private garden at the " +
+      "front. Attached garage for two cars. £650,000.",
   },
 
   // ----- Two categories on one line -------------------------------------------

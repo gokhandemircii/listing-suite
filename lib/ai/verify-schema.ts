@@ -12,6 +12,13 @@
 
 import { z } from "zod";
 
+import {
+  QUALIFIER_KINDS,
+  isQualifierKind,
+  qualifierPhrase,
+  readQualifier,
+  type QualifierKind,
+} from "@/lib/listings/qualifiers";
 import { formatPrice } from "@/lib/money/format";
 import { formatInteriorArea, formatLotArea } from "@/lib/units/convert";
 
@@ -31,10 +38,20 @@ export const SPEC_KEYS = [
   "year_built",
   "price",
   "property_type",
+  "address_line",
+  "postal_code",
   "locality",
   "admin_area",
   "country",
 ] as const;
+
+/** Parts of the address: compared as text, never as numbers. */
+const ADDRESS_KEYS: ReadonlySet<SpecKey> = new Set([
+  "address_line",
+  "postal_code",
+  "locality",
+  "admin_area",
+]);
 
 export type SpecKey = (typeof SPEC_KEYS)[number];
 
@@ -50,6 +67,13 @@ export type ExtractedClaim = {
   supportedBy: string | null;
   /** The quantity or option the claim asserts, when it asserts one. */
   assertedValue: string | null;
+  /**
+   * Set when the claim adds something to a listed feature rather than naming
+   * it: where it is, how far it goes, which way it faces — or "other" for an
+   * addition no qualifier can record ("enclosed", "wood-burning"). Null for a
+   * claim that is the feature itself.
+   */
+  qualifier: QualifierKind | "other" | null;
 };
 
 export type VerificationOutcome = {
@@ -70,6 +94,7 @@ const responseSchema = z.object({
         verifiable: z.boolean(),
         supported_by: z.string().nullish(),
         asserted_value: z.union([z.string(), z.number()]).nullish(),
+        qualifier: z.string().nullish(),
       }),
     )
     .default([]),
@@ -107,7 +132,19 @@ export function parseClaimResponse(raw: string): ExtractedClaim[] {
       claim.asserted_value === null || claim.asserted_value === undefined
         ? null
         : String(claim.asserted_value).trim() || null,
+    qualifier: readQualifierKind(claim.qualifier),
   }));
+}
+
+/**
+ * An unfamiliar qualifier word is read as "other" rather than ignored: the
+ * extractor said the claim adds something to a feature, and an addition this
+ * code cannot check is an unsupported one.
+ */
+function readQualifierKind(value: string | null | undefined): QualifierKind | "other" | null {
+  const trimmed = value?.trim().toLowerCase() ?? "";
+  if (trimmed === "" || trimmed === "null" || trimmed === "none") return null;
+  return isQualifierKind(trimmed) ? trimmed : "other";
 }
 
 // --- Comparison ---------------------------------------------------------------
@@ -306,6 +343,13 @@ function specValue(
           };
     case "property_type":
       return { present: true, text: context.propertyType };
+    case "address_line":
+      return { present: true, text: context.address.line };
+    case "postal_code":
+      return {
+        present: context.address.postalCode !== undefined,
+        text: context.address.postalCode,
+      };
     case "locality":
       return { present: true, text: context.address.locality };
     case "admin_area":
@@ -366,9 +410,22 @@ export function verifyClaims(
     }
 
     if (claim.supportedBy === null) {
+      if (isPartOfAddress(claim.text, context)) continue;
+      if (supportedByItsClause(claim.text, context, copy)) continue;
       findings.push(
         finding(claim, "The listing details do not mention this."),
       );
+      continue;
+    }
+
+    if (claim.qualifier !== null) {
+      // An addition to a feature. Only a recorded qualifier can support it,
+      // and only a feature carries qualifiers — a spec field never does.
+      const attachedTo = featuresBySlug.get(claim.supportedBy);
+      const mismatch = attachedTo
+        ? qualifierMismatch(attachedTo, claim.qualifier, claim)
+        : "The listing details do not mention this.";
+      if (mismatch) findings.push(finding(claim, mismatch));
       continue;
     }
 
@@ -387,7 +444,9 @@ export function verifyClaims(
       }
 
       if (claim.assertedValue !== null) {
-        const mismatch = specMismatch(spec, claim.assertedValue);
+        const mismatch = ADDRESS_KEYS.has(claim.supportedBy)
+          ? addressMismatch(spec.text, claim.assertedValue)
+          : specMismatch(spec, claim.assertedValue);
         if (mismatch) findings.push(finding(claim, mismatch));
       }
       continue;
@@ -415,9 +474,27 @@ function featureMismatch(
   }
 
   if (feature.value?.kind === "enum") {
-    const recorded = normalize(feature.value.option.replace(/_/g, " "));
-    if (normalize(assertedValue.replace(/_/g, " ")) !== recorded) {
+    if (!enumMatches(feature.value.option, assertedValue)) {
       return `The listing records ${feature.label} as ${feature.value.option}, not ${assertedValue}.`;
+    }
+    return null;
+  }
+
+  // The extractor may name a qualifier's words as the asserted value and leave
+  // the qualifier kind out — "south-facing" on a garden, with no kind. Read the
+  // words with the same vocabulary rather than calling a recorded direction a
+  // quantity: the first live run with qualifiers repaired a true "south-facing
+  // rear garden" out of the copy for exactly this.
+  const implied = impliedQualifiers(assertedValue);
+  if (implied.length > 0) {
+    for (const [kind, option] of implied) {
+      const recorded = feature.qualifiers?.[kind];
+      if (recorded === undefined) {
+        return `The listing does not record ${QUALIFIER_SUBJECT[kind]} for ${feature.label}.`;
+      }
+      if (recorded !== option) {
+        return `The listing records ${feature.label} ${qualifierPhrase(kind, recorded)}, not ${assertedValue}.`;
+      }
     }
     return null;
   }
@@ -426,6 +503,217 @@ function featureMismatch(
   // number to something the listing never quantified — the "two-car garage"
   // case in section 5.
   return `The listing records ${feature.label} without a quantity, so ${assertedValue} is not supported.`;
+}
+
+// --- The address ------------------------------------------------------------------
+
+/** Letters and digits only, so "BS6 5LP" and "bs65lp" are the same postcode. */
+function compact(text: string): string {
+  return text.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+/**
+ * An address part is text, not a quantity: "BS6 1AA" against a recorded
+ * "BS6 5LP" shares a 6 and is still the wrong postcode. It matches when one
+ * contains the other — copy may quote "BS6" of "BS6 5LP", or "Ashgrove Road"
+ * of "14 Ashgrove Road".
+ */
+function addressMismatch(recorded: string | undefined, asserted: string): string | null {
+  if (recorded === undefined) return "The listing details do not mention this.";
+  const a = compact(asserted);
+  const r = compact(recorded);
+  if (a !== "" && (r.includes(a) || a.includes(r))) return null;
+  return `The listing records ${recorded}, not ${asserted}.`;
+}
+
+/**
+ * A span that is part of the listing's own address is supported whatever the
+ * extractor attached it to. The second live run with qualifiers flagged the
+ * postcode the agent entered as unmentioned, and the repair removed it.
+ */
+function isPartOfAddress(span: string, context: ListingContext): boolean {
+  const piece = compact(span);
+  if (piece.length < 3) return false;
+  const { line, locality, adminArea, postalCode } = context.address;
+  return [line, locality, adminArea, postalCode]
+    .filter((part): part is string => part !== undefined)
+    .some((part) => compact(part).includes(piece));
+}
+
+// --- A qualifier the extractor did not attach ----------------------------------
+
+/**
+ * Words a bare qualifier span is made of besides the qualifier itself: "stands
+ * at the side", "sits to the rear of the property", "faces south". Anything
+ * outside this list — "with electric doors", "catches the afternoon sun" — is
+ * content the vocabulary cannot check, and keeps the span a finding.
+ */
+const QUALIFIER_FILLER = new Set([
+  "a", "an", "the", "at", "to", "of", "on", "in", "is", "are", "and",
+  "sits", "sit", "stands", "stand", "lies", "lie", "located", "set", "placed",
+  "positioned", "found", "faces", "face", "facing", "towards", "toward",
+  "property", "house", "home", "plot", "building",
+  "runs", "run", "running", "through", "throughout", "every", "room", "rooms",
+  "some", "all", "parts", "part", "out", "back", "rear", "front", "side",
+  "around", "wraps", "wrapping", "wraparound",
+]);
+
+const COMPASS_WORD = /^(north|south|east|west)(east|west)?(erly|ward|wards)?$/;
+
+/** Label words that name a feature rather than describe it. */
+const LABEL_NOISE = new Set(["private", "shared", "communal", "detached", "attached", "type", "yard"]);
+
+function labelWords(label: string): string[] {
+  return label
+    .toLowerCase()
+    .split(/[^a-z]+/)
+    .filter((word) => word.length >= 4 && !LABEL_NOISE.has(word));
+}
+
+/**
+ * The clause a span sits in: from the last break before it to the first break
+ * after. Commas and "and" count as breaks, so "a garden at the rear and a
+ * garage at the side" yields one clause per feature.
+ */
+function clauseAround(copy: string, span: string): string | null {
+  const lowered = copy.toLowerCase();
+  const at = lowered.indexOf(span.toLowerCase());
+  if (at === -1) return null;
+
+  const breaks = /[.;:!?\n,]|\band\b|\bwhile\b|\bplus\b|\balongside\b/g;
+  let start = 0;
+  let end = lowered.length;
+  for (const match of lowered.matchAll(breaks)) {
+    const index = match.index ?? 0;
+    if (index + match[0].length <= at) start = index + match[0].length;
+    else if (index >= at + span.length) {
+      end = index;
+      break;
+    }
+  }
+  return lowered.slice(start, end);
+}
+
+/**
+ * A qualifier span the extractor left unattached — "stands at the side" with
+ * no feature named — is supported when, and only when:
+ *
+ *   - the span says nothing but qualifier words and filler, and
+ *   - its clause names at least one listed feature, and
+ *   - every feature the clause names records exactly what the span states.
+ *
+ * Each condition leans towards a finding. A span with other content, a clause
+ * with no feature, or one feature in it that disagrees, all stay flagged: the
+ * rescue exists to stop true sentences being repaired away, never to let an
+ * unrecorded one through (section 9: a false negative is not acceptable).
+ */
+function supportedByItsClause(
+  span: string,
+  context: ListingContext,
+  copy: string,
+): boolean {
+  const implied = impliedQualifiers(span);
+  if (implied.length === 0) return false;
+
+  const spanWords = span.toLowerCase().split(/[^a-z]+/).filter(Boolean);
+  const clause = clauseAround(copy, span);
+  if (clause === null) return false;
+  const clauseWords = clause.split(/[^a-z]+/).filter(Boolean);
+
+  const named = context.features.filter((feature) =>
+    labelWords(feature.label).some((word) =>
+      clauseWords.some((clauseWord) => clauseWord.startsWith(word)),
+    ),
+  );
+  if (named.length === 0) return false;
+
+  const namedWords = new Set(named.flatMap((feature) => labelWords(feature.label)));
+  const onlyQualifier = spanWords.every(
+    (word) =>
+      QUALIFIER_FILLER.has(word) ||
+      COMPASS_WORD.test(word) ||
+      [...namedWords].some((label) => word.startsWith(label)),
+  );
+  if (!onlyQualifier) return false;
+
+  return named.every((feature) =>
+    implied.every(([kind, option]) => feature.qualifiers?.[kind] === option),
+  );
+}
+
+/** Every qualifier the words state, read by the shared vocabulary. */
+function impliedQualifiers(text: string): [QualifierKind, string][] {
+  return QUALIFIER_KINDS.flatMap((kind) => {
+    const option = readQualifier(kind, text);
+    return option === null ? [] : [[kind, option] as [QualifierKind, string]];
+  });
+}
+
+const COMPASS_OPTIONS = new Set([
+  "north", "north_east", "east", "south_east",
+  "south", "south_west", "west", "north_west",
+]);
+
+/**
+ * Words copy wraps around an option without changing it: "double-glazed" is
+ * the double option, "south-facing" is the south one, "gas heating" is gas.
+ */
+const OPTION_FILLER = new Set([
+  "facing", "aspect", "glazed", "glazing", "heating", "heated", "system",
+  "supply", "drainage", "powered", "central",
+]);
+
+function words(text: string): string[] {
+  return normalize(text.replace(/_/g, " ")).split(/[^a-z0-9]+/).filter(Boolean);
+}
+
+/**
+ * Whether copy states the recorded option. A compass option is read as a
+ * compass point, so "north-east" is never taken for north. Anything else must
+ * be the option's own words, give or take the filler above — "air source heat
+ * pump" is more than "heat pump" recorded, and is not a match.
+ */
+function enumMatches(recorded: string, asserted: string): boolean {
+  if (COMPASS_OPTIONS.has(recorded)) {
+    return readQualifier("orientation", asserted) === recorded;
+  }
+  const expected = words(recorded).join(" ");
+  const stated = words(asserted)
+    .filter((word) => !OPTION_FILLER.has(word))
+    .join(" ");
+  return stated === expected;
+}
+
+const QUALIFIER_SUBJECT: Readonly<Record<QualifierKind, string>> = {
+  extent: "how far it extends",
+  position: "where it is",
+  orientation: "which way it faces",
+};
+
+/**
+ * An addition to a listed feature, checked against what the agent recorded on
+ * it. No recorded qualifier means nothing supports the addition; a recorded
+ * one has to be the one the copy states, read by the same vocabulary the
+ * prompt used to phrase it.
+ */
+function qualifierMismatch(
+  feature: ListingContext["features"][number],
+  kind: QualifierKind | "other",
+  claim: ExtractedClaim,
+): string | null {
+  if (kind === "other") {
+    return `The listing records ${feature.label} but not this detail about it.`;
+  }
+
+  const recorded = feature.qualifiers?.[kind];
+  if (recorded === undefined) {
+    return `The listing does not record ${QUALIFIER_SUBJECT[kind]} for ${feature.label}.`;
+  }
+
+  const stated = claim.assertedValue ?? claim.text;
+  if (readQualifier(kind, stated) === recorded) return null;
+
+  return `The listing records ${feature.label} ${qualifierPhrase(kind, recorded)}, not ${stated}.`;
 }
 
 function specMismatch(

@@ -29,19 +29,27 @@ When a sentence contains both, extract only the claim part as the span: in "a st
 
 ## Where it is, how far it goes, and what its age is supposed to prove
 
-A listed feature says that something exists. It does not say where it is or how much of the property it covers. Copy often adds both, and each addition is a claim of its own that someone can walk round and check.
+A listed feature says that something exists. Sometimes the details also record where it is, how far it goes or which way it faces — "Private garden / yard (at the rear, facing south)", "Hardwood floors (throughout)" — and sometimes they do not. Copy often adds these anyway, and each addition is a claim of its own that someone can walk round and check. You do not decide whether an addition is supported. You say what it is attached to and what kind of addition it is, and the checker compares it with what was recorded.
 
-**Location and orientation.** "a garage out front", "the garden to the rear", "a garage sits to the side", "south-facing", "on the ground floor", "off the kitchen". A buyer can see in a minute whether the garage is at the front.
+Every addition gets its own entry, separate from the feature it attaches to. `supported_by` is the slug of the feature it attaches to — not null, even when you can see nothing was recorded. `qualifier` says which kind of addition it is:
 
-**Extent.** "throughout", "in every room", "run through the interior", "wall to wall", "whole-house", "keeps every room warm". A tiled kitchen makes "hardwood floors throughout" false.
+**`position`** — where the feature is on the property: "a garage out front", "the garden to the rear", "sits to the side", "a patio that wraps around the house".
 
-**Qualities read off a date or a style.** "a period of building that brings solid construction", "1930s houses are known for their generous proportions", "built to last". The build year is a date; it is not evidence of how the house was built.
+**`orientation`** — which way the feature faces: "a south-facing garden", "a west-facing balcony", "the terrace faces south-west".
 
-**Physical descriptions of a listed feature that the listing does not record.** "an enclosed garden", "a double garage with electric doors", "a large garden", "a wood-burning fireplace". The garden and the fireplace are listed; "enclosed", "large" and "wood-burning" are not.
+**`extent`** — how much of the property the feature covers: "throughout", "in every room", "run through the interior", "wall to wall", "in some rooms", "keeps every room warm".
 
-Extract each of these as its own claim, separate from the feature it attaches to. The span is the words that carry the addition, and its support is null unless a listed feature records exactly that — for example an orientation feature whose option is "south".
+**`other`** — any other physical detail about the feature that its name does not already say: "an enclosed garden", "a large garden", "a wood-burning fireplace" when only a fireplace is listed, "a garage with electric doors", "a balcony off the living room". These can never be recorded, and the checker will always flag them; your job is only to report them.
 
-For "Hardwood floors run through the interior", return two entries: "Hardwood floors" resting on the hardwood floors feature, and "run through the interior" resting on null.
+`asserted_value` for an addition is the words that carry it, as the copy wrote them: "to the rear", "south-facing", "throughout", "enclosed".
+
+For "Hardwood floors run through the interior", return two entries: "Hardwood floors" resting on `hardwood_floors` with qualifier null, and "run through the interior" resting on `hardwood_floors` with qualifier `extent`.
+
+The span of an addition often does not contain the feature's name, and it still rests on that feature. In "a detached two-car garage stands at the side", the addition is "stands at the side", resting on `detached_garage` with qualifier `position`. In "the garden sits at the rear and faces south", there are two additions, "sits at the rear" (`position`) and "faces south" (`orientation`), both resting on the garden's slug. Read the sentence to find which feature the words describe; never return null for an addition because its own words do not name the feature.
+
+**Qualities read off a date or a style** are not additions to a feature, and they stay claims with nothing behind them: "a period of building that brings solid construction", "1930s houses are known for their generous proportions", "built to last". Return them with `supported_by` null and `qualifier` null. The build year is a date; it is not evidence of how the house was built.
+
+A feature named on its own — "a private garden", "a detached garage" — has `qualifier` null. So does a spec field: "three bedrooms" rests on `beds` with no qualifier. The property's own aspect is a feature, not an addition: "the house faces south" rests on `aspect` with qualifier null and asserted value "south".
 
 Words that are part of a listed feature's own name are not additions. If the list has "Private garden / yard", then "a private garden" is one claim resting on that feature; "private" is not extra. If the list has "Detached garage", "detached" is not extra.
 
@@ -60,7 +68,7 @@ Two kinds of support, and nothing else.
 - `year_built`
 - `price`
 - `property_type`
-- `locality`, `admin_area`, `country`
+- `address_line`, `postal_code`, `locality`, `admin_area`, `country`
 
 Anything else — schools, transport, shops, the neighbourhood, the condition of something not listed, a material not listed — has no support. Return null.
 
@@ -126,9 +134,9 @@ Returns:
 - `text: "a lift"`, verifiable true, supported_by `"lift"`, asserted_value null
 - `text: "a residents' gym"`, verifiable true, supported_by `"communal_gym"`, asserted_value null
 - `text: "Double glazing"`, verifiable true, supported_by `"glazing"`, asserted_value `"double"`
-- `text: "throughout"`, verifiable true, supported_by **null**, asserted_value null
+- `text: "throughout"`, verifiable true, supported_by `"glazing"`, qualifier `"extent"`, asserted_value `"throughout"`
 - `text: "a balcony"`, verifiable true, supported_by `"balcony"`, asserted_value null
-- `text: "off the living room"`, verifiable true, supported_by **null**, asserted_value null
+- `text: "off the living room"`, verifiable true, supported_by `"balcony"`, qualifier `"other"`, asserted_value `"off the living room"`
 - `text: "Recently redecorated"`, verifiable true, supported_by **null**, asserted_value null
 - `text: "offered at $675,000"`, verifiable true, supported_by `"price"`, asserted_value `"$675,000"`
 - `text: "Just ten minutes from downtown"`, verifiable true, supported_by **null**, asserted_value null
@@ -136,7 +144,7 @@ Returns:
 
 Five of those deserve a second look.
 
-`"throughout"` and `"off the living room"` are additions to features that are listed. The listing says the apartment has double glazing and a balcony; it says nothing about every window, or about which room the balcony opens from. Both rest on null.
+`"throughout"` and `"off the living room"` are additions to features that are listed, so each rests on the feature it attaches to and says what kind of addition it is. The details record neither — nothing about every window, nothing about which room the balcony opens from — and the checker will flag both. "Off the living room" is `other`, not `position`: position means the front, rear or side of the property, and a room is none of those.
 
 `"a well-run building"` is not extracted. It is an impression about management, not a checkable fact about the property, and it belongs with the puffery — if you do extract it, mark it `verifiable: false`.
 
@@ -169,11 +177,14 @@ Return a single JSON object and nothing else. No prose before or after it, no ma
       "text": "the exact span from the copy",
       "verifiable": true,
       "supported_by": "a feature slug, a property field name, or null",
-      "asserted_value": "the quantity or option stated, or null"
+      "asserted_value": "the quantity or option stated, or null",
+      "qualifier": "position, orientation, extent, other, or null"
     }
   ]
 }
 ```
+
+Every entry in both examples that does not show a qualifier has `qualifier: null`.
 
 Return `{"claims": []}` when the copy makes no factual claims at all.
 

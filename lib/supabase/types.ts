@@ -213,6 +213,7 @@ export type Database = {
           category: string
           id: string
           label: string
+          qualifiers: string[]
           slug: string
           value_options: string[] | null
           value_type: string
@@ -223,6 +224,7 @@ export type Database = {
           category: string
           id?: string
           label: string
+          qualifiers?: string[]
           slug: string
           value_options?: string[] | null
           value_type?: string
@@ -233,6 +235,7 @@ export type Database = {
           category?: string
           id?: string
           label?: string
+          qualifiers?: string[]
           slug?: string
           value_options?: string[] | null
           value_type?: string
@@ -308,20 +311,29 @@ export type Database = {
       }
       listing_features: {
         Row: {
+          extent: string | null
           feature_id: string
           listing_id: string
+          orientation: string | null
+          position: string | null
           value_numeric: number | null
           value_option: string | null
         }
         Insert: {
+          extent?: string | null
           feature_id: string
           listing_id: string
+          orientation?: string | null
+          position?: string | null
           value_numeric?: number | null
           value_option?: string | null
         }
         Update: {
+          extent?: string | null
           feature_id?: string
           listing_id?: string
+          orientation?: string | null
+          position?: string | null
           value_numeric?: number | null
           value_option?: string | null
         }

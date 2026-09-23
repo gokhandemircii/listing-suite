@@ -18,6 +18,11 @@ import {
 } from "@/lib/units/convert";
 import { formatPrice } from "@/lib/money/format";
 import type { PropertyType } from "@/lib/listings/form";
+import {
+  describeQualifiers,
+  recordedQualifiers,
+  type Qualifiers,
+} from "@/lib/listings/qualifiers";
 
 export type ContextFeatureValue =
   | { kind: "number"; amount: number; unit?: string }
@@ -29,6 +34,11 @@ export type ContextFeature = {
   category: string;
   /** Present only when the catalog entry defines one. */
   value?: ContextFeatureValue;
+  /**
+   * Where it is, how far it goes, which way it faces — present only for what
+   * the agent recorded. A missing kind is one the copy must not mention.
+   */
+  qualifiers?: Qualifiers;
 };
 
 export type ListingContext = {
@@ -92,6 +102,9 @@ export type ContextSources = {
     value_unit: string | null;
     value_numeric: number | null;
     value_option: string | null;
+    extent: string | null;
+    position: string | null;
+    orientation: string | null;
   }[];
   photos: {
     room_label: string | null;
@@ -184,15 +197,16 @@ export function buildListingContext(sources: ContextSources): ContextResult {
     },
     unitPreference,
     features: sources.features.map((feature) => {
+      const built: ContextFeature = {
+        slug: feature.slug,
+        label: feature.label,
+        category: feature.category,
+      };
       const value = toFeatureValue(feature);
-      return value
-        ? {
-            slug: feature.slug,
-            label: feature.label,
-            category: feature.category,
-            value,
-          }
-        : { slug: feature.slug, label: feature.label, category: feature.category };
+      if (value) built.value = value;
+      const qualifiers = recordedQualifiers(feature);
+      if (Object.keys(qualifiers).length > 0) built.qualifiers = qualifiers;
+      return built;
     }),
     photos: sources.photos.map((photo) => ({
       roomLabel: optional(photo.room_label),
@@ -225,20 +239,31 @@ export function buildListingContext(sources: ContextSources): ContextResult {
 
 // --- What a model is allowed to see ------------------------------------------
 
-/** "Attached garage (2 cars)", "Heating type: heat pump", "Bay window". */
+/**
+ * "Attached garage (2 cars)", "Heating type: heat pump", "Bay window",
+ * "Private garden / yard (at the rear, facing south)",
+ * "Detached garage (2 cars; at the side)".
+ *
+ * A qualifier the agent did not record is not mentioned at all — not as
+ * "position unknown", which a model reads as an invitation to guess.
+ */
 export function describeFeature(feature: ContextFeature): string {
+  const where = describeQualifiers(feature.qualifiers);
+
   if (feature.value?.kind === "number") {
     const { amount, unit } = feature.value;
-    return unit
-      ? `${feature.label} (${amount} ${unit})`
-      : `${feature.label} (${amount})`;
+    const quantity = unit ? `${amount} ${unit}` : `${amount}`;
+    return where === ""
+      ? `${feature.label} (${quantity})`
+      : `${feature.label} (${quantity}; ${where})`;
   }
 
   if (feature.value?.kind === "enum") {
-    return `${feature.label}: ${feature.value.option.replace(/_/g, " ")}`;
+    const base = `${feature.label}: ${feature.value.option.replace(/_/g, " ")}`;
+    return where === "" ? base : `${base} (${where})`;
   }
 
-  return feature.label;
+  return where === "" ? feature.label : `${feature.label} (${where})`;
 }
 
 export type PromptFacts = {

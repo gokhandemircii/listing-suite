@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { parseListingForm, type ListingFormInput } from "@/lib/listings/form";
+import { readQualifierInputs, toQualifierKinds } from "@/lib/listings/qualifiers";
 import { buildListingSlug, randomSlugSuffix } from "@/lib/listings/slug";
 import { createClient } from "@/lib/supabase/server";
 import type { UnitPreference } from "@/lib/units/convert";
@@ -55,6 +56,7 @@ type CatalogEntry = {
   label: string;
   value_type: string;
   value_options: string[] | null;
+  qualifiers: string[];
 };
 
 type FeatureRow = {
@@ -62,6 +64,9 @@ type FeatureRow = {
   feature_id: string;
   value_numeric: number | null;
   value_option: string | null;
+  extent: string | null;
+  position: string | null;
+  orientation: string | null;
 };
 
 /**
@@ -78,8 +83,16 @@ function readFeatures(
   const rows: FeatureRow[] = [];
   const errors: Record<string, string> = {};
 
+  const get = (name: string) => {
+    const value = formData.get(name);
+    return typeof value === "string" ? value : null;
+  };
+
   for (const entry of catalog) {
     if (formData.get(`feature_${entry.id}`) !== "on") continue;
+
+    let valueNumeric: number | null = null;
+    let valueOption: string | null = null;
 
     if (entry.value_type === "number") {
       const raw = String(formData.get(`feature_${entry.id}_number`) ?? "").trim();
@@ -87,35 +100,37 @@ function readFeatures(
         errors[`feature_${entry.id}`] = `${entry.label} needs a number.`;
         continue;
       }
-      rows.push({
-        listing_id: listingId,
-        feature_id: entry.id,
-        value_numeric: Number(raw),
-        value_option: null,
-      });
-      continue;
-    }
-
-    if (entry.value_type === "enum") {
+      valueNumeric = Number(raw);
+    } else if (entry.value_type === "enum") {
       const raw = String(formData.get(`feature_${entry.id}_option`) ?? "").trim();
       if (!entry.value_options?.includes(raw)) {
         errors[`feature_${entry.id}`] = `Choose an option for ${entry.label}.`;
         continue;
       }
-      rows.push({
-        listing_id: listingId,
-        feature_id: entry.id,
-        value_numeric: null,
-        value_option: raw,
-      });
+      valueOption = raw;
+    }
+
+    // Optional, and only the kinds the catalog allows for this feature. The
+    // trigger in 0017 refuses the rest anyway; reading them here means the
+    // agent sees which field was wrong instead of a failed save.
+    const { qualifiers, invalid } = readQualifierInputs(
+      get,
+      entry.id,
+      toQualifierKinds(entry.qualifiers),
+    );
+    if (invalid.length > 0) {
+      errors[`feature_${entry.id}`] = `Choose a listed option for ${entry.label}.`;
       continue;
     }
 
     rows.push({
       listing_id: listingId,
       feature_id: entry.id,
-      value_numeric: null,
-      value_option: null,
+      value_numeric: valueNumeric,
+      value_option: valueOption,
+      extent: qualifiers.extent ?? null,
+      position: qualifiers.position ?? null,
+      orientation: qualifiers.orientation ?? null,
     });
   }
 
@@ -177,7 +192,7 @@ async function loadContext() {
       .maybeSingle(),
     supabase
       .from("feature_catalog")
-      .select("id, label, value_type, value_options")
+      .select("id, label, value_type, value_options, qualifiers")
       .eq("active", true),
   ]);
 

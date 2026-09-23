@@ -7,6 +7,12 @@
  * cannot disagree about what "split_system" is called.
  */
 
+import {
+  describeQualifiers,
+  type QualifierKind,
+  type Qualifiers,
+} from "./qualifiers";
+
 export type FeatureValueType = "none" | "number" | "enum";
 
 export type CatalogFeature = {
@@ -17,12 +23,15 @@ export type CatalogFeature = {
   valueType: FeatureValueType;
   valueUnit: string | null;
   valueOptions: readonly string[] | null;
+  /** Optional details the agent may record on it: where, how far, which way. */
+  qualifiers: readonly QualifierKind[];
 };
 
 export type SelectedFeature = {
   featureId: string;
   valueNumeric: number | null;
   valueOption: string | null;
+  qualifiers: Qualifiers;
 };
 
 export const FEATURE_CATEGORIES = [
@@ -94,21 +103,28 @@ export function groupByCategory(
   })).filter((group) => group.features.length > 0);
 }
 
-/** How a chosen feature reads in a list: "Attached garage (2 cars)". */
+/**
+ * How a chosen feature reads in a list: "Attached garage (2 cars)",
+ * "Private garden / yard (at the rear, facing south)".
+ */
 export function describeSelection(
   feature: CatalogFeature,
   selection: SelectedFeature,
 ): string {
+  const where = describeQualifiers(selection.qualifiers);
+
   if (feature.valueType === "number" && selection.valueNumeric !== null) {
     const unit = unitLabel(feature.valueUnit);
-    return unit === ""
-      ? `${feature.label} (${selection.valueNumeric})`
-      : `${feature.label} (${selection.valueNumeric} ${unit})`;
+    const amount = unit === "" ? `${selection.valueNumeric}` : `${selection.valueNumeric} ${unit}`;
+    return where === ""
+      ? `${feature.label} (${amount})`
+      : `${feature.label} (${amount}; ${where})`;
   }
 
   if (feature.valueType === "enum" && selection.valueOption !== null) {
-    return `${feature.label}: ${humanizeOption(selection.valueOption)}`;
+    const base = `${feature.label}: ${humanizeOption(selection.valueOption)}`;
+    return where === "" ? base : `${base} (${where})`;
   }
 
-  return feature.label;
+  return where === "" ? feature.label : `${feature.label} (${where})`;
 }

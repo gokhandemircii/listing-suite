@@ -21,6 +21,12 @@ import {
   PROPERTY_TYPE_LABELS,
   PROPERTY_TYPES,
 } from "@/lib/listings/form";
+import {
+  QUALIFIER_KIND_LABELS,
+  QUALIFIER_OPTIONS,
+  qualifierOptionLabel,
+  type QualifierKind,
+} from "@/lib/listings/qualifiers";
 import { CURRENCIES } from "@/lib/money/currencies";
 import { interiorUnit, type UnitPreference } from "@/lib/units/convert";
 
@@ -44,6 +50,8 @@ type FeatureState = {
   checked: boolean;
   numberValue: string;
   optionValue: string;
+  /** "" is "not stated", which the copy then says nothing about. */
+  qualifiers: Partial<Record<QualifierKind, string>>;
 };
 
 type Props = {
@@ -76,6 +84,7 @@ export function ListingForm({
         checked: chosen !== undefined,
         numberValue: chosen?.valueNumeric != null ? String(chosen.valueNumeric) : "",
         optionValue: chosen?.valueOption ?? entry.valueOptions?.[0] ?? "",
+        qualifiers: { ...(chosen?.qualifiers ?? {}) },
       };
     }
     return seeded;
@@ -358,7 +367,9 @@ export function ListingForm({
         </legend>
         <p className="text-xs text-black/50 dark:text-white/50">
           Everything written about this property comes from what you tick here.
-          Anything left unticked will not appear in the copy.
+          Anything left unticked will not appear in the copy. Where a feature
+          asks where it is, how far it goes or which way it faces, those are
+          optional: leave them blank and the copy will not say.
         </p>
 
         {groups.map((group) => (
@@ -438,6 +449,43 @@ export function ListingForm({
                           </option>
                         ))}
                       </select>
+                    )}
+
+                    {current.checked && feature.qualifiers.length > 0 && (
+                      <div className="ml-6 flex flex-wrap gap-2">
+                        {feature.qualifiers.map((kind) => (
+                          <label
+                            key={kind}
+                            className="flex items-center gap-1.5 text-xs text-black/60 dark:text-white/60"
+                          >
+                            {QUALIFIER_KIND_LABELS[kind]}
+                            <select
+                              name={`feature_${feature.id}_${kind}`}
+                              value={current.qualifiers[kind] ?? ""}
+                              onChange={(event) =>
+                                setFeatures((all) => ({
+                                  ...all,
+                                  [feature.id]: {
+                                    ...current,
+                                    qualifiers: {
+                                      ...current.qualifiers,
+                                      [kind]: event.target.value,
+                                    },
+                                  },
+                                }))
+                              }
+                              className={`${fieldClass} w-auto py-1 text-xs`}
+                            >
+                              <option value="">Not stated</option>
+                              {QUALIFIER_OPTIONS[kind].map((option) => (
+                                <option key={option} value={option}>
+                                  {qualifierOptionLabel(option)}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        ))}
+                      </div>
                     )}
 
                     {error(`feature_${feature.id}`) && (

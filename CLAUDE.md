@@ -168,6 +168,8 @@ proxy.ts                       # Next 16'da middleware.ts'in yeni adı; session 
     server.ts                  # Server Component / Action / Route Handler
     proxy.ts                   # updateSession — kök proxy.ts bunu çağırır
     types.ts                   # GENERATED, elle yazma (§8)
+  /listings
+    qualifiers.ts              # saf; nitelik sözlüğü — form, bağlam, prompt ve doğrulayıcı aynısını kullanır
   /photos
     sets.ts                    # portal-safe / marketing-safe ayrımı
   /render
@@ -260,6 +262,7 @@ feature_catalog
     check (value_type in ('none','number','enum'))
   value_unit text                       -- 'car','year','kw' — yalnız value_type='number'
   value_options text[]                  -- yalnız value_type='enum'
+  qualifiers text[] not null default '{}'  -- 0017: 'extent' | 'position' | 'orientation' alt kümesi
   active boolean not null default true
   -- feature_catalog_value_shape: üç şekil birbirini dışlar. 'enum' options'sız,
   -- 'none' unit'li satır veritabanına giremez — yorum değil, check kısıtı.
@@ -271,7 +274,18 @@ listing_features
   feature_id uuid references feature_catalog
   value_numeric numeric                 -- value_type='number' ise zorunlu, aksi halde null
   value_option text                     -- value_type='enum' ise value_options içinden, aksi halde null
+  extent text                           -- 0017, opsiyonel: throughout | partial
+  position text                         -- 0017, opsiyonel: front | rear | side | wraparound
+  orientation text                      -- 0017, opsiyonel: 8 pusula yönü (aspect ile aynı)
   primary key (listing_id, feature_id)
+  -- Nitelikler (0017): yalnız katalog satırı o türü kabul ediyorsa girilebilir
+  -- (trigger zorlar), seçenek listeleri check kısıtı. Boş = kaydedilmedi, ve
+  -- metin o konuda HİÇBİR ŞEY söylemez (standart v2). Seçenekler
+  -- /lib/listings/qualifiers.ts'te de var; test migration dosyasını okuyup
+  -- ikisini karşılaştırır. Hangi özellik hangi niteliği alır: zeminler,
+  -- yerden ısıtma, yüksek tavan, cam → extent; bahçe/patio/deck/teras →
+  -- position + orientation; çim/avlu/garajlar/carport/garaj yolu → position;
+  -- balkon/çatı terası → orientation.
   -- Bu kural bir trigger'la zorlanır (validate_listing_feature), çünkü check
   -- kısıtı başka tabloyu okuyamaz. "two-car garage" iddiasının gerçek bir
   -- sayıya dayanıp dayanmadığı burada belirlenir — K2 bunun kodda olmasını
@@ -543,6 +557,8 @@ type ListingContext = {
     category: string;
     value?: { kind: 'number'; amount: number; unit?: string }
            | { kind: 'enum'; option: string };   // yalnız katalogda tanımlıysa
+    qualifiers?: { extent?: string; position?: string; orientation?: string };
+                                                  // yalnız girilenler; boş nesne hiç yok
   }[];                                            // yalnızca listing_features
   photos: { roomLabel?: string; isVirtuallyStaged: boolean }[];
   agent: { name: string; phone?: string };
@@ -703,6 +719,13 @@ Bir görev bitince kutucuğu işaretle. Faz atlamak yok.
 - [x] Kullanım şartları + gizlilik metni (§12) — `/terms`, `/privacy`. Metin veri olarak `lib/legal/content.ts`'te; test iki zorunlu cümleyi harfiyen ve K3'ün yasak dilini `app/**/*.tsx` genelinde zorluyor. **Avukat okuması hâlâ bekliyor**
 - [x] Erken erişim — kayıt davet kodu istiyor (`invite_codes`, 0014). Tablonun hiç politikası yok; erişim yalnız iki fonksiyondan, ikisi de boolean döner. Kodsuz gelen `/waitlist`'e gider: yalnız INSERT, SELECT politikası yok, aynı adres iki kez de "eklendin" der
 - [x] Geri bildirim toplama — her giriş yapılmış sayfanın köşesinde bir kutu (`feedback`, 0015). Mesaj + bulunduğu yol; kategori yok, çünkü sorunu tarif etmeden sınıflandırmak istemek daha kötü tarif üretir
+
+### Faz 5 — İlk canlı üretimden sonra (2026-09-22/23)
+Pazar testi yok, eksiksiz çıkış kararı (Gökhan, 2026-09-23). İlk gerçek model çağrıları üç sınıf hata gösterdi; üçü de kapatıldı:
+- [x] Haiku'ya `effort` gönderiliyordu → her doğrulama 400. `requestShape()` model başına karar veriyor
+- [x] Doğrulayıcı sayı okuması — "two-car", "four hundred fifty thousand pounds" yanlış alarm veriyordu; alan/fiyat artık değerle ve **birim/para birimiyle** karşılaştırılıyor ("120 sq ft" ≠ 120 m²)
+- [x] Standart v2 (§6.2): özelliğe eklenen konum/kapsam/yön/fiziksel ayrıntı iddiadır
+- [x] Özellik nitelikleri (0017) — formda isteğe bağlı kapsam/konum/yön; model yalnız girileni yazar, doğrulayıcı kesin karşılaştırır. Çıkarıcı niteliği bağlamayı unutursa kod, cümleciğe bakarak **yalnız destekleyici yönde** kurtarır (tüm adı geçen özellikler aynı kaydı taşımalı). Adres parçaları (posta kodu dahil) kendiliğinden desteklidir
 
 ---
 

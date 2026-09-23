@@ -7,6 +7,7 @@ import {
   type SelectedFeature,
 } from "@/lib/listings/features";
 import type { ListingFormInput } from "@/lib/listings/form";
+import { recordedQualifiers, toQualifierKinds } from "@/lib/listings/qualifiers";
 import { toInputValue } from "@/lib/money/format";
 import { orderPhotos, type PhotoView } from "@/lib/photos/sets";
 import { PHOTO_BUCKET } from "@/lib/photos/upload-limits";
@@ -32,7 +33,7 @@ export async function loadCatalog(
 ): Promise<CatalogFeature[]> {
   const { data } = await supabase
     .from("feature_catalog")
-    .select("id, slug, label, category, value_type, value_unit, value_options")
+    .select("id, slug, label, category, value_type, value_unit, value_options, qualifiers")
     .eq("active", true)
     .order("label");
 
@@ -46,6 +47,7 @@ export async function loadCatalog(
       valueType: toValueType(row.value_type),
       valueUnit: row.value_unit,
       valueOptions: row.value_options,
+      qualifiers: toQualifierKinds(row.qualifiers),
     }));
 }
 
@@ -55,13 +57,14 @@ export async function loadSelectedFeatures(
 ): Promise<SelectedFeature[]> {
   const { data } = await supabase
     .from("listing_features")
-    .select("feature_id, value_numeric, value_option")
+    .select("feature_id, value_numeric, value_option, extent, position, orientation")
     .eq("listing_id", listingId);
 
   return (data ?? []).map((row) => ({
     featureId: row.feature_id,
     valueNumeric: row.value_numeric,
     valueOption: row.value_option,
+    qualifiers: recordedQualifiers(row),
   }));
 }
 

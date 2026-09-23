@@ -79,6 +79,14 @@ describe("violations are caught", () => {
             `${entry.note}`,
         ).toBe(true);
       }
+
+      for (const forbidden of entry.forbid ?? []) {
+        expect(
+          found.has(forbidden),
+          `${entry.id} — must never be ${forbidden}, got [${[...found].join(", ")}]. ` +
+            `${entry.note}`,
+        ).toBe(false);
+      }
     },
     TIMEOUT_MS,
   );

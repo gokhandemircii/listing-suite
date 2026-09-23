@@ -29,6 +29,7 @@ export function goldenContext(listing: GoldenListing): ListingContext {
       label: feature.label,
       category: feature.category,
       ...(feature.value ? { value: feature.value } : {}),
+      ...(feature.qualifiers ? { qualifiers: feature.qualifiers } : {}),
     })),
     photos: [],
     agent: { name: "Test Agent" },
