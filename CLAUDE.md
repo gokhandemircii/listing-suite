@@ -42,6 +42,7 @@ Yasak dil: "guarantees compliance", "ensures fair housing compliance", "legally 
 
 **K4 — Standart kayıtları append-only.**
 `standards_reviews` ve `standards_findings` tablolarında UPDATE ve DELETE **hiç yok**. Yalnızca INSERT. Her onarım turu yeni bir review satırı yazar; bir bulgunun "çözüldüğü", sonraki turun review'ında görünmemesinden anlaşılır. Hiçbir alan sonradan güncellenmez. RLS ve veritabanı düzeyinde zorlanır.
+**Tek istisna — silme hakkı:** emlakçı bir ilanı sildiğinde o ilanın kayıtları `on delete cascade` ile gider (gizlilik metni bunu vaat eder). Bir kayıt tek başına değiştirilemez ya da silinemez; yalnızca ilanıyla birlikte, bütün olarak gider. 2026-09-23 denetiminde canlıda doğrulandı.
 
 **K5 — Portal foto setine hiçbir bindirme yapılmaz.**
 Filigran, logo, iletişim bilgisi, yazı — portal setinde yasak. Dünyadaki emlak portallarının büyük çoğunluğu bunu zaten şart koşuyor. İlk fotoğraf her zaman ön cephe (`is_front_exterior = true`). Pazarlama setinde bindirme serbest.
@@ -740,7 +741,7 @@ Genel duyurudan önce hepsi tamamlanmalı:
 - [x] Hiçbir yerde bir ülke adı bir uygunluk iddiasıyla birlikte geçmiyor (K3)
 - [x] Standart kayıtları gerçekten append-only — UPDATE, DELETE **ve TRUNCATE** denemesi **`authenticated` ve `service_role` rolleriyle** test edildi (K4). Migration rolüyle test etmek geçer ve hiçbir şey kanıtlamaz (§5) — 2026-09-22 canlıda: iki tabloda, iki rolde 12/12 deneme `42501 permission denied`. Yetki düzeyinde, RLS değil
 - [x] `assets.review_id` NOT NULL ve bypass edilemiyor (K11) — review'sız insert denemesi test edildi — `authenticated` RLS'e, `service_role` yetkiye takılıyor; tablo sahibi bile `23502 not-null` alıyor
-- [ ] Portal setinde hiçbir bindirme yok (görsel olarak doğrula)
+- [x] Portal setinde hiçbir bindirme yok (görsel olarak doğrula) — 2026-09-23: portal dosyası depodakiyle bayt bayt aynı; pazarlama setinde sanal döşenmiş fotoğrafta etiket var, gözle doğrulandı
 - [x] K6 sorusu atlanamıyor — sunucu yalnız "yes"/"no" kabul ediyor; sütun NOT NULL ve varsayılansız (canlıda doğrulandı)
 - [x] K7 ifşa bloğu boşken üretim başlamıyor — tek üretim girişi (`generateOutputs`) `buildListingContext`'ten geçiyor, boş/boşluk blok modelden önce reddediliyor, birim testli
 - [ ] Supabase Site URL gerçek alan adı, ve "Confirm signup" şablonu `token_hash` akışına geçirildi (§5) — cihaz değiştiren kullanıcı doğrulama yapabiliyor, gerçek bir e-posta ile test edildi
@@ -748,6 +749,19 @@ Genel duyurudan önce hepsi tamamlanmalı:
 - [ ] **Supabase Pro plan — ilk gerçek kullanıcı verisinden önce, bugün değil.** Sebep duraklatma değil: ücretsiz plan yalnız 7 gün **hiç** işlem görmeyen projeyi durduruyor (2026-09-22'de geliştirme arasında oldu, geri açılış veri kaybetmedi); aktif beta projeyi uyanık tutar. Asıl sebepler: (1) ücretsiz depolama 1 GB ≈ 50 ilan (2048 px JPEG, ilan başına ~25 foto), (2) gerçek kullanıcı verisi için yedek — plan sayfasında doğrula
 - [x] Altın test seti geçiyor, onarım oranı ≥ %90 — 2026-09-23, standart v2 + nitelikler (`b758745`): **85/85, onarım 20/20 (%100)**, yanlış pozitif 2/16. Dönem düzeltmesinden sonra (`01c0bfe`) temiz yarı yeniden: **1/16**. Kalan tek yanlış pozitif koşudan koşuya değişiyor (Haiku çıkarma varyansı), bütçenin (%20) altında. Her standart değişikliğinden sonra yeniden koşulur
 - [ ] En az bir avukat kullanım şartlarını ve ürün metnini okudu (ABD + İngiltere/AB perspektifi)
+
+**2026-09-23 yayın öncesi denetiminden eklenenler:**
+- [ ] **Özel SMTP (yayın engelleyici).** Supabase'in yerleşik e-postası yalnız proje ekibine gönderir ve saatte birkaç e-postayla sınırlıdır; gerçek kullanıcıya doğrulama e-postası gitmez. Auth → SMTP Settings'e bir sağlayıcı (Resend, Postmark, SES…) girilmeli ve gerçek bir kayıtla denenmeli
+- [ ] **Paddle ödeme akışı (ödeme açılmadan önce engelleyici).** "Subscribe" sabit bir ödeme linkine gidiyor ve `agent_id` taşımıyor; webhook `custom_data.agent_id` olmadan olayı reddediyor — gerçek bir ödeme hiçbir hesaba bağlanmaz. Sunucu, Paddle API'siyle `custom_data.agent_id` içeren bir işlem açıp onun ödeme adresine yönlendirmeli. Webhook ayrıca olay sırasını gözetmeli (`occurred_at`): eski bir "canceled" yeni bir "active"in üstüne yazılabiliyor. İkisi de Paddle hesabı gerektirir
+- [ ] **Abonelik şartı (A16.9):** ödeme açılınca üretim aktif/deneme aboneliği ister
+- [ ] Sızdırılmış şifre koruması (Auth → Password security; HaveIBeenPwned) — Pro plana geçince açılmalı
+- [ ] Site ikonu hâlâ Next.js'in varsayılanı (`app/favicon.ico`) — ürün logosu gelince değişmeli
+- [ ] Vercel ortam değişkenleri `.env.example` adlarıyla girilmeli: `SUPABASE_SECRET_KEY` (eski `.env.local`'daki `SUPABASE_SERVICE_ROLE_KEY` adı kodda okunmuyor), `NEXT_PUBLIC_SITE_URL` gerçek alan adı
+- [x] Güvenlik başlıkları, robots.txt, sitemap.xml, Open Graph, markalı 404/hata sayfaları, WCAG AA kontrast — `de172c5`
+- [x] K7: ifşa bloğu çıktı ekranında görünmüyor ve Copy'ye girmiyordu — `8c88cb3`
+- [x] Haiku önbelleği hiç çalışmıyordu (eşik 4096) — `ae84c9b`
+- [x] Davet atlatma, kiracılar arası ifşa sızıntısı, public sayfa birim hatası, eski sayfa sürümleri, günlük kullanım sınırı — `2420c8f` (0018, 0019)
+- [x] İlan silinince fotoğraflar depoda kalıyordu; silme onaysızdı — `8c01bcf`
 
 ---
 
@@ -825,4 +839,6 @@ Kayıt olarak duruyor; bir daha tartışılmaz, değişmesi gerekirse yeni bir m
 | A16.5 | Fiyatlandırma **tek para birimi (USD)**. Bölgesel fiyat beta verisinden sonra. (Sağlayıcı A16.8 ile Paddle'a değişti; para birimi kararı aynen duruyor) | Faz 3 |
 | A16.8 | Ödeme sağlayıcısı **Stripe değil Paddle**. Paddle *merchant of record*: satıcı o, faturayı o keser, satış vergisini emlakçının ülkesinde o kaydeder, toplar ve öder. Ürün küresel olduğu için (§1) bu, "her tutan pazarda ayrı vergi kaydı" ile "tek ticari ilişki" arasındaki fark. Yeni npm paketi eklenmedi: webhook imzası `node:crypto` ile doğrulanıyor | §3, §5, Faz 3 |
 | A16.6 | Model ID'leri canlı API'ye karşı doğrulandı (2026-09-22, `models.list()`): `MODELS`'teki üçü de hesapta var, tarihli `claude-haiku-4-5-20251001` dahil. Değişiklik gerekmedi. Model tablosu her değiştiğinde `tests/golden/models.live.ts` yeniden koşulur | §3 |
+| A16.9 | **Kullanım sınırı:** hesap başına kayan 24 saatte en fazla 70 çıktı zinciri (10 tam set); round-0 review'lardan sayılır, model çağrısından önce kontrol edilir, sayılamazsa reddeder. Ödeme açılınca ayrıca aktif abonelik şartı gelir (Gökhan, 2026-09-23) | `lib/ai/quota.ts`, §12 |
+| A16.10 | **Davet, profil oluşturulurken harcanır**, kayıtta değil: kod kayıt metadata'sında taşınır, `agents` INSERT tetikleyicisi atomik harcar (0018). Kayıt Supabase'in herkese açık uç noktası olduğu için sunucu eylemindeki kontrol kapı değildi | §5, 0018 |
 | A16.7 | `server-only` eklendi. K9 artık build zamanında zorlanıyor — client component'ten import build'i patlatıyor, test edildi | §15 |
