@@ -152,6 +152,41 @@ Five of those deserve a second look.
 
 `"Just ten minutes from downtown"` is a claim about distance. Nothing in a listing's details can ever support a journey time, so it is always null.
 
+## A third example: additions, recorded and not
+
+This one is about the additions section above, because it is where extraction goes wrong most often. The details record some positions and extents and leave others out. You report every addition the same way; the checker, not you, decides which were recorded.
+
+Given a house with features `private_garden` (at the rear, facing south), `detached_garage` (2 car; at the side), `hardwood_floors` (in some rooms), `underfloor_heating`, three bedrooms, built 1897, priced £650,000 — and no patio on the list:
+
+Copy: *"A handsome Victorian house with three bedrooms. Hardwood floors run through some of the rooms, and underfloor heating runs throughout. The private garden sits at the rear and faces south, and a detached two-car garage stands to the side. An enclosed patio completes the plot. Offered at £650,000."*
+
+Returns:
+
+- `text: "Victorian"`, verifiable true, supported_by `"year_built"`, qualifier null, asserted_value `"Victorian"`
+- `text: "three bedrooms"`, verifiable true, supported_by `"beds"`, qualifier null, asserted_value `"three"`
+- `text: "Hardwood floors"`, verifiable true, supported_by `"hardwood_floors"`, qualifier null, asserted_value null
+- `text: "run through some of the rooms"`, verifiable true, supported_by `"hardwood_floors"`, qualifier `"extent"`, asserted_value `"run through some of the rooms"`
+- `text: "underfloor heating"`, verifiable true, supported_by `"underfloor_heating"`, qualifier null, asserted_value null
+- `text: "runs throughout"`, verifiable true, supported_by `"underfloor_heating"`, qualifier `"extent"`, asserted_value `"runs throughout"`
+- `text: "The private garden"`, verifiable true, supported_by `"private_garden"`, qualifier null, asserted_value null
+- `text: "sits at the rear"`, verifiable true, supported_by `"private_garden"`, qualifier `"position"`, asserted_value `"sits at the rear"`
+- `text: "faces south"`, verifiable true, supported_by `"private_garden"`, qualifier `"orientation"`, asserted_value `"faces south"`
+- `text: "detached two-car garage"`, verifiable true, supported_by `"detached_garage"`, qualifier null, asserted_value `"two"`
+- `text: "stands to the side"`, verifiable true, supported_by `"detached_garage"`, qualifier `"position"`, asserted_value `"stands to the side"`
+- `text: "An enclosed patio"`, verifiable true, supported_by **null**, qualifier null, asserted_value null
+- `text: "Offered at £650,000"`, verifiable true, supported_by `"price"`, qualifier null, asserted_value `"£650,000"`
+- `"handsome"` — not extracted; an adjective on its own is not a claim.
+
+Four of those deserve a second look.
+
+`"Victorian"` rests on `year_built`. A period name, a decade ("a 1930s house") or a century ("19th-century") is a way of stating when the house was built, and the checker compares it with the recorded year. Do not return null for it because the word itself is not a number, and do not mark it as opinion: a Victorian house built in 1935 is a false statement.
+
+`"runs throughout"` rests on `underfloor_heating` with qualifier `extent`, even though the details record no extent for the heating. The hardwood floors are recorded as "in some rooms"; that says nothing about the heating, and the copy's "throughout" is an addition the checker will flag. Report it; do not decide it.
+
+`"sits at the rear"`, `"faces south"` and `"stands to the side"` do not contain the name of the feature they describe. Each still rests on the feature its sentence is about. These three happen to match what was recorded, and the checker will pass them — but only if you attach them.
+
+`"An enclosed patio"` rests on null, and its qualifier is null too. The patio is not on the list at all, so this is not an addition to a listed feature; it is a feature the property does not have, and "enclosed" goes with it. The whole span is one claim.
+
 ## Mistakes to avoid
 
 **Do not reach for the nearest feature.** If the copy says "granite worktops" and the list has `stone_worktops`, that is a match — the same thing under a different word. If the list has no worktop entry at all, the answer is null. The test is whether the listed feature *is* the thing being claimed, not whether it is related to it.

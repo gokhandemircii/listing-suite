@@ -193,7 +193,11 @@ const CHARS_PER_TOKEN = 4;
  * pointed at Haiku caches nothing at all, and the only symptom is the bill.
  */
 const MIN_CACHEABLE_TOKENS: Readonly<Record<string, number>> = {
-  "claude-haiku-4-5-20251001": 2048,
+  // 4096, not 2048. The 2048 figure this file first carried was wrong, and
+  // claim extraction — the highest-volume call in the pipeline — sat at ~3,900
+  // tokens and was never cached. Measured in the pre-launch audit: two
+  // identical calls, 0 tokens written or read from cache.
+  "claude-haiku-4-5-20251001": 4096,
 };
 
 const DEFAULT_MIN_CACHEABLE_TOKENS = 1024;
