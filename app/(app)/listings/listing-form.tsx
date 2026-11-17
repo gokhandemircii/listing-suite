@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 
-import { COUNTRIES } from "@/lib/geo/countries";
-import { countryOptions, currencyOptions } from "@/lib/geo/display";
+import { type NamedOption } from "@/lib/geo/display";
 import {
   groupByCategory,
   humanizeOption,
@@ -28,7 +27,6 @@ import {
   qualifierOptionLabel,
   type QualifierKind,
 } from "@/lib/listings/qualifiers";
-import { CURRENCIES } from "@/lib/money/currencies";
 import { interiorUnit, type UnitPreference } from "@/lib/units/convert";
 
 import {
@@ -39,9 +37,14 @@ import {
 
 const initialState: ListingFormState = { error: null, fieldErrors: {} };
 
-const fieldClass =
-  "w-full rounded-md border border-black/15 bg-transparent px-3 py-2 text-sm " +
+// Width is deliberately not part of the base. Tailwind resolves two width
+// utilities on one element by stylesheet order, not by the order they are
+// written, so "w-full w-24" rendered a one-digit box at full width.
+const fieldBase =
+  "rounded-md border border-black/15 bg-transparent px-3 py-2 text-sm " +
   "outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50";
+
+const fieldClass = `w-full ${fieldBase}`;
 
 const sectionClass = "flex flex-col gap-4";
 
@@ -59,6 +62,15 @@ type Props = {
   mode: "create" | "edit";
   listingId?: string;
   catalog: readonly CatalogFeature[];
+  /**
+   * Named and ordered on the server, not here. Intl.DisplayNames answers from
+   * whatever ICU the runtime carries, and Node's is not Chrome's: built in the
+   * browser, this list disagreed with the one onboarding renders ("Filistin"
+   * against "Filistin Bölgeleri") and the two differ again between the server
+   * pass and hydration. One source, computed once.
+   */
+  countries: readonly NamedOption[];
+  currencies: readonly NamedOption[];
   unitPreference: UnitPreference;
   initial: ListingFormInput;
   initialFeatures: readonly SelectedFeature[];
@@ -68,6 +80,8 @@ export function ListingForm({
   mode,
   listingId,
   catalog,
+  countries,
+  currencies,
   unitPreference,
   initial,
   initialFeatures,
@@ -164,7 +178,7 @@ export function ListingForm({
               defaultValue={initial.countryCode}
               className={fieldClass}
             >
-              {countryOptions(COUNTRIES).map((country) => (
+              {countries.map((country) => (
                 <option key={country.code} value={country.code}>
                   {country.name}
                 </option>
@@ -281,7 +295,7 @@ export function ListingForm({
                 aria-label="Arsa birimi"
                 value={lotUnit}
                 onChange={(event) => setLotUnit(event.target.value)}
-                className={`${fieldClass} w-32 shrink-0`}
+                className={`${fieldBase} w-32 shrink-0`}
               >
                 {LOT_UNITS.map((unit) => (
                   <option key={unit} value={unit}>
@@ -316,7 +330,7 @@ export function ListingForm({
               defaultValue={initial.currencyCode}
               className={fieldClass}
             >
-              {currencyOptions(CURRENCIES).map((currency) => (
+              {currencies.map((currency) => (
                 <option key={currency.code} value={currency.code}>
                   {currency.code} — {currency.name}
                 </option>
@@ -422,11 +436,11 @@ export function ListingForm({
                               [feature.id]: { ...current, numberValue: event.target.value },
                             }))
                           }
-                          className={`${fieldClass} w-24 py-1`}
+                          className={`${fieldBase} w-24 py-1`}
                           aria-label={`${feature.label} değeri`}
                         />
                         <span className="text-xs text-black/60 dark:text-white/50">
-                          {unitLabel(feature.valueUnit)}
+                          {unitLabel(feature.valueUnit) || "adet"}
                         </span>
                       </div>
                     )}
@@ -442,7 +456,7 @@ export function ListingForm({
                           }))
                         }
                         aria-label={`${feature.label} değeri`}
-                        className={`${fieldClass} ml-6 w-auto py-1`}
+                        className={`${fieldBase} ml-6 w-auto py-1`}
                       >
                         {(feature.valueOptions ?? []).map((option) => (
                           <option key={option} value={option}>
@@ -475,7 +489,7 @@ export function ListingForm({
                                   },
                                 }))
                               }
-                              className={`${fieldClass} w-auto py-1 text-xs`}
+                              className={`${fieldBase} w-auto py-1 text-xs`}
                             >
                               <option value="">Belirtilmedi</option>
                               {QUALIFIER_OPTIONS[kind].map((option) => (

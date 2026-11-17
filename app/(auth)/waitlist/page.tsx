@@ -1,3 +1,5 @@
+import { COUNTRIES } from "@/lib/geo/countries";
+import { countryOptions } from "@/lib/geo/display";
 import Link from "next/link";
 
 import { WaitlistForm } from "./waitlist-form";
@@ -18,7 +20,7 @@ export default function WaitlistPage() {
         Adresinizi bırakın, yer açıldığında size bir kod gönderelim.
       </p>
 
-      <WaitlistForm />
+      <WaitlistForm countries={countryOptions(COUNTRIES)} />
 
       <p className="mt-6 text-sm text-black/60 dark:text-white/60">
         Kodunuz zaten var mı?{" "}

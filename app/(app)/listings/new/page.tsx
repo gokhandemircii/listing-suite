@@ -1,5 +1,8 @@
 import { redirect } from "next/navigation";
 
+import { COUNTRIES } from "@/lib/geo/countries";
+import { countryOptions, currencyOptions } from "@/lib/geo/display";
+import { CURRENCIES } from "@/lib/money/currencies";
 import { createClient } from "@/lib/supabase/server";
 import { interiorUnit, type UnitPreference } from "@/lib/units/convert";
 
@@ -40,6 +43,8 @@ export default async function NewListingPage() {
         <ListingForm
           mode="create"
           catalog={catalog}
+          countries={countryOptions(COUNTRIES)}
+          currencies={currencyOptions(CURRENCIES)}
           unitPreference={unitPreference}
           initialFeatures={[]}
           initial={{

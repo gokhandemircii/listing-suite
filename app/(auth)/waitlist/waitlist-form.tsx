@@ -2,8 +2,7 @@
 
 import { useActionState } from "react";
 
-import { COUNTRIES } from "@/lib/geo/countries";
-import { countryOptions } from "@/lib/geo/display";
+import { type NamedOption } from "@/lib/geo/display";
 
 import { joinWaitlist, type WaitlistState } from "./actions";
 
@@ -13,7 +12,8 @@ const fieldClass =
   "w-full rounded-md border border-black/15 bg-transparent px-3 py-2 text-sm " +
   "outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50";
 
-export function WaitlistForm() {
+/** Country names come from the server; see the note in ListingForm. */
+export function WaitlistForm({ countries }: { countries: readonly NamedOption[] }) {
   const [state, formAction, pending] = useActionState(joinWaitlist, initialState);
 
   if (state.joined) {
@@ -49,7 +49,7 @@ export function WaitlistForm() {
         </label>
         <select id="countryCode" name="countryCode" defaultValue="" className={fieldClass}>
           <option value="">Belirtmek istemiyorum</option>
-          {countryOptions(COUNTRIES).map((country) => (
+          {countries.map((country) => (
             <option key={country.code} value={country.code}>
               {country.name}
             </option>

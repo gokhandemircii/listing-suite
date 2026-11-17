@@ -1,5 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 
+import { COUNTRIES } from "@/lib/geo/countries";
+import { countryOptions, currencyOptions } from "@/lib/geo/display";
+import { CURRENCIES } from "@/lib/money/currencies";
 import { systemLines } from "@/lib/ai/system-lines";
 import { createClient } from "@/lib/supabase/server";
 import type { UnitPreference } from "@/lib/units/convert";
@@ -90,6 +93,8 @@ export default async function ListingPage({
           mode="edit"
           listingId={listing.id}
           catalog={catalog}
+          countries={countryOptions(COUNTRIES)}
+          currencies={currencyOptions(CURRENCIES)}
           unitPreference={unitPreference}
           initial={toFormValues(listing, unitPreference)}
           initialFeatures={selectedFeatures}
