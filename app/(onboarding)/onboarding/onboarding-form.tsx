@@ -28,7 +28,7 @@ export function OnboardingForm({ countries, currencies }: Props) {
     <form action={formAction} className="flex flex-col gap-5">
       <div className="flex flex-col gap-1.5">
         <label htmlFor="fullName" className="text-sm font-medium">
-          Your name
+          Adınız soyadınız
         </label>
         <input
           id="fullName"
@@ -40,13 +40,13 @@ export function OnboardingForm({ countries, currencies }: Props) {
           className={fieldClass}
         />
         <p className="text-xs text-black/60 dark:text-white/50">
-          Appears on the documents you hand to clients.
+          Müşterilerinize verdiğiniz belgelerde görünür.
         </p>
       </div>
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="countryCode" className="text-sm font-medium">
-          Where you work
+          Çalıştığınız ülke
         </label>
         <select
           id="countryCode"
@@ -56,7 +56,7 @@ export function OnboardingForm({ countries, currencies }: Props) {
           className={fieldClass}
         >
           <option value="" disabled>
-            Select a country
+            Ülke seçin
           </option>
           {countries.map((country) => (
             <option key={country.code} value={country.code}>
@@ -65,13 +65,13 @@ export function OnboardingForm({ countries, currencies }: Props) {
           ))}
         </select>
         <p className="text-xs text-black/60 dark:text-white/50">
-          Sets the default for new listings. You can list in any country.
+          Yeni ilanlar için varsayılanı belirler. Dilediğiniz ülkede ilan girebilirsiniz.
         </p>
       </div>
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="currencyCode" className="text-sm font-medium">
-          Currency
+          Para birimi
         </label>
         <select
           id="currencyCode"
@@ -81,7 +81,7 @@ export function OnboardingForm({ countries, currencies }: Props) {
           className={fieldClass}
         >
           <option value="" disabled>
-            Select a currency
+            Para birimi seçin
           </option>
           {currencies.map((currency) => (
             <option key={currency.code} value={currency.code}>
@@ -92,7 +92,7 @@ export function OnboardingForm({ countries, currencies }: Props) {
       </div>
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-sm font-medium">Measurements</legend>
+        <legend className="mb-1 text-sm font-medium">Ölçü birimi</legend>
         <label className="flex items-center gap-2 text-sm">
           <input
             type="radio"
@@ -100,28 +100,28 @@ export function OnboardingForm({ countries, currencies }: Props) {
             value="metric"
             defaultChecked
           />
-          Metric — square metres
+          Metrik — metrekare (m²)
         </label>
         <label className="flex items-center gap-2 text-sm">
           <input type="radio" name="unitPreference" value="imperial" />
-          Imperial — square feet
+          Emperyal — square feet (ft²)
         </label>
         <p className="text-xs text-black/60 dark:text-white/50">
-          How you enter and read sizes. Changing it later reformats what you see,
-          it does not change any listing.
+          Alanları nasıl girip okuduğunuz. Sonradan değiştirmek yalnız gördüğünüz
+          biçimi etkiler, hiçbir ilanı değiştirmez.
         </p>
       </fieldset>
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="phone" className="text-sm font-medium">
-          Phone <span className="font-normal text-black/60 dark:text-white/50">(optional)</span>
+          Telefon <span className="font-normal text-black/60 dark:text-white/50">(isteğe bağlı)</span>
         </label>
         <input
           id="phone"
           name="phone"
           type="tel"
           autoComplete="tel"
-          placeholder="+14155550100"
+          placeholder="+905321234567"
           className={fieldClass}
         />
       </div>
@@ -137,7 +137,7 @@ export function OnboardingForm({ countries, currencies }: Props) {
         disabled={pending}
         className="rounded-md bg-foreground px-3 py-2 text-sm font-medium text-background disabled:opacity-50"
       >
-        {pending ? "Saving…" : "Continue"}
+        {pending ? "Kaydediliyor…" : "Devam et"}
       </button>
     </form>
   );

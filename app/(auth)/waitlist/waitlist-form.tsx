@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 
 import { COUNTRIES } from "@/lib/geo/countries";
+import { countryOptions } from "@/lib/geo/display";
 
 import { joinWaitlist, type WaitlistState } from "./actions";
 
@@ -18,8 +19,7 @@ export function WaitlistForm() {
   if (state.joined) {
     return (
       <p role="status" className="text-sm">
-        You are on the list. We will send an invite code to that address when
-        there is room.
+        Listeye eklendiniz. Yer açıldığında bu adrese bir davet kodu göndereceğiz.
       </p>
     );
   }
@@ -28,7 +28,7 @@ export function WaitlistForm() {
     <form action={formAction} className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
         <label htmlFor="email" className="text-sm font-medium">
-          Email
+          E-posta
         </label>
         <input
           id="email"
@@ -42,14 +42,14 @@ export function WaitlistForm() {
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="countryCode" className="text-sm font-medium">
-          Where you work{" "}
+          Çalıştığınız ülke{" "}
           <span className="font-normal text-black/60 dark:text-white/50">
-            (optional)
+            (isteğe bağlı)
           </span>
         </label>
         <select id="countryCode" name="countryCode" defaultValue="" className={fieldClass}>
-          <option value="">Rather not say</option>
-          {COUNTRIES.map((country) => (
+          <option value="">Belirtmek istemiyorum</option>
+          {countryOptions(COUNTRIES).map((country) => (
             <option key={country.code} value={country.code}>
               {country.name}
             </option>
@@ -59,9 +59,9 @@ export function WaitlistForm() {
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="note" className="text-sm font-medium">
-          Anything you want us to know{" "}
+          Bilmemizi istediğiniz bir şey{" "}
           <span className="font-normal text-black/60 dark:text-white/50">
-            (optional)
+            (isteğe bağlı)
           </span>
         </label>
         <textarea
@@ -84,7 +84,7 @@ export function WaitlistForm() {
         disabled={pending}
         className="rounded-md bg-foreground px-3 py-2 text-sm font-medium text-background disabled:opacity-50"
       >
-        {pending ? "Adding you…" : "Join the waitlist"}
+        {pending ? "Ekleniyor…" : "Bekleme listesine katıl"}
       </button>
     </form>
   );

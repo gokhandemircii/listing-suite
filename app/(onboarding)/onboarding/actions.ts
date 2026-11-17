@@ -15,13 +15,13 @@ import { createClient } from "@/lib/supabase/server";
  * block (K7) instead of the template the agent expected.
  */
 const profile = z.object({
-  fullName: z.string().trim().min(1, "Enter your name.").max(120),
+  fullName: z.string().trim().min(1, "Adınızı ve soyadınızı girin.").max(120),
   countryCode: z
     .string()
-    .refine((value) => COUNTRY_CODES.has(value), "Choose a country."),
+    .refine((value) => COUNTRY_CODES.has(value), "Bir ülke seçin."),
   currencyCode: z
     .string()
-    .refine((value) => CURRENCY_CODES.has(value), "Choose a currency."),
+    .refine((value) => CURRENCY_CODES.has(value), "Bir para birimi seçin."),
   unitPreference: z.enum(["metric", "imperial"]),
   phone: z
     .string()
@@ -29,7 +29,7 @@ const profile = z.object({
     .transform((value) => (value === "" ? null : value))
     .refine(
       (value) => value === null || /^\+[1-9]\d{1,14}$/.test(value),
-      "Use international format, starting with + and your country code.",
+      "Uluslararası biçimde yazın: + ve ülke kodu ile başlasın.",
     ),
 });
 
@@ -48,7 +48,7 @@ export async function completeOnboarding(
   });
 
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check your details." };
+    return { error: parsed.error.issues[0]?.message ?? "Girdiğiniz bilgileri kontrol edin." };
   }
 
   const supabase = await createClient();
@@ -73,10 +73,10 @@ export async function completeOnboarding(
     if (error.message.includes("invite_required")) {
       return {
         error:
-          "Your account does not have a usable invite code. Listing Suite is in a closed beta — join the waitlist and we will send you one.",
+          "Hesabınızda kullanılabilir bir davet kodu yok. Listing Suite kapalı betada — bekleme listesine katılın, size bir kod gönderelim.",
       };
     }
-    return { error: "We could not save your profile. Please try again." };
+    return { error: "Profiliniz kaydedilemedi. Lütfen tekrar deneyin." };
   }
 
   revalidatePath("/", "layout");

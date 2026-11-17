@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 export type FeedbackState = { error: string | null; sent: boolean };
 
 const payload = z.object({
-  message: z.string().trim().min(1, "Write something first.").max(4000),
+  message: z.string().trim().min(1, "Önce bir şeyler yazın.").max(4000),
   page: z.string().max(200),
 });
 
@@ -26,7 +26,7 @@ export async function sendFeedback(
   const { data: claims } = await supabase.auth.getClaims();
   const userId = claims?.claims?.sub;
   if (typeof userId !== "string") {
-    return { error: "Your session expired. Sign in again.", sent: false };
+    return { error: "Oturumunuzun süresi doldu. Tekrar giriş yapın.", sent: false };
   }
 
   const parsed = payload.safeParse({
@@ -36,7 +36,7 @@ export async function sendFeedback(
 
   if (!parsed.success) {
     return {
-      error: parsed.error.issues[0]?.message ?? "Write something first.",
+      error: parsed.error.issues[0]?.message ?? "Önce bir şeyler yazın.",
       sent: false,
     };
   }
@@ -48,7 +48,7 @@ export async function sendFeedback(
   });
 
   if (error) {
-    return { error: "That did not send. Try again.", sent: false };
+    return { error: "Gönderilemedi. Tekrar deneyin.", sent: false };
   }
 
   return { error: null, sent: true };

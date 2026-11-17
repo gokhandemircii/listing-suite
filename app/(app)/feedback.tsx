@@ -25,7 +25,7 @@ export function Feedback() {
         onClick={() => setOpen(true)}
         className="fixed bottom-4 right-4 rounded-full border border-black/15 bg-background px-4 py-2 text-xs shadow-sm hover:border-black/40 dark:border-white/20 dark:hover:border-white/50"
       >
-        Send feedback
+        Geri bildirim gönder
       </button>
     );
   }
@@ -33,19 +33,19 @@ export function Feedback() {
   return (
     <div className="fixed bottom-4 right-4 w-80 rounded-md border border-black/15 bg-background p-4 shadow-lg dark:border-white/20">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-sm font-medium">Send feedback</p>
+        <p className="text-sm font-medium">Geri bildirim gönder</p>
         <button
           type="button"
           onClick={() => setOpen(false)}
           className="text-xs text-black/60 underline underline-offset-4 dark:text-white/50"
         >
-          Close
+          Kapat
         </button>
       </div>
 
       {state.sent ? (
         <p role="status" className="mt-3 text-sm">
-          Thank you — that reached us. Say more any time.
+          Teşekkürler — bize ulaştı. Dilediğiniz zaman yine yazın.
         </p>
       ) : (
         <form action={formAction} className="mt-3 flex flex-col gap-3">
@@ -55,7 +55,7 @@ export function Feedback() {
             rows={4}
             maxLength={4000}
             required
-            placeholder="What is wrong, what is missing, what surprised you."
+            placeholder="Ne ters gitti, ne eksik, sizi ne şaşırttı."
             className="w-full rounded-md border border-black/15 bg-transparent px-3 py-2 text-sm outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50"
           />
 
@@ -70,7 +70,7 @@ export function Feedback() {
             disabled={pending}
             className="self-start rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background disabled:opacity-50"
           >
-            {pending ? "Sending…" : "Send"}
+            {pending ? "Gönderiliyor…" : "Gönder"}
           </button>
         </form>
       )}

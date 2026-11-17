@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 export type WaitlistState = { error: string | null; joined: boolean };
 
 const payload = z.object({
-  email: z.email("Enter a valid email address."),
+  email: z.email("Geçerli bir e-posta adresi girin."),
   countryCode: z.string(),
   note: z.string().max(500),
 });
@@ -25,7 +25,7 @@ export async function joinWaitlist(
 
   if (!parsed.success) {
     return {
-      error: parsed.error.issues[0]?.message ?? "Check your details.",
+      error: parsed.error.issues[0]?.message ?? "Girdiğiniz bilgileri kontrol edin.",
       joined: false,
     };
   }
@@ -44,7 +44,7 @@ export async function joinWaitlist(
   // on it" would turn this form into a way of testing whether a given address
   // signed up.
   if (error && error.code !== "23505") {
-    return { error: "We could not add you just now. Try again.", joined: false };
+    return { error: "Şu anda eklenemedi. Tekrar deneyin.", joined: false };
   }
 
   return { error: null, joined: true };

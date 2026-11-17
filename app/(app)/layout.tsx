@@ -51,19 +51,19 @@ export default async function AppLayout({
             href="/brand"
             className="text-sm text-black/60 hover:text-black dark:text-white/60 dark:hover:text-white"
           >
-            Brand
+            Marka
           </Link>
           <Link
             href="/settings/billing"
             className="text-sm text-black/60 hover:text-black dark:text-white/60 dark:hover:text-white"
           >
-            Billing
+            Abonelik
           </Link>
           <Link
             href="/settings/disclosure"
             className="text-sm text-black/60 hover:text-black dark:text-white/60 dark:hover:text-white"
           >
-            Disclosure
+            Zorunlu bilgiler
           </Link>
         </nav>
         <div className="flex min-w-0 items-center gap-4">
@@ -74,7 +74,7 @@ export default async function AppLayout({
           )}
           <form action={signOut}>
             <button type="submit" className="text-sm underline underline-offset-4">
-              Sign out
+              Çıkış yap
             </button>
           </form>
         </div>
