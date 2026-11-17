@@ -349,9 +349,9 @@ export function Photos({
         )}
 
         <p className="text-xs text-black/60 dark:text-white/50">
-          If a third party virtually staged a photo, say so. Staged photos are
-          labelled wherever they appear in marketing and a line is added to the
-          listing copy.
+          Bir fotoğrafı üçüncü bir taraf sanal olarak döşediyse bunu belirtin.
+          Döşenmiş fotoğraflar pazarlama çıktılarının hepsinde etiketlenir ve
+          ilan metnine bir satır eklenir.
         </p>
 
         {error && (

@@ -36,7 +36,7 @@ export async function GET(
 
   const url = new URL(request.url);
   const listingId = url.searchParams.get("listing") ?? "";
-  if (listingId === "") return new Response("Bad request", { status: 400 });
+  if (listingId === "") return new Response("Geçersiz istek", { status: 400 });
 
   if (type === "photo") return exportPhoto(supabase, url, listingId);
   if (type === "flyer") return exportFlyer(supabase, url, listingId, userId);
@@ -87,7 +87,7 @@ async function exportPhoto(
   const set = url.searchParams.get("set");
 
   if (photoId === "" || (set !== "portal" && set !== "marketing")) {
-    return new Response("Bad request", { status: 400 });
+    return new Response("Geçersiz istek", { status: 400 });
   }
 
   const ordered = await loadOrderedPhotos(supabase, listingId);

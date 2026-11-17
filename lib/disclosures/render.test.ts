@@ -102,7 +102,7 @@ describe("missingRequiredFields", () => {
         brokerage_name: "",
         license_number: "   ",
       }),
-    ).toEqual(["Brokerage name", "Your license number"]);
+    ).toEqual(["Ofis adı (brokerage)", "Lisans numaranız"]);
   });
 
   it("ignores optional fields", () => {

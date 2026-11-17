@@ -5,27 +5,27 @@ export const us: DisclosureTemplate = {
   fields: [
     {
       key: "brokerage_name",
-      label: "Brokerage name",
+      label: "Ofis adı (brokerage)",
       required: true,
       maxLength: 120,
     },
     {
       key: "license_number",
-      label: "Your license number",
+      label: "Lisans numaranız",
       required: true,
       maxLength: 60,
     },
     {
       key: "brokerage_license_number",
-      label: "Brokerage license number",
-      hint: "Leave blank if you do not publish it.",
+      label: "Ofisin lisans numarası",
+      hint: "Yayımlamıyorsanız boş bırakın.",
       required: false,
       maxLength: 60,
     },
     {
       key: "equal_housing",
-      label: "Closing line",
-      hint: "Edit or clear it — this is your wording, not ours.",
+      label: "Kapanış satırı",
+      hint: "Değiştirin ya da silin — bu satır bizim değil, sizin ifadeniz.",
       required: false,
       defaultValue: "Equal Housing Opportunity",
       maxLength: 120,

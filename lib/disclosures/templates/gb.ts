@@ -5,22 +5,22 @@ export const gb: DisclosureTemplate = {
   fields: [
     {
       key: "agency_name",
-      label: "Agency name",
-      hint: "As you trade, including any trading-as name.",
+      label: "Acente adı",
+      hint: "Ticarette kullandığınız ad; varsa “trading as” adıyla birlikte.",
       required: true,
       maxLength: 120,
     },
     {
       key: "redress_scheme",
-      label: "Redress scheme",
-      hint: "The scheme your agency belongs to.",
+      label: "Şikâyet kurumu (redress scheme)",
+      hint: "Acentenizin üye olduğu kurum.",
       required: true,
       defaultValue: "The Property Ombudsman",
       maxLength: 120,
     },
     {
       key: "company_number",
-      label: "Company number",
+      label: "Şirket numarası",
       required: false,
       maxLength: 40,
     },

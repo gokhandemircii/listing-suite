@@ -5,13 +5,13 @@ export const au: DisclosureTemplate = {
   fields: [
     {
       key: "agency_name",
-      label: "Agency name",
+      label: "Acente adı",
       required: true,
       maxLength: 120,
     },
     {
       key: "licence_number",
-      label: "Licence number",
+      label: "Lisans numarası",
       required: true,
       maxLength: 60,
     },

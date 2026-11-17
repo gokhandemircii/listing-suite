@@ -151,7 +151,7 @@ export function DisclosureForm({
       )}
       {state.saved && !state.error && (
         <p role="status" className="text-sm text-green-700 dark:text-green-400">
-          Saved.
+          Kaydedildi.
         </p>
       )}
 

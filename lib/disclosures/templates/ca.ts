@@ -5,14 +5,14 @@ export const ca: DisclosureTemplate = {
   fields: [
     {
       key: "brokerage_name",
-      label: "Brokerage name",
+      label: "Ofis adı (brokerage)",
       required: true,
       maxLength: 120,
     },
     {
       key: "registration_number",
-      label: "Your registration or licence number",
-      hint: "Regulators differ by province — use whatever yours issues.",
+      label: "Kayıt ya da lisans numaranız",
+      hint: "Düzenleyici kurum eyalete göre değişir; sizinkinin verdiği numarayı yazın.",
       required: true,
       maxLength: 60,
     },

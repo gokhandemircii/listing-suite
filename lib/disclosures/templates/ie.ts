@@ -5,13 +5,13 @@ export const ie: DisclosureTemplate = {
   fields: [
     {
       key: "agency_name",
-      label: "Agency name",
+      label: "Acente adı",
       required: true,
       maxLength: 120,
     },
     {
       key: "psra_licence_number",
-      label: "PSRA licence number",
+      label: "PSRA lisans numarası",
       required: true,
       maxLength: 60,
     },

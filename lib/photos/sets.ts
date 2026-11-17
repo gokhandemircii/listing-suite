@@ -70,7 +70,7 @@ export function marketingSet(photos: readonly PhotoForSet[]): MarketingPhoto[] {
 
 /** The line added to listing copy when any photo was staged (K6). */
 export const VIRTUALLY_STAGED_NOTICE =
-  "Some photographs of this property have been virtually staged.";
+  "Bu ilandaki bazı fotoğraflar sanal olarak döşenmiştir.";
 
 export function needsStagedNotice(photos: readonly PhotoForSet[]): boolean {
   return photos.some((photo) => photo.isVirtuallyStaged);

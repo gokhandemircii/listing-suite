@@ -16,7 +16,7 @@
  * Pure module: geometry and markup only, no image library.
  */
 
-export const STAGED_LABEL_TEXT = "VIRTUALLY STAGED";
+export const STAGED_LABEL_TEXT = "SANAL DÖŞEME";
 
 export type LabelGeometry = {
   fontSize: number;

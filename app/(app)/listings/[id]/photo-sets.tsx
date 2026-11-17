@@ -46,7 +46,7 @@ export function PhotoSets({
           title="Pazarlama seti"
           hint={
             staged > 0
-              ? `Bunların ${staged} tanesinde "Virtually Staged" etiketi var.`
+              ? `Bunların ${staged} tanesinde “SANAL DÖŞEME” etiketi var.`
               : "Kendi kanallarınız için; burada marka öğesi kullanabilirsiniz."
           }
         />

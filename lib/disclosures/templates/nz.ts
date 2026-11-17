@@ -5,20 +5,20 @@ export const nz: DisclosureTemplate = {
   fields: [
     {
       key: "agency_name",
-      label: "Agency name",
+      label: "Acente adı",
       required: true,
       maxLength: 120,
     },
     {
       key: "licence_number",
-      label: "Licence number",
+      label: "Lisans numarası",
       required: false,
       maxLength: 60,
     },
     {
       key: "licence_statement",
-      label: "Licensing line",
-      hint: "Edit or clear it — this is your wording, not ours.",
+      label: "Lisans satırı",
+      hint: "Değiştirin ya da silin — bu satır bizim değil, sizin ifadeniz.",
       required: false,
       defaultValue: "Licensed under the Real Estate Agents Act 2008",
       maxLength: 160,
