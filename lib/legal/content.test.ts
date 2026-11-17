@@ -103,10 +103,24 @@ describe("K3: nothing claims compliance", () => {
     }
   });
 
-  it("does not ban the word compliance outright", () => {
-    // The required sentence contains it. The rule was never about the word.
-    expect(NO_LEGAL_ADVICE_SENTENCE.toLowerCase()).toContain("compliance");
+  it("does not ban the word uygunluk outright", () => {
+    // The required sentence has to use it in order to say we do not assess
+    // it. The rule was never about the word.
+    expect(NO_LEGAL_ADVICE_SENTENCE.toLocaleLowerCase("tr")).toContain(
+      "uygunluk",
+    );
+    expect(FORBIDDEN_CLAIMS).not.toContain("uygunluk");
+    expect(FORBIDDEN_CLAIMS).not.toContain("uygun");
     expect(FORBIDDEN_CLAIMS).not.toContain("compliance");
+  });
+
+  it("keeps the required sentence clear of the forbidden collocations", () => {
+    // The sentence and the list sit one inflection apart: "mevzuatına
+    // uygunluk" versus the banned "mevzuata uygun". That is close enough that
+    // a later rewording could collide and fail the sweep on the very sentence
+    // section 12 demands, so both are pinned here rather than left to luck.
+    expect(claimsIn(NO_LEGAL_ADVICE_SENTENCE)).toEqual([]);
+    expect(claimsIn(DRAFTS_SENTENCE)).toEqual([]);
   });
 });
 
@@ -171,18 +185,31 @@ describe("the documents are readable", () => {
   });
 
   it("tells an agent that the staging question is theirs to answer (K6)", () => {
-    const lowered = fullText(TERMS).toLowerCase();
-    expect(lowered).toContain("virtually staged");
-    expect(lowered).toContain("your responsibility");
+    const lowered = fullText(TERMS).toLocaleLowerCase("tr");
+    expect(lowered).toContain("sanal olarak döşenip döşenmediği");
+    expect(lowered).toContain("bu soru atlanamaz");
+    expect(lowered).toContain("sizin sorumluluğunuzdadır");
   });
 
   it("says photographs are never edited (K1)", () => {
-    const lowered = fullText(TERMS).toLowerCase();
-    expect(lowered).toContain("never edited");
+    const lowered = fullText(TERMS).toLocaleLowerCase("tr");
+    expect(lowered).toContain("pikseline asla dokunulmaz");
   });
 
   it("is honest that check records are not editable (K4)", () => {
-    const lowered = fullText(PRIVACY).toLowerCase();
-    expect(lowered).toContain("written once and never edited");
+    const lowered = fullText(PRIVACY).toLocaleLowerCase("tr");
+    expect(lowered).toContain("bir kez yazılır ve hiç değiştirilmez");
+  });
+
+  it("names the controller and the transfer abroad, which KVKK requires", () => {
+    // The two duties a translated GDPR notice would have dropped. The
+    // controller is a visible placeholder on purpose (see content.ts); this
+    // test fails the day someone removes the mention rather than filling it.
+    const lowered = fullText(PRIVACY).toLocaleLowerCase("tr");
+    expect(lowered).toContain("veri sorumlusu");
+    expect(lowered).toContain("yurt dışına aktarım");
+    for (const processor of ["supabase", "anthropic", "vercel"]) {
+      expect(lowered, processor).toContain(processor);
+    }
   });
 });

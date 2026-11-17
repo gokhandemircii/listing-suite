@@ -41,7 +41,7 @@ export async function GET(
   if (type === "photo") return exportPhoto(supabase, url, listingId);
   if (type === "flyer") return exportFlyer(supabase, url, listingId, userId);
 
-  return new Response("Not found", { status: 404 });
+  return new Response("Bulunamadı", { status: 404 });
 }
 
 async function loadOrderedPhotos(
@@ -93,10 +93,10 @@ async function exportPhoto(
   const ordered = await loadOrderedPhotos(supabase, listingId);
   const position = ordered.findIndex((photo) => photo.id === photoId);
   const photo = ordered[position];
-  if (!photo) return new Response("Not found", { status: 404 });
+  if (!photo) return new Response("Bulunamadı", { status: 404 });
 
   const stored = await downloadBytes(supabase, PHOTO_BUCKET, photo.storagePath);
-  if (!stored) return new Response("Not found", { status: 404 });
+  if (!stored) return new Response("Bulunamadı", { status: 404 });
 
   let bytes: Uint8Array;
   try {
@@ -106,7 +106,7 @@ async function exportPhoto(
         : await renderMarketingPhoto(stored, photo.isVirtuallyStaged);
   } catch (cause) {
     console.error(`[export] could not render ${set} photo: ${String(cause)}`);
-    return new Response("Could not prepare that photo", { status: 500 });
+    return new Response("Fotoğraf hazırlanamadı", { status: 500 });
   }
 
   // The set's order decides the name, so a folder of downloads sorts the way
@@ -136,8 +136,8 @@ async function exportFlyer(
   if (!loaded.ok) {
     return new Response(
       loaded.reason === "missing_disclosure"
-        ? "Add your disclosure block before exporting."
-        : "Not found",
+        ? "Dışa aktarmadan önce zorunlu bilgi bloğunuzu tanımlayın."
+        : "Bulunamadı",
       { status: loaded.reason === "missing_disclosure" ? 409 : 404 },
     );
   }
@@ -214,7 +214,7 @@ async function exportFlyer(
     });
   } catch (cause) {
     console.error(`[export] flyer render failed: ${String(cause)}`);
-    return new Response("Could not build that flyer", { status: 500 });
+    return new Response("Broşür oluşturulamadı", { status: 500 });
   }
 
   const slug = (content.addressLines[0] ?? "listing")

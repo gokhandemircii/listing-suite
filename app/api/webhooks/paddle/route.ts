@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
     // gives us a window to add the missing price mapping; acknowledging would
     // lose a paying customer silently.
     console.error(`[paddle] could not use a verified event: ${parsed.reason}`);
-    return new Response("Could not process that event", { status: 500 });
+    return new Response("Olay işlenemedi", { status: 500 });
   }
 
   const { update } = parsed;
@@ -83,11 +83,11 @@ export async function POST(request: NextRequest) {
 
     if (error) {
       console.error(`[paddle] could not record the subscription: ${error.message}`);
-      return new Response("Could not record that", { status: 500 });
+      return new Response("Kayıt yapılamadı", { status: 500 });
     }
   } catch (cause) {
     console.error(`[paddle] webhook failed: ${String(cause)}`);
-    return new Response("Could not record that", { status: 500 });
+    return new Response("Kayıt yapılamadı", { status: 500 });
   }
 
   return new Response(null, { status: 204 });

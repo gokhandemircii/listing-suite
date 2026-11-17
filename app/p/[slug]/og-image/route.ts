@@ -28,7 +28,7 @@ export async function GET(
     .select("id")
     .eq("slug", slug)
     .maybeSingle();
-  if (!listing) return new Response("Not found", { status: 404 });
+  if (!listing) return new Response("Bulunamadı", { status: 404 });
 
   const { data: rows } = await supabase
     .from("listing_photos")
@@ -46,10 +46,10 @@ export async function GET(
       roomLabel: null,
     })),
   );
-  if (!lead) return new Response("Not found", { status: 404 });
+  if (!lead) return new Response("Bulunamadı", { status: 404 });
 
   const { data: file } = await supabase.storage.from(PHOTO_BUCKET).download(lead.storagePath);
-  if (!file) return new Response("Not found", { status: 404 });
+  if (!file) return new Response("Bulunamadı", { status: 404 });
 
   try {
     const stored = new Uint8Array(await file.arrayBuffer());
@@ -64,6 +64,6 @@ export async function GET(
     });
   } catch (cause) {
     console.error(`[og-image] could not render: ${String(cause)}`);
-    return new Response("Could not prepare that image", { status: 500 });
+    return new Response("Görsel hazırlanamadı", { status: 500 });
   }
 }

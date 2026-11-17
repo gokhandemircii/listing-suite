@@ -15,7 +15,7 @@ const payload = z.discriminatedUnion("mode", [
   }),
   z.object({
     mode: z.literal("free_text"),
-    text: z.string().trim().min(1, "Write the block you want printed.").max(2000),
+    text: z.string().trim().min(1, "Basılmasını istediğiniz bloğu yazın.").max(2000),
   }),
 ]);
 

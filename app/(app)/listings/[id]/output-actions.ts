@@ -117,7 +117,7 @@ export async function generateOutputs(
         ...EMPTY_OUTPUTS_STATE,
         needsDisclosure: true,
         error:
-          "Add your disclosure block first — it is printed under everything you generate.",
+          "Önce zorunlu bilgi bloğunuzu tanımlayın — ürettiğiniz her metnin altına basılır.",
       };
     }
     return failure("İlan bulunamadı.");
@@ -237,7 +237,7 @@ export async function editOutput(
     type: formData.get("type"),
     body: formData.get("body"),
   });
-  if (!parsed.success) return failure("Write something before saving.");
+  if (!parsed.success) return failure("Kaydetmeden önce bir şeyler yazın.");
 
   const loaded = await loadListingContext(
     current.supabase,

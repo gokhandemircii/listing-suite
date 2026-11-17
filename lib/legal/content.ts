@@ -7,7 +7,11 @@
  * words are the part that matters.
  *
  * These are a draft. Section 12 requires a lawyer to read them before general
- * release, and nothing here is a substitute for that.
+ * release, and nothing here is a substitute for that. The privacy notice is
+ * now a KVKK aydinlatma metni rather than a translated GDPR notice (A16.11):
+ * Turkish law names different duties, and the one it is strictest about —
+ * naming the controller, and disclosing transfer abroad — are the two a
+ * translation would have dropped.
  */
 
 export type LegalSection = { heading: string; paragraphs: string[] };
@@ -19,134 +23,173 @@ export type LegalDocument = {
   sections: LegalSection[];
 };
 
+/**
+ * The data controller, named once so every mention stays in step.
+ *
+ * KVKK requires the notice to name the veri sorumlusu with real contact
+ * details. Inventing them would make this a forged legal document, so it
+ * ships as a placeholder the page shows plainly — a reader can see it is
+ * unfilled, which is honest, where a plausible invented name would not be.
+ * Fill it before the beta opens to anyone outside the team (section 12).
+ */
+export const DATA_CONTROLLER =
+  "[VERİ SORUMLUSU — unvan, adres ve e-posta girilecek]";
+
 /** Section 12 requires this sentence, exactly. */
 export const DRAFTS_SENTENCE =
-  "Outputs are drafts. Review before publishing is the user's responsibility.";
+  "Üretilen metinler taslaktır. Yayımlamadan önce gözden geçirmek kullanıcının sorumluluğundadır.";
 
-/** Section 12 requires this sentence, exactly. */
+/**
+ * Section 12 requires this sentence, exactly.
+ *
+ * It has to use the word "uygunluk" in order to say we do not assess it,
+ * which is exactly why FORBIDDEN_CLAIMS holds collocations rather than the
+ * bare word. The inflected form here — "mevzuatına uygunluk" — does not
+ * contain the forbidden substring "mevzuata uygun", and a test pins that, so
+ * a later rewording cannot collide with K3 silently.
+ */
 export const NO_LEGAL_ADVICE_SENTENCE =
-  "This product does not provide legal advice and does not assess compliance with the law of any country.";
+  "Bu ürün hukuki danışmanlık vermez ve hiçbir ülkenin mevzuatına uygunluk değerlendirmesi yapmaz.";
 
 export const TERMS: LegalDocument = {
-  title: "Terms of use",
+  title: "Kullanım şartları",
   summary:
-    "What this service does, what it does not do, and what stays your responsibility.",
+    "Bu hizmetin ne yaptığı, ne yapmadığı ve neyin sizin sorumluluğunuzda kaldığı.",
   sections: [
     {
-      heading: "What this service is",
+      heading: "Bu hizmet nedir",
       paragraphs: [
-        "Listing Suite takes the details of a property you are marketing and writes the text and documents you need to publish it: a listing description, a short description, social captions, a reel script, an email, a viewing invitation, a single-property page and a printable flyer.",
-        "You enter the details once. Everything the service produces is written from those details and from nothing else.",
+        "Listing Suite, pazarlamakta olduğunuz bir mülkün bilgilerini alır ve o mülkü yayına almak için gereken metinleri ve belgeleri yazar: ilan metni, kısa açıklama, sosyal medya metinleri, reels senaryosu, e-posta, görüntüleme daveti, tek mülk sayfası ve yazdırılabilir broşür.",
+        "Bilgileri bir kez girersiniz. Hizmetin ürettiği her şey yalnızca o bilgilerden yazılır, başka hiçbir kaynaktan değil.",
       ],
     },
     {
-      heading: "Outputs are drafts",
+      heading: "Üretilen metinler taslaktır",
       paragraphs: [
         DRAFTS_SENTENCE,
-        "Read every output before you publish it, and change anything that is not right. You know the property and your market; the service does not. Publishing is an action you take, not one the service takes for you.",
-        "The service is written to describe the property rather than the person who might live in it. That is a writing standard we hold ourselves to, and it is not a statement about the law.",
+        "Yayımlamadan önce her çıktıyı okuyun ve doğru olmayan her şeyi değiştirin. Mülkü ve pazarınızı siz bilirsiniz, hizmet bilmez. Yayımlamak sizin yaptığınız bir iştir, hizmetin sizin yerinize yaptığı bir iş değil.",
+        "Hizmet, evde kimin oturacağını değil mülkü anlatacak şekilde yazar. Bu, kendimize koyduğumuz bir yazım standardıdır; hukuk hakkında bir beyan değildir.",
       ],
     },
     {
-      heading: "No legal advice",
+      heading: "Hukuki danışmanlık verilmez",
       paragraphs: [
         NO_LEGAL_ADVICE_SENTENCE,
-        "Property marketing is regulated differently in every market, and what you must disclose, how you must describe a property and what you may say about it are questions for you and your own advisers.",
-        "The disclosure block is a case in point. The service prints, underneath every output, exactly the text you entered in your settings. It does not check that text, does not know what your market requires, and does not fill it in for you. What it says is yours.",
+        "Emlak pazarlaması her pazarda farklı düzenlenir. Neyi bildirmek zorunda olduğunuz, bir mülkü nasıl tanımlamanız gerektiği ve onun hakkında neler söyleyebileceğiniz, sizin ve kendi danışmanlarınızın sorularıdır.",
+        "Zorunlu bilgi bloğu bunun açık bir örneğidir. Hizmet, her çıktının altına ayarlarınızda girdiğiniz metni aynen basar. O metni denetlemez, pazarınızın ne istediğini bilmez ve sizin yerinize doldurmaz. Orada ne yazdığı size aittir.",
       ],
     },
     {
-      heading: "Your details, your responsibility",
+      heading: "Girdiğiniz bilgiler, sizin sorumluluğunuz",
       paragraphs: [
-        "You are responsible for the accuracy of everything you enter: the address, the measurements, the price, the features and the photographs. The service writes from what you give it, so a wrong number in becomes a wrong number out.",
-        "You confirm that you have the right to market the property and to use the photographs you upload.",
+        "Girdiğiniz her şeyin doğruluğundan siz sorumlusunuz: adres, ölçüler, fiyat, özellikler ve fotoğraflar. Hizmet size verdiğinizden yazar; yanlış giren sayı, yanlış çıkar.",
+        "Mülkü pazarlama hakkına ve yüklediğiniz fotoğrafları kullanma hakkına sahip olduğunuzu beyan edersiniz.",
       ],
     },
     {
-      heading: "Photographs",
+      heading: "Fotoğraflar",
       paragraphs: [
-        "Your photographs are never edited. The service resizes them, converts the format and orders them. It does not retouch, restage, remove objects, replace skies or generate any part of an image, and it never will.",
-        "When you upload photographs you are asked whether any of them were virtually staged by a third party. Answering is not optional. Photographs you mark are labelled where they appear in marketing material, and a line saying so is added to the text. Answering that question accurately is your responsibility.",
-        "The set prepared for property portals carries no watermark, logo, contact details or text of any kind, because that is what portals generally require. The set prepared for your own channels may carry your branding.",
+        "Fotoğraflarınızın pikseline asla dokunulmaz. Hizmet onları yeniden boyutlandırır, biçimini dönüştürür ve sıralar. Rötuş yapmaz, sanal döşeme yapmaz, nesne silmez, gökyüzü değiştirmez ve bir görüntünün hiçbir parçasını üretmez.",
+        "Fotoğraf yüklerken, herhangi birinin üçüncü bir tarafça sanal olarak döşenip döşenmediği sorulur. Bu soru atlanamaz. İşaretlediğiniz fotoğraflar pazarlama materyalinde göründükleri yerde etiketlenir ve metne bunu belirten bir satır eklenir. Soruyu doğru yanıtlamak sizin sorumluluğunuzdadır.",
+        "Emlak portalları için hazırlanan sette hiçbir filigran, logo, iletişim bilgisi veya yazı bulunmaz; portalların genel olarak istediği budur. Kendi kanallarınız için hazırlanan set markanızı taşıyabilir.",
       ],
     },
     {
-      heading: "Acceptable use",
+      heading: "Kabul edilebilir kullanım",
       paragraphs: [
-        "Use the service for properties you are genuinely marketing. Do not use it to produce text about a property that does not exist, that you have no right to market, or that you have no intention of selling or letting.",
-        "Do not attempt to make the service produce text about the people who might live somewhere rather than about the property itself.",
+        "Hizmeti gerçekten pazarladığınız mülkler için kullanın. Var olmayan, pazarlama hakkınız bulunmayan ya da satma veya kiralama niyetiniz olmayan bir mülk hakkında metin üretmek için kullanmayın.",
+        "Hizmeti, mülkün kendisi yerine orada kimin oturabileceği hakkında metin üretmeye zorlamayın.",
       ],
     },
     {
-      heading: "Availability and changes",
+      heading: "Erişilebilirlik ve değişiklikler",
       paragraphs: [
-        "The service is provided as it is, and we do not promise it will be available without interruption. We may change how it works, add outputs, or stop offering parts of it.",
-        "We may change these terms. If we do, the version on this page is the one that applies, and material changes will be notified to the address on your account.",
+        "Hizmet olduğu gibi sunulur ve kesintisiz çalışacağına dair bir söz verilmez. Nasıl çalıştığını değiştirebilir, yeni çıktılar ekleyebilir veya bazı bölümlerini sunmayı bırakabiliriz.",
+        "Bu şartları değiştirebiliriz. Değiştirirsek, bu sayfadaki sürüm geçerli olandır; esaslı değişiklikler hesabınızdaki adrese bildirilir.",
       ],
     },
     {
-      heading: "Ending your use of the service",
+      heading: "Hizmeti kullanmayı bırakmak",
       paragraphs: [
-        "You can stop using the service at any time. Deleting a listing removes that listing, its photographs, the outputs written for it and the records of how they were checked.",
-        "We may end an account that is being used in a way these terms do not allow.",
+        "Hizmeti dilediğiniz zaman kullanmayı bırakabilirsiniz. Bir ilanı silmek, o ilanı, fotoğraflarını, onun için yazılmış çıktıları ve bunların nasıl denetlendiğine dair kayıtları siler.",
+        "Bu şartların izin vermediği biçimde kullanılan bir hesabı kapatabiliriz.",
       ],
     },
     {
-      heading: "Liability",
+      heading: "Sorumluluk",
       paragraphs: [
-        "The service produces drafts for you to review. We are not responsible for what you publish, for the consequences of publishing it, or for anything that follows from a detail you entered.",
-        "Nothing in these terms limits liability that cannot be limited under the law that applies to you.",
+        "Hizmet, gözden geçirmeniz için taslak üretir. Yayımladığınız şeyden, yayımlamanın sonuçlarından ve girdiğiniz bir ayrıntıdan doğan durumlardan sorumlu değiliz.",
+        "Bu şartlardaki hiçbir hüküm, size uygulanan mevzuat uyarınca sınırlandırılamayacak bir sorumluluğu sınırlamaz.",
       ],
     },
   ],
 };
 
 export const PRIVACY: LegalDocument = {
-  title: "Privacy",
-  summary: "What is stored, why, who processes it, and how to remove it.",
+  title: "Gizlilik ve KVKK aydınlatma metni",
+  summary:
+    "Hangi verinin tutulduğu, neden tutulduğu, kimlerle paylaşıldığı ve nasıl sildirileceği.",
   sections: [
     {
-      heading: "What is stored",
+      heading: "Veri sorumlusu",
       paragraphs: [
-        "Your account: the email address you signed up with, your name, your country, your currency and your unit preference. Your phone number if you enter one.",
-        "Your listings: the details of each property you enter, the features you select, the photographs you upload and any brand material you add.",
-        "What is produced: every output written for a listing, each version of it, and a record of how each one was checked before it was delivered.",
+        `Kişisel verileriniz, 6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında veri sorumlusu sıfatıyla ${DATA_CONTROLLER} tarafından aşağıda açıklandığı şekilde işlenmektedir.`,
+        "Bu bir aydınlatma metnidir: ne topladığımızı, neden topladığımızı ve ne yaptığımızı anlatır. Hizmet şu anda kapalı beta aşamasındadır.",
       ],
     },
     {
-      heading: "Why it is stored",
+      heading: "Hangi veriler işleniyor",
       paragraphs: [
-        "To run the service. The details of a listing are what the outputs are written from, and the outputs are what you came for.",
-        "The check records exist so that what was produced can be accounted for later. They are written once and never edited, which is deliberate: a record that can be revised afterwards is not a record.",
+        "Hesabınız: kayıt olduğunuz e-posta adresi, adınız, ülkeniz, para biriminiz ve ölçü birimi tercihiniz. Girerseniz telefon numaranız.",
+        "İlanlarınız: girdiğiniz her mülkün bilgileri, seçtiğiniz özellikler, yüklediğiniz fotoğraflar ve eklediğiniz marka materyali.",
+        "Üretilenler: bir ilan için yazılan her çıktı, her sürümü ve her birinin teslim edilmeden önce nasıl denetlendiğine dair kayıt.",
+        "Teknik kayıtlar: hizmetin çalışması sırasında oluşan olağan istek kayıtları.",
       ],
     },
     {
-      heading: "Who else processes it",
+      heading: "Hangi amaçla ve hangi hukuki sebeple",
       paragraphs: [
-        "Supabase stores the database, the files and the accounts.",
-        "Anthropic receives the details of a listing and the text written from them, in order to write and check that text. It does not receive your email address, your phone number or your brand material.",
-        "Vercel runs the service and receives the ordinary request information any website receives.",
+        "Hizmeti sunmak için. Bir ilanın bilgileri, çıktıların yazıldığı kaynaktır; çıktılar da hizmetin kendisidir. Bu işleme, aranızdaki sözleşmenin kurulması ve ifası için gerekli olması sebebine dayanır (KVKK m.5/2-c).",
+        "Hesabınızı açmak, oturumunuzu sürdürmek ve kullanım kotanızı hesaplamak için. Aynı sebep geçerlidir.",
+        "Denetim kayıtları, üretilenin sonradan hesabının verilebilmesi için tutulur. Bu kayıtlar bir kez yazılır ve hiç değiştirilmez; bu bilinçli bir tercihtir, çünkü sonradan düzeltilebilen bir kayıt kayıt değildir. Bu işleme meşru menfaat sebebine dayanır (KVKK m.5/2-f).",
       ],
     },
     {
-      heading: "Photographs",
+      heading: "Kimlerle paylaşılıyor ve yurt dışına aktarım",
       paragraphs: [
-        "Photographs are stored privately. They are not public, and they are served to your browser through links that expire.",
-        "A property page you publish is public by design, and the photographs on it are visible to anyone with the address. That is what the page is for.",
+        "Hizmet, sunucuları yurt dışında bulunan üç sağlayıcı kullanır; dolayısıyla verileriniz yurt dışına aktarılmaktadır.",
+        "Supabase (ABD): veritabanını, dosyaları ve hesapları barındırır.",
+        "Anthropic (ABD): metni yazmak ve denetlemek için bir ilanın bilgilerini ve o bilgilerden yazılan metni alır. E-posta adresinizi, telefon numaranızı veya marka materyalinizi almaz.",
+        "Vercel (ABD): uygulamayı çalıştırır ve herhangi bir web sitesinin aldığı olağan istek bilgilerini alır.",
+        "Bu aktarımlar hizmetin sunulabilmesi için zorunludur; hesap açarak aktarıma açık rıza vermiş olursunuz. Rızanızı geri çekmek istemeniz hâlinde hesabınızın kapatılması gerekir, çünkü hizmet bu sağlayıcılar olmadan çalışmaz.",
       ],
     },
     {
-      heading: "Removing it",
+      heading: "Fotoğraflar",
       paragraphs: [
-        "Deleting a listing deletes everything attached to it: its photographs, its outputs, every version of them and the records of how they were checked.",
-        "To remove your account and everything in it, write to us from the address on the account.",
-        "A published property page stops being served as soon as its listing is deleted. Search engines and anyone who saved a copy are outside what we can reach.",
+        "Fotoğraflar özel olarak saklanır. Herkese açık değildir ve tarayıcınıza süresi dolan bağlantılarla sunulur.",
+        "Yayımladığınız bir mülk sayfası ise tasarımı gereği herkese açıktır ve üzerindeki fotoğrafları adresi bilen herkes görebilir. Sayfanın varlık sebebi budur.",
       ],
     },
     {
-      heading: "Contact",
+      heading: "Saklama ve silme",
       paragraphs: [
-        "Write to us at the address given in your account settings, and say what you would like removed or corrected.",
+        "Bir ilanı silmek, ona bağlı her şeyi siler: fotoğrafları, çıktıları, bunların her sürümünü ve nasıl denetlendiklerine dair kayıtları.",
+        "Hesabınızı ve içindeki her şeyi kaldırmak için hesabınızdaki adresten bize yazın.",
+        "Yayımlanmış bir mülk sayfası, ilanı silindiği anda sunulmayı bırakır. Arama motorları ve sayfanın bir kopyasını almış olanlar erişebildiğimiz alanın dışındadır.",
+      ],
+    },
+    {
+      heading: "KVKK kapsamındaki haklarınız",
+      paragraphs: [
+        "Kanunun 11. maddesi uyarınca; kişisel verinizin işlenip işlenmediğini öğrenme, işlenmişse buna ilişkin bilgi talep etme, işlenme amacını ve amacına uygun kullanılıp kullanılmadığını öğrenme, yurt içinde veya yurt dışında aktarıldığı üçüncü kişileri bilme, eksik veya yanlış işlenmişse düzeltilmesini isteme, silinmesini veya yok edilmesini isteme, bu işlemlerin aktarıldığı üçüncü kişilere bildirilmesini isteme, münhasıran otomatik sistemlerle analiz edilmesi suretiyle aleyhinize bir sonuç doğmasına itiraz etme ve kanuna aykırı işleme sebebiyle zarara uğramanız hâlinde zararın giderilmesini talep etme haklarına sahipsiniz.",
+        "Taleplerinizi aşağıdaki iletişim adresine yazılı olarak iletebilirsiniz.",
+      ],
+    },
+    {
+      heading: "İletişim",
+      paragraphs: [
+        `Taleplerinizi ${DATA_CONTROLLER} adresine, neyin kaldırılmasını veya düzeltilmesini istediğinizi belirterek iletin.`,
       ],
     },
   ],
@@ -155,11 +198,11 @@ export const PRIVACY: LegalDocument = {
 /**
  * Claim-shaped language K3 forbids everywhere in the product.
  *
- * Note what is NOT on this list: the word "compliance" on its own. One of the
- * two sentences section 12 requires contains it — "does not assess compliance
- * with the law of any country" — and a blanket ban would make the required
- * wording impossible. The rule was never about the word; it is about claiming
- * the thing.
+ * Note what is NOT on this list: "uygun" and "uyumlu" on their own, and the
+ * English word "compliance". One of the two sentences section 12 requires
+ * contains the Turkish one — "mevzuatına uygunluk değerlendirmesi yapmaz" —
+ * and a blanket ban would make the required wording impossible. The rule was
+ * never about the word; it is about claiming the thing.
  */
 export const FORBIDDEN_CLAIMS: readonly string[] = [
   // Turkish, because the product is (A16.11). These are what K3 forbids once
