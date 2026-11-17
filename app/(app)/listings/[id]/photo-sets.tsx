@@ -25,9 +25,9 @@ export function PhotoSets({
   return (
     <section className="flex flex-col gap-4">
       <div>
-        <h2 className="text-sm font-semibold">Photo sets</h2>
+        <h2 className="text-sm font-semibold">Foto setleri</h2>
         <p className="mt-1 text-xs text-black/60 dark:text-white/50">
-          The same photographs, prepared two ways. Nothing is retouched.
+          Aynı fotoğraflar, iki ayrı şekilde hazırlanmış. Hiçbirine rötuş yapılmaz.
         </p>
       </div>
 
@@ -36,26 +36,26 @@ export function PhotoSets({
           listingId={listingId}
           photos={photos}
           set="portal"
-          title="Portal set"
-          hint="Exactly as uploaded. No logo, no text, nothing added — which is what portals ask for."
+          title="Portal seti"
+          hint="Yüklediğiniz dosyanın aynısı. Logo yok, yazı yok, hiçbir ekleme yok — portalların istediği de bu."
         />
         <SetColumn
           listingId={listingId}
           photos={photos}
           set="marketing"
-          title="Marketing set"
+          title="Pazarlama seti"
           hint={
             staged > 0
-              ? `${staged} of these carry a "Virtually Staged" label.`
-              : "For your own channels, where branding is allowed."
+              ? `Bunların ${staged} tanesinde "Virtually Staged" etiketi var.`
+              : "Kendi kanallarınız için; burada marka öğesi kullanabilirsiniz."
           }
         />
       </div>
 
       {staged > 0 && (
         <p className="rounded-md border border-black/10 bg-black/[0.03] p-3 text-xs dark:border-white/15 dark:bg-white/[0.04]">
-          A line about the staged photographs is printed under every piece of
-          copy for this listing.
+          Sanal döşenmiş fotoğraflarla ilgili bir satır, bu ilanın her metninin
+          altına basılır.
         </p>
       )}
     </section>
@@ -85,15 +85,15 @@ function SetColumn({
           <li key={photo.id} className="flex items-center justify-between gap-2">
             <span className="truncate text-xs text-black/60 dark:text-white/60">
               {photoFileName(set, index + 1, photo.roomLabel)}
-              {photo.isFrontExterior && " · front"}
-              {set === "marketing" && photo.isVirtuallyStaged && " · labelled"}
+              {photo.isFrontExterior && " · ön cephe"}
+              {set === "marketing" && photo.isVirtuallyStaged && " · etiketli"}
             </span>
             <a
               href={`/api/export/photo?listing=${listingId}&photo=${photo.id}&set=${set}`}
               download
               className="shrink-0 text-xs underline underline-offset-4"
             >
-              Download
+              İndir
             </a>
           </li>
         ))}

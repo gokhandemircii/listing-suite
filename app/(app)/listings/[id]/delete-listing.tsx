@@ -12,7 +12,7 @@ export function DeleteListing({ listingId, address }: { listingId: string; addre
     <form
       action={deleteListing}
       onSubmit={(event) => {
-        if (!window.confirm(`Delete ${address}? Its outputs and photos are deleted too, and this cannot be undone.`)) {
+        if (!window.confirm(`${address} silinsin mi? Çıktıları ve fotoğrafları da silinir, bu işlem geri alınamaz.`)) {
           event.preventDefault();
         }
       }}
@@ -22,7 +22,7 @@ export function DeleteListing({ listingId, address }: { listingId: string; addre
         type="submit"
         className="text-sm text-red-600 underline underline-offset-4 dark:text-red-400"
       >
-        Delete this listing
+        Bu ilanı sil
       </button>
     </form>
   );

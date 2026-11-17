@@ -14,7 +14,7 @@ import { formatInteriorArea, type UnitPreference } from "@/lib/units/convert";
 
 import { loadDashboard, type ListingProgress } from "./dashboard-queries";
 
-export const metadata = { title: "Listings" };
+export const metadata = { title: "İlanlar" };
 
 const STATUS_CLASS: Readonly<Record<string, string>> = {
   draft: "bg-black/[0.06] text-black/70 dark:bg-white/10 dark:text-white/70",
@@ -61,12 +61,12 @@ export default async function ListingsPage() {
   return (
     <main className="mx-auto w-full max-w-3xl p-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold tracking-tight">Listings</h1>
+        <h1 className="text-xl font-semibold tracking-tight">İlanlar</h1>
         <Link
           href="/listings/new"
           className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background"
         >
-          New listing
+          Yeni ilan
         </Link>
       </div>
 
@@ -75,17 +75,17 @@ export default async function ListingsPage() {
       {!dashboard.hasDisclosure && (
         <div className="mt-6 rounded-md border border-amber-500/40 bg-amber-500/[0.06] p-4">
           <p className="text-sm font-medium">
-            Set up your disclosure block before you generate anything.
+            Metin üretmeden önce zorunlu bilgi bloğunuzu tanımlayın.
           </p>
           <p className="mt-1 text-xs text-black/60 dark:text-white/60">
-            It is printed under everything you publish, so nothing is written
-            until it exists.
+            Yayımladığınız her şeyin altına basılır; o yüzden tanımlanana kadar
+            hiçbir metin yazılmaz.
           </p>
           <Link
             href="/settings/disclosure"
             className="mt-2 inline-block text-sm underline underline-offset-4"
           >
-            Set it up
+            Şimdi tanımla
           </Link>
         </div>
       )}
@@ -93,15 +93,15 @@ export default async function ListingsPage() {
       {dashboard.needsAttentionCount > 0 && (
         <p className="mt-6 rounded-md border border-black/10 bg-black/[0.03] p-3 text-sm dark:border-white/15 dark:bg-white/[0.04]">
           {dashboard.needsAttentionCount === 1
-            ? "One listing has a line waiting for your eye."
-            : `${dashboard.needsAttentionCount} listings have a line waiting for your eye.`}
+            ? "Bir ilanda gözden geçirmeniz gereken bir satır var."
+            : `${dashboard.needsAttentionCount} ilanda gözden geçirmeniz gereken bir satır var.`}
         </p>
       )}
 
       {rows.length === 0 ? (
         <p className="mt-8 rounded-md border border-black/10 p-6 text-sm text-black/60 dark:border-white/15 dark:text-white/60">
-          Nothing here yet. Add a listing once and everything you need to
-          publish it comes from that.
+          Burada henüz bir şey yok. Bir ilan girin, yayımlamak için gereken her
+          şey ondan üretilsin.
         </p>
       ) : (
         <ul className="mt-8 flex flex-col gap-2">
@@ -137,8 +137,8 @@ export default async function ListingsPage() {
                         PROPERTY_TYPE_LABELS,
                         listing.property_type,
                       ),
-                      listing.beds !== null ? `${listing.beds} bed` : null,
-                      listing.baths !== null ? `${listing.baths} bath` : null,
+                      listing.beds !== null ? `${listing.beds} yatak odası` : null,
+                      listing.baths !== null ? `${listing.baths} banyo` : null,
                       listing.area_sqm !== null
                         ? formatInteriorArea(listing.area_sqm, unitPreference)
                         : null,
@@ -161,7 +161,7 @@ export default async function ListingsPage() {
                     href={`/p/${listing.slug}`}
                     className="mt-1 inline-block text-xs underline underline-offset-4 text-black/60 dark:text-white/50"
                   >
-                    View the property page
+                    Mülk sayfasını görüntüle
                   </a>
                 )}
               </li>
@@ -186,29 +186,30 @@ function Progress({ progress }: { progress: ListingProgress }) {
         }
       >
         {progress.written === 0
-          ? "Nothing written yet"
-          : `${progress.written} of ${progress.total} written`}
+          ? "Henüz metin yok"
+          : `${progress.total} çıktının ${progress.written} tanesi yazıldı`}
       </span>
 
       <span className="text-black/60 dark:text-white/50">
-        {progress.photos === 0
-          ? "No photos"
-          : `${progress.photos} photo${progress.photos === 1 ? "" : "s"}`}
+        {/* Turkish does not pluralise a noun after a number — "5 fotograf",
+            never "5 fotograflar" — so the English singular/plural branch is
+            not translated, it disappears. */}
+        {progress.photos === 0 ? "Fotoğraf yok" : `${progress.photos} fotoğraf`}
       </span>
 
       {/* K5: the portal set leads with the front of the building, so a set
           without one is not ready to send. */}
       {progress.photos > 0 && !progress.hasFrontExterior && (
         <span className="text-amber-700 dark:text-amber-400">
-          Front photo not marked
+          Ön cephe fotoğrafı işaretlenmemiş
         </span>
       )}
 
       {attention.length > 0 && (
         <span className="text-amber-700 dark:text-amber-400">
           {attention.length === 1
-            ? `${OUTPUT_SPECS[attention[0]].label} needs your eye`
-            : `${attention.length} outputs need your eye`}
+            ? `${OUTPUT_SPECS[attention[0]].label} gözden geçirilmeli`
+            : `${attention.length} çıktı gözden geçirilmeli`}
         </span>
       )}
     </div>

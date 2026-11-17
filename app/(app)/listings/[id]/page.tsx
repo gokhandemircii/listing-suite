@@ -18,7 +18,7 @@ import { Outputs } from "./outputs";
 import { PhotoSets } from "./photo-sets";
 import { Photos } from "./photos";
 
-export const metadata = { title: "Listing" };
+export const metadata = { title: "İlan" };
 
 export default async function ListingPage({
   params,

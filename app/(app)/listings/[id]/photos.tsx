@@ -118,7 +118,7 @@ export function Photos({
         URL.revokeObjectURL(item.previewUrl);
       } else {
         failed.push(item);
-        setError(result.error ?? "One photo did not upload.");
+        setError(result.error ?? "Bir fotoğraf yüklenemedi.");
       }
     }
 
@@ -131,9 +131,10 @@ export function Photos({
   return (
     <section className="flex flex-col gap-6">
       <div>
-        <h2 className="text-sm font-semibold">Photos</h2>
+        <h2 className="text-sm font-semibold">Fotoğraflar</h2>
         <p className="mt-1 text-xs text-black/60 dark:text-white/50">
-          Uploaded as they are. Photos are resized to fit and never altered.
+          Olduğu gibi yüklenir. Fotoğraflar yalnızca boyutlandırılır, içeriğine
+          asla dokunulmaz.
         </p>
       </div>
 
@@ -149,12 +150,12 @@ export function Photos({
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={photo.url}
-                    alt={photo.roomLabel ?? "Listing photo"}
+                    alt={photo.roomLabel ?? "İlan fotoğrafı"}
                     className="h-full w-full object-cover"
                   />
                 ) : (
                   <span className="text-xs text-black/60 dark:text-white/60">
-                    Unavailable
+                    Görüntülenemiyor
                   </span>
                 )}
               </div>
@@ -162,12 +163,12 @@ export function Photos({
               <div className="flex flex-wrap gap-1">
                 {photo.isFrontExterior && (
                   <span className="rounded bg-black/[0.06] px-1.5 py-0.5 text-[11px] dark:bg-white/10">
-                    Front exterior
+                    Ön cephe
                   </span>
                 )}
                 {photo.isVirtuallyStaged && (
                   <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] text-amber-800 dark:text-amber-300">
-                    Virtually staged
+                    Sanal döşenmiş
                   </span>
                 )}
               </div>
@@ -182,7 +183,7 @@ export function Photos({
                 <PhotoAction action={movePhoto} listingId={listingId} photoId={photo.id}>
                   <input type="hidden" name="direction" value="up" />
                   <button type="submit" className={iconButtonClass} disabled={index === 0}>
-                    Up
+                    Yukarı
                   </button>
                 </PhotoAction>
 
@@ -193,7 +194,7 @@ export function Photos({
                     className={iconButtonClass}
                     disabled={index === photos.length - 1}
                   >
-                    Down
+                    Aşağı
                   </button>
                 </PhotoAction>
 
@@ -204,7 +205,7 @@ export function Photos({
                     photoId={photo.id}
                   >
                     <button type="submit" className={iconButtonClass}>
-                      Front
+                      Ön cephe yap
                     </button>
                   </PhotoAction>
                 )}
@@ -214,7 +215,7 @@ export function Photos({
                     type="submit"
                     className={`${iconButtonClass} text-red-600 dark:text-red-400`}
                   >
-                    Remove
+                    Sil
                   </button>
                 </PhotoAction>
               </div>
@@ -225,8 +226,8 @@ export function Photos({
 
       {photos.length > 0 && !photos.some((photo) => photo.isFrontExterior) && (
         <p className="rounded-md border border-black/10 bg-black/[0.03] p-3 text-xs dark:border-white/15 dark:bg-white/[0.04]">
-          Mark which photo shows the front of the property. It leads the set
-          every portal receives.
+          Mülkün ön cephesini gösteren fotoğrafı işaretleyin. Portala giden
+          setin ilk fotoğrafı o olur.
         </p>
       )}
 
@@ -235,13 +236,13 @@ export function Photos({
           ref={inputRef}
           type="file"
           multiple
-          aria-label="Add photos"
+          aria-label="Fotoğraf ekle"
           accept={ACCEPTED_PHOTO_UPLOAD_TYPES.join(",")}
           onChange={(event) => addFiles(event.target.files)}
           className="text-sm file:mr-3 file:rounded-md file:border file:border-black/15 file:bg-transparent file:px-3 file:py-1.5 file:text-sm dark:file:border-white/20 dark:file:text-white"
         />
         <p className="text-xs text-black/60 dark:text-white/50">
-          Up to {MAX_PHOTO_UPLOAD_BYTES / (1024 * 1024)} MB each.
+          Fotoğraf başına en fazla {MAX_PHOTO_UPLOAD_BYTES / (1024 * 1024)} MB.
         </p>
 
         {pending.length > 0 && (
@@ -267,10 +268,10 @@ export function Photos({
 
                   <fieldset className="flex flex-wrap items-center gap-3">
                     <legend className="sr-only">
-                      Was this photo virtually staged?
+                      Bu fotoğraf sanal olarak döşendi mi?
                     </legend>
                     <span className="text-xs font-medium">
-                      Virtually staged?
+                      Sanal döşeme?
                     </span>
                     <label className="flex items-center gap-1 text-xs">
                       <input
@@ -279,7 +280,7 @@ export function Photos({
                         checked={item.staged === "no"}
                         onChange={() => update(item.key, { staged: "no" })}
                       />
-                      No
+                      Hayır
                     </label>
                     <label className="flex items-center gap-1 text-xs">
                       <input
@@ -288,11 +289,11 @@ export function Photos({
                         checked={item.staged === "yes"}
                         onChange={() => update(item.key, { staged: "yes" })}
                       />
-                      Yes
+                      Evet
                     </label>
                     {item.staged === null && (
                       <span className="text-xs text-black/60 dark:text-white/50">
-                        Needed before upload
+                        Yüklemeden önce gerekli
                       </span>
                     )}
                   </fieldset>
@@ -300,20 +301,20 @@ export function Photos({
                   <div className="flex items-center gap-2">
                     <input
                       type="text"
-                      placeholder="Room (optional)"
+                      placeholder="Oda (isteğe bağlı)"
                       value={item.roomLabel}
                       onChange={(event) =>
                         update(item.key, { roomLabel: event.target.value })
                       }
                       className={`${fieldClass} py-1`}
-                      aria-label={`Room for ${item.file.name}`}
+                      aria-label={`${item.file.name} için oda`}
                     />
                     <button
                       type="button"
                       onClick={() => remove(item.key)}
                       className={iconButtonClass}
                     >
-                      Remove
+                      Kaldır
                     </button>
                   </div>
                 </div>
@@ -330,12 +331,13 @@ export function Photos({
               disabled={busy || unanswered > 0}
               className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
             >
-              {busy ? "Uploading…" : `Upload ${pending.length}`}
+              {busy ? "Yükleniyor…" : `${pending.length} fotoğrafı yükle`}
             </button>
             {unanswered > 0 && (
               <span className="text-xs text-black/60 dark:text-white/60">
-                {unanswered} still {unanswered === 1 ? "needs" : "need"} a staging
-                answer.
+                {/* K6: no plural branch needed — Turkish does not inflect a
+                    noun after a number. */}
+                {unanswered} fotoğraf için sanal döşeme sorusu yanıtlanmadı.
               </span>
             )}
             {progress && (

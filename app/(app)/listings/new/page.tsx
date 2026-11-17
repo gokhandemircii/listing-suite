@@ -6,7 +6,7 @@ import { interiorUnit, type UnitPreference } from "@/lib/units/convert";
 import { ListingForm } from "../listing-form";
 import { loadCatalog } from "../queries";
 
-export const metadata = { title: "New listing" };
+export const metadata = { title: "Yeni ilan" };
 
 export default async function NewListingPage() {
   const supabase = await createClient();

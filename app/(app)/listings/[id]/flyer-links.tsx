@@ -9,22 +9,22 @@ export function FlyerLinks({ listingId }: { listingId: string }) {
   const templates = [
     {
       id: "photo",
-      title: "Photo-led",
-      hint: "A large photograph up top. For handing out at a viewing.",
+      title: "Fotoğraf ağırlıklı",
+      hint: "Üstte büyük bir fotoğraf. Gezdirme sırasında elden vermek için.",
     },
     {
       id: "detail",
-      title: "Detail-led",
-      hint: "More room for the description and the features. For leaving on a table.",
+      title: "Detay ağırlıklı",
+      hint: "Açıklamaya ve özelliklere daha çok yer. Masada bırakmak için.",
     },
   ] as const;
 
   return (
     <section className="flex flex-col gap-4">
       <div>
-        <h2 className="text-sm font-semibold">Flyer</h2>
+        <h2 className="text-sm font-semibold">Broşür</h2>
         <p className="mt-1 text-xs text-black/60 dark:text-white/50">
-          A4 PDF, in your brand colours and typeface.
+          A4 boyutunda PDF, marka renkleriniz ve yazı tipinizle.
         </p>
       </div>
 
@@ -42,7 +42,7 @@ export function FlyerLinks({ listingId }: { listingId: string }) {
               href={`/api/export/flyer?listing=${listingId}&template=${template.id}`}
               className="mt-1 self-start rounded-md border border-black/15 px-3 py-1.5 text-xs hover:border-black/40 dark:border-white/20 dark:hover:border-white/50"
             >
-              Download PDF
+              PDF indir
             </a>
           </div>
         ))}

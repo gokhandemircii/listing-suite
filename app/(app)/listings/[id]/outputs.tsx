@@ -55,10 +55,10 @@ export function Outputs({
     <section className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold">Outputs</h2>
+          <h2 className="text-sm font-semibold">Çıktılar</h2>
           <p className="mt-1 text-xs text-black/60 dark:text-white/50">
-            Written from the details above and nothing else. Review before you
-            publish.
+            Yalnızca yukarıdaki bilgilerden yazıldı, başka hiçbir şeyden değil.
+            Yayımlamadan önce gözden geçirin.
           </p>
         </div>
 
@@ -70,10 +70,10 @@ export function Outputs({
             className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
           >
             {generating
-              ? "Writing…"
+              ? "Yazılıyor…"
               : done > 0
-                ? "Write them all again"
-                : "Generate all outputs"}
+                ? "Hepsini yeniden yaz"
+                : "Tüm çıktıları üret"}
           </button>
         </form>
       </div>
@@ -88,7 +88,7 @@ export function Outputs({
               href="/settings/disclosure"
               className="self-start text-sm underline underline-offset-4"
             >
-              Set up your disclosure block
+              Zorunlu bilgi bloğunuzu tanımlayın
             </Link>
           )}
         </div>
@@ -96,7 +96,7 @@ export function Outputs({
 
       {state.failures.length > 0 && (
         <div className="rounded-md border border-amber-500/40 bg-amber-500/[0.06] p-3 text-sm">
-          <p className="font-medium">These did not come through:</p>
+          <p className="font-medium">Bunlar üretilemedi:</p>
           <ul className="mt-1 list-disc pl-5">
             {state.failures.map((entry) => (
               <li key={entry.type}>
@@ -105,7 +105,7 @@ export function Outputs({
             ))}
           </ul>
           <p className="mt-2 text-xs text-black/60 dark:text-white/60">
-            The rest were written. Try these again on their own.
+            Diğerleri yazıldı. Bunları tek tek yeniden deneyin.
           </p>
         </div>
       )}
@@ -188,7 +188,7 @@ function OutputCard({
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-sm font-medium">{spec.label}</h3>
         <span className="text-xs text-black/60 dark:text-white/50">
-          {saved ? `Version ${saved.version}` : "Not written yet"}
+          {saved ? `Sürüm ${saved.version}` : "Henüz yazılmadı"}
         </span>
       </div>
       <p className="mt-1 text-xs text-black/60 dark:text-white/50">{spec.hint}</p>
@@ -198,7 +198,7 @@ function OutputCard({
           <input type="hidden" name="listingId" value={listingId} />
           <input type="hidden" name="only" value={type} />
           <button type="submit" disabled={busy || regenerating} className={smallButton}>
-            {regenerating ? "Writing…" : "Write this one"}
+            {regenerating ? "Yazılıyor…" : "Bunu yaz"}
           </button>
         </form>
       )}
@@ -210,7 +210,7 @@ function OutputCard({
           {suffix !== "" && (
             <div className="rounded-md border border-dashed border-black/15 p-3 dark:border-white/20">
               <p className="text-xs text-black/60 dark:text-white/50">
-                Added under every output, and included when you copy:
+                Her çıktının altına eklenir, kopyaladığınızda da dahil olur:
               </p>
               <pre className="mt-1 whitespace-pre-wrap text-xs">{suffix}</pre>
             </div>
@@ -225,18 +225,18 @@ function OutputCard({
                   onClick={() => setEditing(true)}
                   className={smallButton}
                 >
-                  Edit this
+                  Bunu düzenle
                 </button>
                 <form action={acceptOutput}>
                   <input type="hidden" name="listingId" value={listingId} />
                   <input type="hidden" name="type" value={type} />
                   <button type="submit" className={smallButton}>
-                    Looks right
+                    Böyle doğru
                   </button>
                 </form>
                 {saved.attentionPointsAtListing && (
                   <span className="text-xs text-black/60 dark:text-white/60">
-                    The listing details are further up this page.
+                    İlan bilgileri bu sayfanın üst kısmında.
                   </span>
                 )}
               </div>
@@ -251,7 +251,7 @@ function OutputCard({
 
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" onClick={copy} className={smallButton}>
-              {copied ? "Copied" : "Copy"}
+              {copied ? "Kopyalandı" : "Kopyala"}
             </button>
             {!marked && (
               <button
@@ -259,7 +259,7 @@ function OutputCard({
                 onClick={() => setEditing(true)}
                 className={smallButton}
               >
-                Edit
+                Düzenle
               </button>
             )}
             <form action={regenerateAction}>
@@ -270,15 +270,15 @@ function OutputCard({
                 disabled={busy || regenerating}
                 className={smallButton}
               >
-                {regenerating ? "Writing…" : "Write again"}
+                {regenerating ? "Yazılıyor…" : "Yeniden yaz"}
               </button>
             </form>
             <span className="text-xs text-black/60 dark:text-white/50">
-              {published} of {limit} characters as published
+              Yayımlanan hâliyle {limit} karakterin {published} tanesi
             </span>
             {over > 0 && (
               <span role="status" className="text-xs text-amber-700 dark:text-amber-400">
-                {over} over the limit with the lines above. Write it again to fit.
+                Yukarıdaki satırlarla birlikte sınırı {over} karakter aşıyor. Sığması için yeniden yazdırın.
               </span>
             )}
           </div>
@@ -302,17 +302,17 @@ function OutputCard({
               disabled={savingEdit}
               className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
             >
-              {savingEdit ? "Saving…" : "Save"}
+              {savingEdit ? "Kaydediliyor…" : "Kaydet"}
             </button>
             <button
               type="button"
               onClick={() => setEditing(false)}
               className="text-sm underline underline-offset-4"
             >
-              Cancel
+              Vazgeç
             </button>
             <span className="text-xs text-black/60 dark:text-white/50">
-              Saving keeps the previous version.
+              Kaydetmek önceki sürümü silmez.
             </span>
           </div>
         </form>
