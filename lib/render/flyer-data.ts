@@ -112,7 +112,13 @@ export function flyerContent(
   const headlineSource =
     text.shortDescription?.trim() ||
     (text.description ? firstSentence(text.description) : "") ||
-    `${PROPERTY_TYPE_LABELS[context.propertyType]} in ${context.address.locality}`;
+    // "Bath'ta müstakil ev" would read better, but the locative suffix agrees
+    // with the vowels and the final consonant of whatever precedes it, and for
+    // a foreign place name that follows how a Turkish speaker says it — which
+    // code cannot know. A wrong suffix on a flyer the agent hands to a client
+    // reads as illiterate, so this composes a form that needs no suffix at all.
+    // Section 8 keeps that as a standing rule for generated Turkish.
+    `${PROPERTY_TYPE_LABELS[context.propertyType]} — ${context.address.locality}`;
 
   // The body is the long description, minus the sentence already used as the
   // headline — repeating it on a one-page document reads as an error.

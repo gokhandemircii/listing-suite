@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 
 import { COUNTRIES } from "@/lib/geo/countries";
+import { countryOptions, currencyOptions } from "@/lib/geo/display";
 import {
   groupByCategory,
   humanizeOption,
@@ -102,9 +103,9 @@ export function ListingForm({
       {listingId && <input type="hidden" name="listingId" value={listingId} />}
 
       <fieldset className={sectionClass}>
-        <legend className={legendClass}>Where it is</legend>
+        <legend className={legendClass}>Konum</legend>
 
-        <Field label="Street address" name="addressLine" error={error("addressLine")}>
+        <Field label="Açık adres" name="addressLine" error={error("addressLine")}>
           <input
             id="addressLine"
             name="addressLine"
@@ -117,7 +118,7 @@ export function ListingForm({
         </Field>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="City or town" name="locality" error={error("locality")}>
+          <Field label="İlçe veya şehir" name="locality" error={error("locality")}>
             <input
               id="locality"
               name="locality"
@@ -130,7 +131,7 @@ export function ListingForm({
           </Field>
 
           <Field
-            label="State, province or region"
+            label="İl veya bölge"
             name="adminArea"
             optional
             error={error("adminArea")}
@@ -145,7 +146,7 @@ export function ListingForm({
             />
           </Field>
 
-          <Field label="Postal code" name="postalCode" optional error={error("postalCode")}>
+          <Field label="Posta kodu" name="postalCode" optional error={error("postalCode")}>
             <input
               id="postalCode"
               name="postalCode"
@@ -156,14 +157,14 @@ export function ListingForm({
             />
           </Field>
 
-          <Field label="Country" name="countryCode" error={error("countryCode")}>
+          <Field label="Ülke" name="countryCode" error={error("countryCode")}>
             <select
               id="countryCode"
               name="countryCode"
               defaultValue={initial.countryCode}
               className={fieldClass}
             >
-              {COUNTRIES.map((country) => (
+              {countryOptions(COUNTRIES).map((country) => (
                 <option key={country.code} value={country.code}>
                   {country.name}
                 </option>
@@ -172,16 +173,16 @@ export function ListingForm({
           </Field>
         </div>
         <p className="text-xs text-black/60 dark:text-white/50">
-          The country the property is in, which is not always the country you
-          work in.
+          Mülkün bulunduğu ülke — her zaman sizin çalıştığınız ülke olmak
+          zorunda değil.
         </p>
       </fieldset>
 
       <fieldset className={sectionClass}>
-        <legend className={legendClass}>What it is</legend>
+        <legend className={legendClass}>Mülk bilgileri</legend>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Property type" name="propertyType" error={error("propertyType")}>
+          <Field label="Mülk tipi" name="propertyType" error={error("propertyType")}>
             <select
               id="propertyType"
               name="propertyType"
@@ -196,7 +197,7 @@ export function ListingForm({
             </select>
           </Field>
 
-          <Field label="Year built" name="yearBuilt" optional error={error("yearBuilt")}>
+          <Field label="Yapım yılı" name="yearBuilt" optional error={error("yearBuilt")}>
             <input
               id="yearBuilt"
               name="yearBuilt"
@@ -210,7 +211,7 @@ export function ListingForm({
         </div>
 
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Bedrooms" name="beds" optional error={error("beds")}>
+          <Field label="Yatak odası" name="beds" optional error={error("beds")}>
             <input
               id="beds"
               name="beds"
@@ -221,7 +222,7 @@ export function ListingForm({
             />
           </Field>
 
-          <Field label="Bathrooms" name="baths" optional error={error("baths")}>
+          <Field label="Banyo" name="baths" optional error={error("baths")}>
             <input
               id="baths"
               name="baths"
@@ -232,7 +233,7 @@ export function ListingForm({
             />
           </Field>
 
-          <Field label="Rooms" name="rooms" optional error={error("rooms")}>
+          <Field label="Toplam oda" name="rooms" optional error={error("rooms")}>
             <input
               id="rooms"
               name="rooms"
@@ -244,13 +245,13 @@ export function ListingForm({
           </Field>
         </div>
         <p className="text-xs text-black/60 dark:text-white/50">
-          Rooms sits next to bedrooms because plenty of markets quote a total
-          room count instead. Fill in whichever your market uses.
+          Toplam oda, yatak odasının yanında duruyor: birçok pazar oda sayısını
+          toplam olarak verir. Sizin pazarınızda hangisi kullanılıyorsa onu doldurun.
         </p>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
-            label={`Interior area (${LOT_UNIT_LABELS[areaUnit]})`}
+            label={`Brüt alan (${LOT_UNIT_LABELS[areaUnit]})`}
             name="area"
             optional
             error={error("area")}
@@ -265,7 +266,7 @@ export function ListingForm({
             />
           </Field>
 
-          <Field label="Lot size" name="lot" optional error={error("lot")}>
+          <Field label="Arsa alanı" name="lot" optional error={error("lot")}>
             <div className="flex gap-2">
               <input
                 id="lot"
@@ -277,7 +278,7 @@ export function ListingForm({
               />
               <select
                 name="lotUnit"
-                aria-label="Lot unit"
+                aria-label="Arsa birimi"
                 value={lotUnit}
                 onChange={(event) => setLotUnit(event.target.value)}
                 className={`${fieldClass} w-32 shrink-0`}
@@ -294,10 +295,10 @@ export function ListingForm({
       </fieldset>
 
       <fieldset className={sectionClass}>
-        <legend className={legendClass}>Price and reference</legend>
+        <legend className={legendClass}>Fiyat ve referans</legend>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Price" name="price" optional error={error("price")}>
+          <Field label="Fiyat" name="price" optional error={error("price")}>
             <input
               id="price"
               name="price"
@@ -308,14 +309,14 @@ export function ListingForm({
             />
           </Field>
 
-          <Field label="Currency" name="currencyCode" error={error("currencyCode")}>
+          <Field label="Para birimi" name="currencyCode" error={error("currencyCode")}>
             <select
               id="currencyCode"
               name="currencyCode"
               defaultValue={initial.currencyCode}
               className={fieldClass}
             >
-              {CURRENCIES.map((currency) => (
+              {currencyOptions(CURRENCIES).map((currency) => (
                 <option key={currency.code} value={currency.code}>
                   {currency.code} — {currency.name}
                 </option>
@@ -325,7 +326,7 @@ export function ListingForm({
         </div>
 
         <Field
-          label="Portal or MLS reference"
+          label="Portal ilan numarası"
           name="portalReference"
           optional
           error={error("portalReference")}
@@ -341,7 +342,7 @@ export function ListingForm({
         </Field>
 
         {mode === "edit" && (
-          <Field label="Status" name="status" error={error("status")}>
+          <Field label="Durum" name="status" error={error("status")}>
             <select
               id="status"
               name="status"
@@ -360,16 +361,16 @@ export function ListingForm({
 
       <fieldset className={sectionClass}>
         <legend className={legendClass}>
-          Features{" "}
+          Özellikler{" "}
           <span className="font-normal text-black/60 dark:text-white/50">
-            ({selectedCount} selected)
+            ({selectedCount} seçili)
           </span>
         </legend>
         <p className="text-xs text-black/60 dark:text-white/50">
-          Everything written about this property comes from what you tick here.
-          Anything left unticked will not appear in the copy. Where a feature
-          asks where it is, how far it goes or which way it faces, those are
-          optional: leave them blank and the copy will not say.
+          Bu mülk hakkında yazılan her şey, burada işaretlediklerinizden gelir.
+          İşaretlemediğiniz hiçbir şey metinde geçmez. Bir özellik nerede olduğunu,
+          nereye kadar yayıldığını veya hangi yöne baktığını soruyorsa bunlar isteğe
+          bağlıdır: boş bırakırsanız metin o konuda bir şey söylemez.
         </p>
 
         {groups.map((group) => (
@@ -380,7 +381,7 @@ export function ListingForm({
             <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
               {group.label}
               <span className="ml-2 font-normal text-black/60 dark:text-white/50">
-                {group.features.filter((f) => features[f.id]?.checked).length} of{" "}
+                {group.features.filter((f) => features[f.id]?.checked).length} /{" "}
                 {group.features.length}
               </span>
             </summary>
@@ -422,7 +423,7 @@ export function ListingForm({
                             }))
                           }
                           className={`${fieldClass} w-24 py-1`}
-                          aria-label={`${feature.label} value`}
+                          aria-label={`${feature.label} değeri`}
                         />
                         <span className="text-xs text-black/60 dark:text-white/50">
                           {unitLabel(feature.valueUnit)}
@@ -440,7 +441,7 @@ export function ListingForm({
                             [feature.id]: { ...current, optionValue: event.target.value },
                           }))
                         }
-                        aria-label={`${feature.label} value`}
+                        aria-label={`${feature.label} değeri`}
                         className={`${fieldClass} ml-6 w-auto py-1`}
                       >
                         {(feature.valueOptions ?? []).map((option) => (
@@ -476,7 +477,7 @@ export function ListingForm({
                               }
                               className={`${fieldClass} w-auto py-1 text-xs`}
                             >
-                              <option value="">Not stated</option>
+                              <option value="">Belirtilmedi</option>
                               {QUALIFIER_OPTIONS[kind].map((option) => (
                                 <option key={option} value={option}>
                                   {qualifierOptionLabel(option)}
@@ -513,10 +514,10 @@ export function ListingForm({
           disabled={pending}
           className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
         >
-          {pending ? "Saving…" : mode === "create" ? "Create listing" : "Save changes"}
+          {pending ? "Kaydediliyor…" : mode === "create" ? "İlanı oluştur" : "Değişiklikleri kaydet"}
         </button>
         <Link href="/listings" className="text-sm underline underline-offset-4">
-          Cancel
+          Vazgeç
         </Link>
       </div>
     </form>
@@ -543,7 +544,7 @@ function Field({
         {optional && (
           <span className="font-normal text-black/60 dark:text-white/50">
             {" "}
-            (optional)
+            (isteğe bağlı)
           </span>
         )}
       </label>

@@ -662,6 +662,8 @@ Bir ilan için tam üretim ≈ 8 çıktı × (üretim + doğrulama + denetim), o
 - Türkçe metinler **tam diakritikle** yazılır: ç, ğ, ı, İ, ö, ş, ü. "Urun", "Iletisim", "Sifre" gibi diakritiksiz yazım hata sayılır.
 - Büyük/küçük harf dönüşümünde `toLocaleUpperCase("tr")` / `toLocaleLowerCase("tr")` kullanılır. Varsayılan `toUpperCase()` "ilan"ı "ILAN" yapar, "İLAN" değil — ve `i`/`ı` ayrımı bozulur. Aynısı sıralama için: `localeCompare` her zaman `"tr"` ile çağrılır, yoksa ç/ğ/ı/ö/ş/ü yanlış yere düşer.
 - Tarih, sayı ve para biçimlendirmesi `tr-TR` locale'i ile (`Intl.*`). Ondalık ayracı virgül, binlik ayracı nokta.
+- **Veri değerine ek getiren cümle kurma.** Türkçe sondan eklemeli ve ek, önündeki kelimenin ünlülerine ve son sessizinin sertliğine göre değişir; özel adlarda kesme işareti de gerekir. "Bath'ta müstakil ev" doğru, ama kod `Bath`'ın nasıl okunduğunu bilemez — yabancı yer adlarında kural telaffuza bakar. Yanlış ek, özellikle emlakçının müşteriye verdiği basılı belgede, cahilce görünür.
+  Kural: **kullanıcıya görünen metinleri ek gerektirmeyecek şekilde kur.** `${tip} — ${şehir}` ya da `${şehir}, ${tip}` güvenli; `${şehir}'da ${tip}` değil. Çekim gerekiyorsa cümleyi modele yazdır (o Türkçe biliyor), kodda üretme.
 
 ---
 

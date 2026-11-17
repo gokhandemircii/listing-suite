@@ -71,26 +71,26 @@ export function toQualifierKinds(values: readonly string[] | null): QualifierKin
 // --- For the agent ---------------------------------------------------------------
 
 export const QUALIFIER_KIND_LABELS: Readonly<Record<QualifierKind, string>> = {
-  extent: "Coverage",
-  position: "Position",
-  orientation: "Faces",
+  extent: "Kapsam",
+  position: "Konum",
+  orientation: "Cephe",
 };
 
 const OPTION_LABELS: Readonly<Record<string, string>> = {
-  throughout: "Throughout",
-  partial: "Some rooms",
-  front: "Front",
-  rear: "Rear",
-  side: "Side",
-  wraparound: "Wraps around",
-  north: "North",
-  north_east: "North-east",
-  east: "East",
-  south_east: "South-east",
-  south: "South",
-  south_west: "South-west",
-  west: "West",
-  north_west: "North-west",
+  throughout: "Tamamında",
+  partial: "Bazı odalarda",
+  front: "Ön",
+  rear: "Arka",
+  side: "Yan",
+  wraparound: "Çevresinde",
+  north: "Kuzey",
+  north_east: "Kuzeydoğu",
+  east: "Doğu",
+  south_east: "Güneydoğu",
+  south: "Güney",
+  south_west: "Güneybatı",
+  west: "Batı",
+  north_west: "Kuzeybatı",
 };
 
 export function qualifierOptionLabel(option: string): string {

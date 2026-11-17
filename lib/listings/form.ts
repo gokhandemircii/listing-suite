@@ -31,22 +31,27 @@ export const PROPERTY_TYPES = [
 export type PropertyType = (typeof PROPERTY_TYPES)[number];
 
 export const PROPERTY_TYPE_LABELS: Readonly<Record<PropertyType, string>> = {
-  house: "House",
-  apartment: "Apartment",
-  condo: "Condo",
-  townhouse: "Townhouse",
-  land: "Land",
-  commercial: "Commercial",
+  // Turkish listing categories, mapped onto the existing enum (A16.11). The
+  // enum itself is unchanged and the fit is not perfect: "condo" is labelled
+  // Rezidans because that is the nearest category a Turkish agent files under,
+  // and Turkey's own types — yazlik, villa — have no slot yet. Adding them is
+  // a migration, and phase 6 deliberately leaves it to a later phase.
+  house: "Müstakil ev",
+  apartment: "Daire",
+  condo: "Rezidans",
+  townhouse: "Sıra ev",
+  land: "Arsa",
+  commercial: "İşyeri",
 };
 
 export const LISTING_STATUSES = ["draft", "active", "pending", "sold"] as const;
 export type ListingStatus = (typeof LISTING_STATUSES)[number];
 
 export const LISTING_STATUS_LABELS: Readonly<Record<ListingStatus, string>> = {
-  draft: "Draft",
-  active: "Active",
-  pending: "Under offer",
-  sold: "Sold",
+  draft: "Taslak",
+  active: "Yayında",
+  pending: "Rezerve",
+  sold: "Satıldı",
 };
 
 /** Units a lot can be entered in. Interior area follows the agent's setting. */
@@ -55,8 +60,8 @@ export const LOT_UNITS = ["sqm", "sqft", "acre", "hectare"] as const;
 export const LOT_UNIT_LABELS: Readonly<Record<AreaUnit, string>> = {
   sqm: "m²",
   sqft: "sq ft",
-  acre: "acres",
-  hectare: "hectares",
+  acre: "akre",
+  hectare: "hektar",
 };
 
 /** Shared with the form so an input cannot post more than the column takes. */

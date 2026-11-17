@@ -44,10 +44,10 @@ export const FEATURE_CATEGORIES = [
 export type FeatureCategory = (typeof FEATURE_CATEGORIES)[number];
 
 export const FEATURE_CATEGORY_LABELS: Readonly<Record<FeatureCategory, string>> = {
-  interior: "Inside",
-  exterior: "Outside",
-  systems: "Systems and services",
-  community: "Building and community",
+  interior: "İç mekân",
+  exterior: "Dış mekân",
+  systems: "Tesisat ve sistemler",
+  community: "Bina ve çevre",
 };
 
 export function isFeatureCategory(value: string): value is FeatureCategory {
@@ -59,10 +59,10 @@ export function isFeatureCategory(value: string): value is FeatureCategory {
  * some need capitals no algorithm would guess.
  */
 const UNIT_LABELS: Readonly<Record<string, string>> = {
-  car: "cars",
-  space: "spaces",
-  charger: "chargers",
-  year: "year",
+  car: "araçlık",
+  space: "adet",
+  charger: "şarj ünitesi",
+  year: "yıl",
   kw: "kW",
   kwh: "kWh",
 };
@@ -77,19 +77,55 @@ export function unitLabel(unit: string | null): string {
  * "Ev" or "Cctv" are listed rather than guessed at.
  */
 const OPTION_LABELS: Readonly<Record<string, string>> = {
-  none: "None",
-  north_east: "North-east",
-  south_east: "South-east",
-  south_west: "South-west",
-  north_west: "North-west",
+  none: "Yok",
+
+  // heating_type
+  gas: "Doğalgaz",
+  electric: "Elektrik",
+  oil: "Fuel oil",
+  heat_pump: "Isı pompası",
+  district: "Merkezi sistem",
+  wood: "Odun/katı yakıt",
+  solar_thermal: "Güneş enerjisi",
+
+  // cooling_type
+  central: "Merkezi",
+  ducted: "Kanallı",
+  split_system: "Split klima",
+  evaporative: "Evaporatif",
+
+  // glazing
+  single: "Tek cam",
+  double: "Çift cam",
+  triple: "Üç cam",
+
+  // water_supply and drainage. "mains" is the municipal network in both.
+  mains: "Şebeke",
+  well: "Kuyu",
+  tank: "Depo",
+  septic_tank: "Fosseptik",
+  treatment_plant: "Arıtma tesisi",
+
+  // aspect
+  north: "Kuzey",
+  north_east: "Kuzeydoğu",
+  east: "Doğu",
+  south_east: "Güneydoğu",
+  south: "Güney",
+  south_west: "Güneybatı",
+  west: "Batı",
+  north_west: "Kuzeybatı",
 };
 
 export function humanizeOption(option: string): string {
   const known = OPTION_LABELS[option];
   if (known) return known;
 
+  // toLocaleUpperCase("tr"), not toUpperCase: the default rule turns "i" into
+  // "I" where Turkish needs "İ", so an unmapped option starting with i would
+  // come out misspelled (section 8).
   const words = option.replace(/_/g, " ");
-  return words.charAt(0).toUpperCase() + words.slice(1);
+  return words.charAt(0).toLocaleUpperCase("tr") + words.slice(1);
 }
 
 /** Catalog order is not meaningful; the form groups and the page reads. */

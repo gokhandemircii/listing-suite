@@ -159,7 +159,8 @@ describe("flyerContent", () => {
       description: null,
       shortDescription: null,
     });
-    expect(content.headline).toBe("House in Bath");
+    // Dash rather than a locative suffix, on purpose: see flyer-data.ts.
+    expect(content.headline).toBe("Müstakil ev — Bath");
     expect(content.body).toBeNull();
   });
 
