@@ -54,23 +54,30 @@ describe("unit choice", () => {
 describe("formatting", () => {
   it("shows interior area in the agent's own unit", () => {
     const sqm = toSqm(1450, "sqft");
-    expect(formatInteriorArea(sqm, "imperial")).toBe("1,450 sq ft");
+    expect(formatInteriorArea(sqm, "imperial")).toBe("1.450 ft²");
     expect(formatInteriorArea(135, "metric")).toBe("135 m²");
   });
 
   it("shows lot size in the unit that reads well at that size", () => {
-    expect(formatLotArea(toSqm(0.34, "acre"), "imperial")).toBe("0.34 acres");
-    expect(formatLotArea(toSqm(3000, "sqft"), "imperial")).toBe("3,000 sq ft");
-    expect(formatLotArea(1375, "metric")).toBe("1,375 m²");
-    expect(formatLotArea(24000, "metric")).toBe("2.4 ha");
+    expect(formatLotArea(toSqm(0.34, "acre"), "imperial")).toBe("0,34 acre");
+    expect(formatLotArea(toSqm(3000, "sqft"), "imperial")).toBe("3.000 ft²");
+    expect(formatLotArea(1375, "metric")).toBe("1.375 m²");
+    expect(formatLotArea(24000, "metric")).toBe("2,4 ha");
   });
 });
 
 describe("parseArea", () => {
   it("accepts what people type", () => {
     expect(parseArea("1450", "sqft")).toEqual({ ok: true, sqm: toSqm(1450, "sqft") });
-    expect(parseArea("1,450", "sqft")).toEqual({ ok: true, sqm: toSqm(1450, "sqft") });
-    expect(parseArea("135.5", "sqm")).toEqual({ ok: true, sqm: 135.5 });
+    expect(parseArea("1.450", "sqft")).toEqual({ ok: true, sqm: toSqm(1450, "sqft") });
+    expect(parseArea("135,5", "sqm")).toEqual({ ok: true, sqm: 135.5 });
+  });
+
+  it("reads the comma as the decimal separator, not as grouping", () => {
+    // The hint beside the lot field asks for "0,25". Under the English rule
+    // that became 25 hectares.
+    expect(parseArea("0,25", "hectare")).toEqual({ ok: true, sqm: 2500 });
+    expect(parseArea("0.25", "hectare").ok).toBe(false);
   });
 
   it("rejects junk and impossible sizes", () => {
@@ -89,8 +96,8 @@ describe("parseArea", () => {
 describe("lot areas without padding", () => {
   it("drops trailing zeros that copy would otherwise reproduce", () => {
     // "a 5.00-acre parcel" came out of the first live land listing.
-    expect(formatLotArea(toSqm(5, "acre"), "imperial")).toBe("5 acres");
+    expect(formatLotArea(toSqm(5, "acre"), "imperial")).toBe("5 acre");
     expect(formatLotArea(10_000, "metric")).toBe("1 ha");
-    expect(formatLotArea(toSqm(0.25, "acre"), "imperial")).toBe("0.25 acres");
+    expect(formatLotArea(toSqm(0.25, "acre"), "imperial")).toBe("0,25 acre");
   });
 });

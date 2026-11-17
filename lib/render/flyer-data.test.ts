@@ -109,7 +109,7 @@ describe("flyerSpecs", () => {
     expect(metric.find((s) => s.label === "Interior")?.value).toBe("160 m²");
 
     const imperial = flyerSpecs(context({ unitPreference: "imperial" }));
-    expect(imperial.find((s) => s.label === "Interior")?.value).toContain("sq ft");
+    expect(imperial.find((s) => s.label === "Interior")?.value).toContain("ft²");
   });
 
   it("returns nothing when the listing records nothing", () => {

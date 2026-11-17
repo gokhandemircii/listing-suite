@@ -244,8 +244,42 @@ function parseNumberWords(tokens: readonly string[]): number | null {
   return seen ? total + current : null;
 }
 
+/**
+ * Rewrites every number in a phrase into a plain JS decimal, whichever
+ * convention it was written in.
+ *
+ * Both conventions reach this function. The listing's own figures are
+ * formatted for a Turkish reader now ("8.750.000", "450.000,50"), and what a
+ * model writes back is whatever its copy uses. Reading one rule and comparing
+ * against the other turned 8.750.000 lira into 8,75 and raised an
+ * unverified_claim against a number the listing actually records.
+ *
+ * The rule: separators that split the digits into groups of exactly three are
+ * grouping and drop out; otherwise the last separator is the decimal point and
+ * the rest are grouping. "1,292" and "1.292" therefore both read as 1292,
+ * which is what either reader means by them in a listing. The residue is a
+ * three-decimal currency ("285,750" KWD), where both sides of the comparison
+ * are mis-read identically and so still agree with each other.
+ */
+function canonicalNumerals(text: string): string {
+  return text.replace(/\d[\d.,]*\d|\d/g, (run) => {
+    const separators = run.match(/[.,]/g);
+    if (!separators) return run;
+
+    const parts = run.split(/[.,]/);
+    const head = parts[0] ?? "";
+    const grouped =
+      head.length >= 1 &&
+      head.length <= 3 &&
+      parts.slice(1).every((part) => part.length === 3);
+
+    if (grouped) return parts.join("");
+    return `${parts.slice(0, -1).join("")}.${parts[parts.length - 1]}`;
+  });
+}
+
 export function parseAssertedNumber(value: string): number | null {
-  const cleaned = normalize(value).replace(/,/g, "");
+  const cleaned = canonicalNumerals(normalize(value));
 
   const direct = cleaned.match(/(-?\d+(?:\.\d+)?)\s*(bn|billion|million|thousand|k|m)?\b/);
   if (direct?.[1]) {

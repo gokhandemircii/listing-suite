@@ -96,13 +96,13 @@ describe("area is stored in square metres", () => {
   });
 
   it("reads grouped digits the way they are typed", () => {
-    const parsed = values(parseListingForm(input({ area: "1,250" }), IMPERIAL));
+    const parsed = values(parseListingForm(input({ area: "1.250" }), IMPERIAL));
     expect(parsed.area_sqm).toBeCloseTo(116.128_8, 4);
   });
 
   it("lets a lot carry its own unit", () => {
     const acres = values(
-      parseListingForm(input({ lot: "0.25", lotUnit: "acre" }), IMPERIAL),
+      parseListingForm(input({ lot: "0,25", lotUnit: "acre" }), IMPERIAL),
     );
     expect(acres.lot_sqm).toBeCloseTo(1011.714, 3);
 
@@ -132,11 +132,18 @@ describe("price is stored in minor units", () => {
     expect(parsed.price_minor_units).toBe(45_000_000);
   });
 
-  it("keeps the cents someone typed", () => {
+  it("keeps the kurus someone typed", () => {
     const parsed = values(
-      parseListingForm(input({ price: "19.99", currencyCode: "USD" }), METRIC),
+      parseListingForm(input({ price: "19,99", currencyCode: "TRY" }), METRIC),
     );
     expect(parsed.price_minor_units).toBe(1999);
+  });
+
+  it("reads a price written with Turkish grouping", () => {
+    const parsed = values(
+      parseListingForm(input({ price: "8.750.000", currencyCode: "TRY" }), METRIC),
+    );
+    expect(parsed.price_minor_units).toBe(875_000_000);
   });
 
   it("treats a zero-decimal currency as whole units", () => {
@@ -148,15 +155,15 @@ describe("price is stored in minor units", () => {
 
   it("refuses decimals a currency does not have", () => {
     const found = errors(
-      parseListingForm(input({ price: "1000.5", currencyCode: "JPY" }), METRIC),
+      parseListingForm(input({ price: "1000,5", currencyCode: "JPY" }), METRIC),
     );
-    // Rejected, not rounded: 1000.5 yen is a mistake, not 1000 yen.
-    expect(found.price).toContain("no decimal places");
+    // Rejected, not rounded: 1000,5 yen is a mistake, not 1000 yen.
+    expect(found.price).toContain("kuruş hanesi yoktur");
   });
 
   it("handles a three-decimal currency", () => {
     const parsed = values(
-      parseListingForm(input({ price: "285.750", currencyCode: "KWD" }), METRIC),
+      parseListingForm(input({ price: "285,750", currencyCode: "KWD" }), METRIC),
     );
     expect(parsed.price_minor_units).toBe(285_750);
   });

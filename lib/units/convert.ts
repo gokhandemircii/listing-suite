@@ -17,10 +17,14 @@ const SQM_PER: Readonly<Record<AreaUnit, number>> = {
   hectare: 10000,
 };
 
+/**
+ * Turkish does not pluralise a noun after a number, so there is no "acres"
+ * form to choose between: it is "5 acre" the way it is "5 ev".
+ */
 const LABEL: Readonly<Record<AreaUnit, string>> = {
   sqm: "m²",
-  sqft: "sq ft",
-  acre: "acres",
+  sqft: "ft²",
+  acre: "acre",
   hectare: "ha",
 };
 
@@ -61,12 +65,12 @@ export function lotUnit(sqm: number, preference: UnitPreference): AreaUnit {
 export function formatArea(
   sqm: number,
   unit: AreaUnit,
-  locale = "en-US",
+  locale = "tr-TR",
 ): string {
   const decimals = DECIMALS[unit];
-  // Up to the unit's precision, and no trailing zeros: "5 acres" and "2.4 ha",
-  // not "5.00 acres" and "2.40 ha". Generated copy reproduces this string
-  // exactly, so padding here became "a 5.00-acre parcel" in the copy.
+  // Up to the unit's precision, and no trailing zeros: "5 acre" and "2,4 ha",
+  // not "5,00 acre" and "2,40 ha". Generated copy reproduces this string
+  // exactly, so padding here showed up inside the copy itself.
   const value = new Intl.NumberFormat(locale, {
     minimumFractionDigits: 0,
     maximumFractionDigits: decimals,
@@ -78,7 +82,7 @@ export function formatArea(
 export function formatInteriorArea(
   sqm: number,
   preference: UnitPreference,
-  locale = "en-US",
+  locale = "tr-TR",
 ): string {
   return formatArea(sqm, interiorUnit(preference), locale);
 }
@@ -86,7 +90,7 @@ export function formatInteriorArea(
 export function formatLotArea(
   sqm: number,
   preference: UnitPreference,
-  locale = "en-US",
+  locale = "tr-TR",
 ): string {
   return formatArea(sqm, lotUnit(sqm, preference), locale);
 }
@@ -98,12 +102,22 @@ export type AreaParseResult =
 /** Upper bound catches a fat-fingered extra digit, not a real property. */
 const MAX_SQM = 100_000_000;
 
+/**
+ * Reads an area the way a Turkish user writes it: "," is the decimal
+ * separator and "." groups thousands, matching parseMoney and section 8.
+ *
+ * This is not cosmetic. Under the English rule "0,25" lost its comma and
+ * became 25 — and the hint beside the field asks for exactly that value, so
+ * a hundredfold error sat one keystroke behind the placeholder.
+ */
 export function parseArea(input: string, unit: AreaUnit): AreaParseResult {
-  const cleaned = input.replace(/[\s,]/g, "");
+  const cleaned = input.replace(/\s/g, "");
   if (cleaned === "") return { ok: false, reason: "empty" };
-  if (!/^\d+(\.\d+)?$/.test(cleaned)) return { ok: false, reason: "not_a_number" };
+  if (!/^(\d{1,3}(\.\d{3})*|\d+)(,\d+)?$/.test(cleaned)) {
+    return { ok: false, reason: "not_a_number" };
+  }
 
-  const sqm = toSqm(Number(cleaned), unit);
+  const sqm = toSqm(Number(cleaned.replace(/\./g, "").replace(",", ".")), unit);
   if (sqm <= 0 || sqm > MAX_SQM) return { ok: false, reason: "out_of_range" };
 
   return { ok: true, sqm };

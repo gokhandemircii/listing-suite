@@ -59,7 +59,7 @@ export const LOT_UNITS = ["sqm", "sqft", "acre", "hectare"] as const;
 
 export const LOT_UNIT_LABELS: Readonly<Record<AreaUnit, string>> = {
   sqm: "m²",
-  sqft: "sq ft",
+  sqft: "ft²",
   acre: "akre",
   hectare: "hektar",
 };
@@ -275,12 +275,12 @@ export function parseListingForm(
     } else if (parsed.reason === "too_many_decimals") {
       errors.price =
         parsed.allowedDecimals === 0
-          ? `${currencyCode} prices have no decimal places.`
-          : `${currencyCode} prices take at most ${parsed.allowedDecimals} decimal places.`;
+          ? `${currencyCode} fiyatlarında kuruş hanesi yoktur.`
+          : `${currencyCode} fiyatlarında en fazla ${parsed.allowedDecimals} ondalık hane olabilir.`;
     } else if (parsed.reason === "too_large") {
       errors.price = "Bu fiyat fazla büyük. Rakamları kontrol edin.";
     } else {
-      errors.price = "Bir sayı girin, örneğin 450000.";
+      errors.price = "Bir sayı girin, örneğin 8.750.000 ya da 8750000.";
     }
   }
 

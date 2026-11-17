@@ -23,26 +23,33 @@ describe("minorUnitDigits", () => {
 
 describe("parseMoney", () => {
   it("survives the values float multiplication gets wrong", () => {
-    // 19.99 * 100 is 1998.9999999999998, which truncates to $19.98.
-    expect(parseMoney("19.99", "USD")).toEqual({ ok: true, minorUnits: 1999 });
+    // 19.99 * 100 is 1998.9999999999998, which truncates to 19,98.
+    expect(parseMoney("19,99", "USD")).toEqual({ ok: true, minorUnits: 1999 });
     // 8.165 * 1000 is 8164.999999999999.
-    expect(parseMoney("8.165", "KWD")).toEqual({ ok: true, minorUnits: 8165 });
+    expect(parseMoney("8,165", "KWD")).toEqual({ ok: true, minorUnits: 8165 });
   });
 
-  it("reads a listing price with grouping", () => {
-    expect(parseMoney("1,250,000", "USD")).toEqual({
+  it("reads a listing price the way it is written in Turkish", () => {
+    expect(parseMoney("8.750.000", "TRY")).toEqual({
       ok: true,
-      minorUnits: 125000000,
+      minorUnits: 875000000,
     });
-    expect(parseMoney("450,000.50", "EUR")).toEqual({
+    expect(parseMoney("450.000,50", "EUR")).toEqual({
       ok: true,
       minorUnits: 45000050,
     });
   });
 
+  it("never reads the comma as grouping, which costs a factor of a hundred", () => {
+    // The error this convention exists to prevent: under the English rule the
+    // comma is stripped and 19,99 lira silently becomes 1.999 lira.
+    expect(parseMoney("19,99", "TRY")).toEqual({ ok: true, minorUnits: 1999 });
+    expect(parseMoney("8,750,000", "TRY").ok).toBe(false);
+  });
+
   it("pads a short fraction", () => {
-    expect(parseMoney("12.5", "USD")).toEqual({ ok: true, minorUnits: 1250 });
-    expect(parseMoney("12.5", "KWD")).toEqual({ ok: true, minorUnits: 12500 });
+    expect(parseMoney("12,5", "USD")).toEqual({ ok: true, minorUnits: 1250 });
+    expect(parseMoney("12,5", "KWD")).toEqual({ ok: true, minorUnits: 12500 });
   });
 
   it("treats a zero-decimal currency as whole units", () => {
@@ -54,12 +61,12 @@ describe("parseMoney", () => {
 
   it("rejects more decimals than the currency carries", () => {
     // Rounding here would quietly lose money the user typed.
-    expect(parseMoney("100.999", "USD")).toEqual({
+    expect(parseMoney("100,999", "USD")).toEqual({
       ok: false,
       reason: "too_many_decimals",
       allowedDecimals: 2,
     });
-    expect(parseMoney("1000.5", "JPY")).toEqual({
+    expect(parseMoney("1000,5", "JPY")).toEqual({
       ok: false,
       reason: "too_many_decimals",
       allowedDecimals: 0,
@@ -69,9 +76,12 @@ describe("parseMoney", () => {
   it("rejects junk rather than guessing", () => {
     expect(parseMoney("", "USD").ok).toBe(false);
     expect(parseMoney("   ", "USD").ok).toBe(false);
-    expect(parseMoney("$450,000", "USD").ok).toBe(false);
+    expect(parseMoney("₺450.000", "TRY").ok).toBe(false);
     expect(parseMoney("-100", "USD").ok).toBe(false);
     expect(parseMoney("1e6", "USD").ok).toBe(false);
+    // A group that is not three digits long is not grouping, and guessing
+    // which of the two readings was meant would be wrong half the time.
+    expect(parseMoney("8.75", "TRY").ok).toBe(false);
     expect(parseMoney("1.2.3", "USD").ok).toBe(false);
   });
 
@@ -85,23 +95,29 @@ describe("parseMoney", () => {
 
 describe("formatMoney", () => {
   it("formats without ever dividing in floating point", () => {
-    expect(formatMoney(45000000, "USD")).toBe("$450,000.00");
-    expect(formatMoney(45000000, "JPY")).toBe("¥45,000,000");
-    //  , not a plain space. Intl separates a currency code from the number
-    // with a non-breaking space so the two never split across a line. It is the
-    // right character and travels into listing copy — do not strip it.
-    expect(formatMoney(285750, "KWD")).toBe("KWD 285.750");
+    expect(formatMoney(45000000, "TRY")).toBe("₺450.000,00");
+    expect(formatMoney(45000000, "JPY")).toBe("¥45.000.000");
+  });
+
+  it("writes the decimal with a comma and the thousands with a dot", () => {
+    // Section 8. The English form of these two is "$450,000.00" and "$19.99",
+    // so this is what fails if the locale default is ever dropped.
+    expect(formatMoney(45000000, "USD")).toBe("$450.000,00");
+    expect(formatMoney(1999, "USD")).toBe("$19,99");
   });
 
   it("uses a non-breaking space, so equality checks need the real character", () => {
-    expect(formatMoney(285750, "KWD")).not.toBe("KWD 285.750");
+    //  , not a plain space. Intl separates a currency code from the number
+    // with a non-breaking space so the two never split across a line. It is
+    // the right character and travels into listing copy — do not strip it.
+    expect(formatMoney(285750, "KWD")).toBe("KWD 285,750");
+    expect(formatMoney(285750, "KWD")).not.toBe("KWD 285,750");
     expect(formatMoney(285750, "KWD")).toContain(" ");
   });
 
   it("keeps small amounts intact", () => {
-    expect(formatMoney(1999, "USD")).toBe("$19.99");
-    expect(formatMoney(5, "USD")).toBe("$0.05");
-    expect(formatMoney(0, "USD")).toBe("$0.00");
+    expect(formatMoney(5, "USD")).toBe("$0,05");
+    expect(formatMoney(0, "USD")).toBe("$0,00");
   });
 });
 
@@ -146,27 +162,27 @@ describe("isSupportedCurrency", () => {
 
 describe("formatPrice", () => {
   it("drops decimals a whole price does not need", () => {
-    // No market advertises a house at 450,000.00.
-    expect(formatPrice(45_000_000, "GBP")).toBe("£450,000");
+    // No market advertises a flat at 8.750.000,00.
+    expect(formatPrice(875_000_000, "TRY")).toBe("₺8.750.000");
     expect(formatPrice(0, "USD")).toBe("$0");
   });
 
   it("keeps minor units when a price actually carries them", () => {
-    expect(formatPrice(45_000_050, "GBP")).toBe("£450,000.50");
+    expect(formatPrice(45_000_050, "GBP")).toBe("£450.000,50");
   });
 
   it("is unchanged for a currency with no minor units", () => {
-    expect(formatPrice(45_000_000, "JPY")).toBe("¥45,000,000");
+    expect(formatPrice(45_000_000, "JPY")).toBe("¥45.000.000");
   });
 
   it("respects a three-decimal currency in both directions", () => {
     // Intl puts a non-breaking space after the code, so compare on digits.
     expect(formatPrice(285_000, "KWD").replace(/ /g, " ")).toBe("KWD 285");
-    expect(formatPrice(285_750, "KWD").replace(/ /g, " ")).toBe("KWD 285.750");
+    expect(formatPrice(285_750, "KWD").replace(/ /g, " ")).toBe("KWD 285,750");
   });
 
   it("never rounds a fractional amount away", () => {
-    // 450,000.01 must not become 450,000.
-    expect(formatPrice(45_000_001, "GBP")).toBe("£450,000.01");
+    // 450.000,01 must not become 450.000.
+    expect(formatPrice(45_000_001, "GBP")).toBe("£450.000,01");
   });
 });

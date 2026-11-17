@@ -63,30 +63,44 @@ export type MoneyParseResult =
     };
 
 /**
- * Reads a price the way a person types it and returns whole minor units.
+ * Reads a price the way a Turkish user types it and returns whole minor units.
  *
- * The product is English-only, so "." is the decimal point and "," is grouping.
+ * The product is Turkish (A16.11), so "," is the decimal separator and "." is
+ * the thousands separator — the reverse of the English convention this started
+ * with. The two cannot be left to coincide: read under the English rule,
+ * "19,99" loses its comma and becomes 1999 lira, a hundredfold error with
+ * nothing downstream to catch it.
+ *
+ * Grouping dots must separate groups of exactly three digits. That is what
+ * makes "8.75" a rejection rather than a guess: it is not a well-formed number
+ * under the Turkish rule, and either reading of it would be wrong for half the
+ * people who typed it.
+ *
  * More decimals than the currency carries is rejected rather than rounded —
- * silently turning 100.999 into 100.99 loses someone's money without telling
+ * silently turning 100,999 into 100,99 loses someone's money without telling
  * them.
  */
 export function parseMoney(
   input: string,
   currencyCode: string,
 ): MoneyParseResult {
-  const cleaned = input.replace(/[\s,]/g, "");
+  // \s already covers the non-breaking space Intl emits, so a pasted
+  // formatted price survives the trip back in.
+  const cleaned = input.replace(/\s/g, "");
   if (cleaned === "") return { ok: false, reason: "empty" };
-  if (!/^\d+(\.\d+)?$/.test(cleaned)) return { ok: false, reason: "not_a_number" };
+  if (!/^(\d{1,3}(\.\d{3})*|\d+)(,\d+)?$/.test(cleaned)) {
+    return { ok: false, reason: "not_a_number" };
+  }
 
   const digits = minorUnitDigits(currencyCode);
-  const [whole = "0", fraction = ""] = cleaned.split(".");
+  const [whole = "0", fraction = ""] = cleaned.replace(/\./g, "").split(",");
 
   if (fraction.length > digits) {
     return { ok: false, reason: "too_many_decimals", allowedDecimals: digits };
   }
 
-  // Concatenating the digit strings IS the minor-unit value — "19" + "99" is
-  // 1999 — so no multiplication happens at all and there is nothing to round.
+  // Concatenating the digit strings IS the minor-unit value — "19" + "99"
+  // is 1999 — so no multiplication happens at all and nothing is rounded.
   const minor = Number(whole + fraction.padEnd(digits, "0"));
 
   // price_minor_units is bigint in Postgres but arrives here as a JS number.
@@ -111,11 +125,11 @@ function toDecimalString(minorUnits: number, digits: number): `${number}` {
   return `${negative ? "-" : ""}${whole}${fraction}` as `${number}`;
 }
 
-/** Display form: "$450,000", "¥45,000,000", "KWD 285.750". */
+/** Display form, Turkish: "₺450.000,00", "¥45.000.000", "285,750 KWD". */
 export function formatMoney(
   minorUnits: number,
   currencyCode: string,
-  locale = "en-US",
+  locale = "tr-TR",
 ): string {
   const digits = minorUnitDigits(currencyCode);
   return new Intl.NumberFormat(locale, {
@@ -136,7 +150,7 @@ export function formatMoney(
 export function formatPrice(
   minorUnits: number,
   currencyCode: string,
-  locale = "en-US",
+  locale = "tr-TR",
 ): string {
   const digits = minorUnitDigits(currencyCode);
   const carriesFraction = digits > 0 && minorUnits % 10 ** digits !== 0;
@@ -149,7 +163,16 @@ export function formatPrice(
   }).format(toDecimalString(minorUnits, digits));
 }
 
-/** Value for a form field: no symbol, no grouping, so it parses back exactly. */
+/**
+ * Value for a form field: no symbol, no grouping, so it parses back exactly.
+ *
+ * The decimal point becomes a comma, because parseMoney reads what it is
+ * given under the Turkish rule. Leaving a point here would make the form's
+ * own value unreadable by the form's own parser.
+ */
 export function toInputValue(minorUnits: number, currencyCode: string): string {
-  return toDecimalString(minorUnits, minorUnitDigits(currencyCode));
+  return toDecimalString(minorUnits, minorUnitDigits(currencyCode)).replace(
+    ".",
+    ",",
+  );
 }

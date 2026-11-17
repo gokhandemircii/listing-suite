@@ -364,13 +364,13 @@ describe("promptFacts: what a model is given", () => {
         }),
       ),
     );
-    // 120 m² is about 1,292 sq ft. The model is never asked to convert.
-    expect(imperial.specs.interiorArea).toContain("sq ft");
+    // 120 m² is about 1.292 ft². The model is never asked to convert.
+    expect(imperial.specs.interiorArea).toContain("ft²");
     expect(imperial.specs.interiorArea).not.toContain("m²");
   });
 
   it("formats price without a cents assumption", () => {
-    expect(promptFacts(built(sources())).price).toBe("£450,000");
+    expect(promptFacts(built(sources())).price).toBe("£450.000");
 
     const yen = promptFacts(
       built(
@@ -383,7 +383,7 @@ describe("promptFacts: what a model is given", () => {
         }),
       ),
     );
-    expect(yen.price).toBe("¥45,000,000");
+    expect(yen.price).toBe("¥45.000.000");
   });
 
   it("passes features through as readable lines", () => {
