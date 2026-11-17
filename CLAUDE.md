@@ -106,7 +106,7 @@ Değişken hiçbir şey (ilan verisi, ülke kodu, tarih, kullanıcı adı) break
 
 **Batch API**: gerçek zamanlı olmayan işler (toplu yeniden üretim, geçmiş ilan analizi) için kullan, %50 indirim sağlar.
 
-**Geliştirme anahtarı:** `listing-suite-dev`, 30 günlük, **~2026-10-22'de doluyor**. Dolunca her model çağrısı 401 döner; konsolda yeni anahtar oluşturulup `.env.local`'a yazılır. Yayın için ayrı bir anahtar oluşturulur, bu kullanılmaz.
+**Geliştirme anahtarı:** `listing-suite-dev`, 30 günlük, **süresi doldu — 2026-11-17'de 401 `invalid x-api-key` ile doğrulandı**. Dolunca her model çağrısı 401 döner; konsolda yeni anahtar oluşturulup `.env.local`'a yazılır. Yayın için ayrı bir anahtar oluşturulur, bu kullanılmaz.
 
 Model ID'leri değişebilir. Yeni bir modele geçmeden önce https://platform.claude.com/docs/en/about-claude/models/overview kontrol et ve sor.
 
@@ -768,7 +768,7 @@ Sıra önemli: her adım bir öncekinin üstüne kuruluyor ve prompt'lar değiş
 - [x] **Spec** — §1, §6.2, §6.3, §8, §10, §14 ve A16.11. Standardın Türkiye'de ne anlama geldiği karara bağlandı
 - [x] **K3 grep testi Türkçeleşti** — `lib/legal/content.test.ts`. **Önce bu**, çünkü UI çevrilirken koruma ayakta olmalı; sonra yazılırsa aradaki commit'lerde K3 denetimsiz kalır
 - [x] **Arayüz** — 34 TSX dosyası. Ekranların yanında sunucu eylemlerinin hata mesajları, Zod doğrulama metinleri, Supabase auth hataları (`lib/auth/messages.ts`, kod bazlı), katalog etiketleri (0020) ve `lib/geo/display.ts` ile Türkçe adlandırılıp Türkçe sıralanan ülke/para listeleri. `client.ts`'te log satırları bilerek İngilizce kaldı, yalnız `userMessage` çevrildi
-- [ ] **`/terms` ve `/privacy`** — çeviri değil, yeniden yazım: KVKK aydınlatma metni GDPR'ınkinden farklı. §12'deki iki zorunlu cümlenin Türkçe karşılığı belirlenir ve test harfiyen onları arar. **Avukat okuması Türk avukata döner**
+- [x] **`/terms` ve `/privacy`** — çeviri değil yeniden yazım: KVKK aydınlatma metni veri sorumlusunu ve yurt dışına aktarımı (Supabase/Anthropic/Vercel) ayrı ayrı bildiriyor, m.11 hakları listeli. Veri sorumlusu **görünür yer tutucu**; uydurmak sahte hukuki belge olurdu. §12'nin iki zorunlu cümlesi Türkçe ve K3 taramasına karşı testle sabitlendi ("mevzuatına uygunluk" ile yasaklı "mevzuata uygun" bir çekim eki uzaklıkta). **Avukat okuması ve veri sorumlusunun doldurulması bekliyor**
 - [ ] **Prompt'lar** — `standard.md` (Türkçe kategori örnekleriyle, `STANDARD_VERSION` artar), `house-style.md`, 7 üretim dosyası, `repair.md`. Cache eşikleri yeniden ölçülür: Türkçe tokenizasyon İngilizce'den pahalı, blok boyutları §3'teki tabana göre doğrulanır
 - [ ] **`claim-extraction.md` + doğrulayıcı** — işin en zor parçası. Türkçe sondan eklemeli: "garaj / garajı / garajda / garajlı" aynı iddia, ama `verify-schema.ts` altdizi eşleşmesine dayanıyor. Sayı okuması da yeniden: "iki araçlık", "3+1", "yüz elli bin lira". Bu K2'nin kod tarafı, yani gevşetilemez
 - [ ] **Altın test seti** — 48 vaka sıfırdan Türkçe. Ülke bağlamı artık tek pazar olduğu için §9'un "5+ ülke" şartı düşer; yerine **ilan türü çeşitliliği** gelir (kiralık/satılık, daire/müstakil/arsa/işyeri). Temiz yarının puffery yükü Türkçe karşılıklarıyla kurulur ("harika konum", "kaçırılmayacak fırsat")
