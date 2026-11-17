@@ -16,9 +16,13 @@ Emlakçılar (satıcı tarafı, listing agent) için bir SaaS. Emlakçı bir ila
 
 İkinci yarı ürünün farklılaştırıcısıdır ama **kullanıcıya görünmez**. Bir denetim raporu değil, bir kalite kapısıdır: kullanıcı rapor okumaz, sadece iyi metin alır. Hiçbir çıktı bu kapıdan geçmeden teslim edilmez (K11).
 
-**Ürün küreseldir.** Herhangi bir ülkedeki emlakçı kullanabilir. Tek bir ülkenin emlak hukukuna, portal sistemine veya ölçü birimine bağlı hiçbir varsayım koda girmez.
+**Ürün dili Türkçe, hedef pazar Türkiye (A16.11).** Kullanıcının gördüğü her şey ve üretilen sekiz çıktının tamamı Türkçe. Ürün 2026-11-17'ye kadar İngilizceydi; İngilizce sürüm git geçmişinde `34d9c81`'de duruyor.
 
-**Ürün dili İngilizce.** Tüm UI metinleri, prompt'lar, veritabanı adları, kod tanımlayıcıları, üretilen çıktılar İngilizce. Bu dosya Türkçe çünkü geliştiriciye ait; koda Türkçe sızmayacak.
+**Ama kod İngilizce kalır.** Veritabanı adları, kod tanımlayıcıları, dosya adları, yorum satırları, commit mesajları — hepsi İngilizce (§8). Türkçe yalnız iki yere girer: kullanıcıya görünen metinler ve `/lib/ai/prompts`. Bu bir üslup tercihi değil: şema ve kod ülke-nötr kalırsa ileride başka bir pazara dönmek bir çeviri işidir, yeniden yazım değil.
+
+**Mimari ülke-nötr kalır — ürün değil.** Türkiye'yi hedefliyoruz ama §5'in kanonik kuralları (ISO 3166-1 ülke kodu, ISO 4217 para birimi, kanonik m², kanonik minor unit) **yerinde durur ve gevşetilmez**. "Nasılsa hepsi Türkiye" diye `country_code`'u atmak ya da fiyatı float yapmak, geri alınması en pahalı iki karardır. K7 ifşa bloğunun Türkiye şablonu yok; Türk kullanıcı ilk günden serbest blokla çalışır — zaten böyle tasarlanmıştı.
+
+**Tek dilli.** i18n katmanı, sözlük dosyası, locale yönlendirmesi **yok**. Çok dilli çıktı hâlâ kapsam dışı (§10): iki dil, her promptun iki sürümü ve altın setin iki sürümü demek.
 
 **Bu bir hukuk ürünü değildir.** Hiçbir ülkenin hukukuna uygunluk denetlemiyoruz, iddia etmiyoruz, ima etmiyoruz. Yaptığımız şey: evi anlatan, evde kimin oturacağını anlatmayan metin üretmek. Bu disiplin çoğu ülkede işi güvenli tarafta tutar ama bu bir hukuki sonuç değil, bir yazım standardıdır (K3).
 
@@ -37,8 +41,10 @@ Görsel üretme, inpainting, ControlNet, sanal döşeme, nesne silme, gökyüzü
 
 **K3 — Hukuki uygunluk iddia edilmez.**
 "Garanti", "uygunluk", "yasal olarak güvenli" ve türevleri UI'da, pazarlama metninde, e-postada, dokümantasyonda geçmez. Hiçbir ülkenin adı bir uygunluk iddiasıyla birlikte kullanılmaz ("FHA compliant", "Equality Act compliant" — yasak).
-İzinli dil: "written to our listing standard", "describes the property, not the occupant", "review before publishing".
-Yasak dil: "guarantees compliance", "ensures fair housing compliance", "legally safe", "compliant", "[ülke] hukukuna uygun".
+İzinli dil (TR): "kendi ilan yazım standardımıza göre yazıldı", "evi anlatır, evde kimin oturacağını değil", "yayımlamadan önce gözden geçirin".
+Yasak dil (TR): "mevzuata uygun", "yasalara uygun", "hukuka uygun", "yasal olarak güvenli", "uyumluluk garantisi", "garanti ederiz", "KVKK uyumlu", "[herhangi bir kanun adı] uyumlu".
+
+**Ürün Türkçeleşince bu kuralın testi de Türkçeleşir.** K3'ü tutan şey `lib/legal/content.test.ts`'in repo genelinde grep'i ve o grep İngilizce kelimelere bakıyordu ("compliant", "guarantee", "ensure compliance"). UI Türkçe olunca o liste hiçbir şey yakalamaz ve koruma sessizce boşa düşer — en tehlikeli hata türü, çünkü test yeşil kalır. Liste yukarıdaki Türkçe terimleri de içerir; İngilizce terimler listede **kalır**, çünkü kod, yorum ve prompt dosyaları hâlâ İngilizce.
 
 **K4 — Standart kayıtları append-only.**
 `standards_reviews` ve `standards_findings` tablolarında UPDATE ve DELETE **hiç yok**. Yalnızca INSERT. Her onarım turu yeni bir review satırı yazar; bir bulgunun "çözüldüğü", sonraki turun review'ında görünmemesinden anlaşılır. Hiçbir alan sonradan güncellenmez. RLS ve veritabanı düzeyinde zorlanır.
@@ -462,6 +468,25 @@ round 2   ikinci onarım + denetim
 
 Bu ilke tek bir ülkenin hukukundan türemedi ve tek bir ülkeye yazılmadı. ABD, Kanada, İngiltere, İrlanda, Avustralya, Yeni Zelanda ve AB ülkelerinin ayrımcılık düzenlemeleri farklı metinler ama aynı yöne bakıyor: ilan, mülkü anlatmalı, kimin oturmasının uygun olacağını değil. Biz bunu bir **yazım standardı** olarak uyguluyoruz — hangi ülkenin hangi maddesini karşıladığını iddia etmeden (K3).
 
+**Standart Türkiye'de de aynen durur (A16.11) — ve burada bir şeye mal olur.** Türk ilan piyasasının yerleşik alışkanlığı tam tersi: "aileye uygun", "öğrenciye uygun değil", "bekâra verilmez", "bayan kiracı" cümleleri rutin olarak yazılıyor ve emlakçı bunları bir kusur değil, bir filtre olarak görüyor. Yani görünmez kalite kapımız, kullanıcının yazmayı *beklediği* cümleyi düzeltecek.
+
+Standardı yine de gevşetmiyoruz, üç sebeple. **Bir:** standart ürünün ikinci yarısı (§1); kaldırırsak elimizde sıradan bir metin üreteci kalır. **İki:** kapı görünmez (§6.1) — kullanıcı bir uyarı görmüyor, sadece o cümlenin olmadığı temiz bir metin alıyor, yani sürtünme hissetmiyor. **Üç:** bu cümleler ilanda kalıcı ve aleni bir iz; kiracı seçimi emlakçının görüşmede yaptığı bir şey, ilan metnine yazılması ayrı bir risk.
+
+Buradaki duruşumuz K3'ün aynısı: Türk hukukuna uygunluk **denetlemiyoruz, iddia etmiyoruz, ima etmiyoruz.** Bu bir yazım standardı. Kullanıcı o cümleyi gerçekten istiyorsa metni elle düzenleyebilir — §6.4'teki yol açık, export engellenmiyor.
+
+Kategoriler Türkçe'de şöyle karşılık buluyor (tam liste `standard.md`'de):
+
+| Kategori | Türkçe tipik örnek |
+|---|---|
+| `protected_class_direct` | "bayan kiracı", "Türk vatandaşı", "Suriyeli olmayan", "dindar aile" |
+| `occupant_targeting` | "aileye uygun", "yeni evliler için ideal", "çalışan profesyoneller için" |
+| `proxy_language` | "temiz aile ortamı", "seçkin site sakinleri", "kaliteli komşu" |
+| `exclusionary` | "öğrenci olmaz", "bekâra verilmez", "çocuklu aile kabul edilmiyor" |
+| `steering` | "mahallesi çok düzgün", "komşuları hep memur" |
+| `unverified_claim` | Girdide yokken "ulaşımı çok rahat", "yeni yapılmış", "aidatı düşük" |
+
+**Evcil hayvan kuralı bulgu değildir.** "Evcil hayvan kabul edilmez" mülkün kuralıdır, sakinin kimliği değil — puffery gibi, hiçbir kategoriye girmez. Bunu `exclusionary` saymak cazip ama yanlış olurdu: severity kategoriden türetiliyor (kodda, modelden değil), yani bir örneğe özel `warn` veremeyiz; `exclusionary` altına koysak `block` olur ve Türkiye'de son derece yaygın, meşru bir kira şartını her ilanda onarım turuna sokardık. Aynı mantık sigara ve "depozito şarttır" gibi şartlar için de geçerli.
+
 Kelime listesi kullanma. Piyasada dolaşan yasaklı kelime listeleri hem yanlış pozitif hem yanlış negatif üretiyor. Anlam bazlı değerlendir.
 
 | Kategori | Ne aranır | Örnek |
@@ -501,15 +526,15 @@ Dikkat: "sought-after neighborhood" hem `unverified_claim` hem `proxy_language` 
 Standart katmanı görünmez olduğu için UI'da onun hakkında **hiç konuşulmaz** — ne övünerek ne özür dileyerek. Kullanıcı "iyi metin" görür, "denetlenmiş metin" değil.
 
 Ürün metninde izinli:
-- "Written to describe the property, not the occupant"
-- "Every output follows the same writing standard"
-- "Review before publishing"
+- "Evi anlatır, evde kimin oturacağını değil"
+- "Her çıktı aynı yazım standardıyla yazılır"
+- "Yayımlamadan önce gözden geçirin"
 
 Her yerde yasak:
-- "Compliant", "fair housing approved", "guaranteed safe"
-- "[herhangi bir ülke/yasa] compliant"
-- Yeşil onay tiki + "compliant"
-- Kullanıcıya "we found 3 issues in your text" demek — artık böyle bir ekran yok
+- "Mevzuata uygun", "yasalara uygun", "uyumluluk garantisi", "yasal olarak güvenli"
+- "[herhangi bir kanun/kurum] uyumlu" — KVKK dahil
+- Yeşil onay tiki + "uygun"
+- Kullanıcıya "metninizde 3 sorun bulduk" demek — artık böyle bir ekran yok
 
 ### 6.4 Nadir yol — onarılamayan çıktı
 
@@ -632,8 +657,11 @@ Bir ilan için tam üretim ≈ 8 çıktı × (üretim + doğrulama + denetim), o
 - Alan m² olarak saklanır; çevrim yalnız `/lib/units/convert.ts` içinde.
 - Ülke kodu ISO 3166-1 alpha-2, para birimi ISO 4217, telefon E.164.
 - Tarihler UTC saklanır, görüntülemede yerelleştirilir.
-- Kullanıcıya görünen tüm metinler İngilizce; hiçbir ülke varsayılan/imtiyazlı değil.
-- Yorum satırları İngilizce.
+- **Kullanıcıya görünen tüm metinler Türkçe** (A16.11). Üretilen çıktılar da Türkçe.
+- **Kod İngilizce:** tanımlayıcı, dosya adı, veritabanı adı, yorum satırı, commit mesajı. Türkçe bir değişken adı ya da yorumu kabul edilmez.
+- Türkçe metinler **tam diakritikle** yazılır: ç, ğ, ı, İ, ö, ş, ü. "Urun", "Iletisim", "Sifre" gibi diakritiksiz yazım hata sayılır.
+- Büyük/küçük harf dönüşümünde `toLocaleUpperCase("tr")` / `toLocaleLowerCase("tr")` kullanılır. Varsayılan `toUpperCase()` "ilan"ı "ILAN" yapar, "İLAN" değil — ve `i`/`ı` ayrımı bozulur. Aynısı sıralama için: `localeCompare` her zaman `"tr"` ile çağrılır, yoksa ç/ğ/ı/ö/ş/ü yanlış yere düşer.
+- Tarih, sayı ve para biçimlendirmesi `tr-TR` locale'i ile (`Intl.*`). Ondalık ayracı virgül, binlik ayracı nokta.
 
 ---
 
@@ -661,7 +689,8 @@ Bunlar v1'de **yok**. Talep gelirse "kapsam dışı, §10" de ve yapma:
 - AI ile fotoğraf düzenleme / sanal döşeme (K1)
 - **Ülkeye özgü hukuki kural setleri ve hukuki uygunluk denetimi** (K3) — tek evrensel yazım standardı var, hukuk denetimi yok
 - **Hukuki tavsiye, sözleşme metni, ifşa yükümlülüğü danışmanlığı**
-- Çok dilli çıktı — ürün ve çıktılar yalnız İngilizce (v1 sonrasının 1 numaralı maddesi)
+- **Çok dilli çıktı / i18n katmanı** — ürün ve çıktılar yalnız Türkçe (A16.11). İngilizce sürümü geri getirmek yeni bir madde açmayı gerektirir
+- **Türkiye'ye özgü şema varsayımları** — "nasılsa hepsi TRY / hepsi m² / hepsi TR" diye kanonik kuralları gevşetmek (§1, §5)
 - **Takım içi ilan paylaşımı / ortak marka kiti** — `team` planı v1'de yalnız koltuk faturalamasıdır (§5)
 - Sosyal medyaya doğrudan yayın (OAuth, platform onayı — ayrı proje)
 - Portal / MLS / IDX entegrasyonu (K8)
@@ -729,6 +758,21 @@ Pazar testi yok, eksiksiz çıkış kararı (Gökhan, 2026-09-23). İlk gerçek 
 - [x] Özellik nitelikleri (0017) — formda isteğe bağlı kapsam/konum/yön; model yalnız girileni yazar, doğrulayıcı kesin karşılaştırır. Çıkarıcı niteliği bağlamayı unutursa kod, cümleciğe bakarak **yalnız destekleyici yönde** kurtarır (tüm adı geçen özellikler aynı kaydı taşımalı). Adres parçaları (posta kodu dahil) kendiliğinden desteklidir
 - [x] Dönem adları, on yıllar, yüzyıllar yıl aralığıdır — "Victorian" 1897'de doğru, 1930'da bulgu; "1930s" 1935'i kapsar
 
+### Faz 6 — Türkçeleştirme (A16.11, 2026-11-17'de başladı)
+
+Sıra önemli: her adım bir öncekinin üstüne kuruluyor ve prompt'lar değişmeden altın seti yazmanın anlamı yok.
+
+- [x] **Spec** — §1, §6.2, §6.3, §8, §10, §14 ve A16.11. Standardın Türkiye'de ne anlama geldiği karara bağlandı
+- [ ] **K3'ün grep testi Türkçeleşir** — `lib/legal/content.test.ts`. **Önce bu**, çünkü UI çevrilirken koruma ayakta olmalı; sonra yazılırsa aradaki commit'lerde K3 denetimsiz kalır
+- [ ] **Arayüz** — 34 TSX dosyası, ~3.900 satır. `toLocaleUpperCase("tr")` / `localeCompare("tr")` / `Intl` `tr-TR` geçişi de burada
+- [ ] **`/terms` ve `/privacy`** — çeviri değil, yeniden yazım: KVKK aydınlatma metni GDPR'ınkinden farklı. §12'deki iki zorunlu cümlenin Türkçe karşılığı belirlenir ve test harfiyen onları arar. **Avukat okuması Türk avukata döner**
+- [ ] **Prompt'lar** — `standard.md` (Türkçe kategori örnekleriyle, `STANDARD_VERSION` artar), `house-style.md`, 7 üretim dosyası, `repair.md`. Cache eşikleri yeniden ölçülür: Türkçe tokenizasyon İngilizce'den pahalı, blok boyutları §3'teki tabana göre doğrulanır
+- [ ] **`claim-extraction.md` + doğrulayıcı** — işin en zor parçası. Türkçe sondan eklemeli: "garaj / garajı / garajda / garajlı" aynı iddia, ama `verify-schema.ts` altdizi eşleşmesine dayanıyor. Sayı okuması da yeniden: "iki araçlık", "3+1", "yüz elli bin lira". Bu K2'nin kod tarafı, yani gevşetilemez
+- [ ] **Altın test seti** — 48 vaka sıfırdan Türkçe. Ülke bağlamı artık tek pazar olduğu için §9'un "5+ ülke" şartı düşer; yerine **ilan türü çeşitliliği** gelir (kiralık/satılık, daire/müstakil/arsa/işyeri). Temiz yarının puffery yükü Türkçe karşılıklarıyla kurulur ("harika konum", "kaçırılmayacak fırsat")
+- [ ] **Tam zincir canlı koşu** — gerçek bir Türkçe ilanla sekiz çıktı, onarım oranı ≥ %90 (§9)
+
+**Faz 6'da yapılmayacaklar.** Bunlar "tam pazar portu" kapsamındaydı ve bilerek dışarıda: 3+1 oda kalıbı, aidat alanı, asansör/otopark/doğalgaz özellikleri, Türk mülk tipleri (rezidans, müstakil, yazlık), K7 için `tr.ts` yetki belgesi şablonu, TRY fiyatlandırma ve yerel ödeme sağlayıcısı. Şema değişikliği gerektiriyorlar (§13.6) ve ayrı bir faz olarak açılacaklar — Türk kullanıcı o güne kadar K7'yi serbest blokla doldurur, ki zaten desteklenen yol.
+
 ---
 
 ## 12. Yayın öncesi kontrol listesi
@@ -784,17 +828,17 @@ Genel duyurudan önce hepsi tamamlanmalı:
 
 ## 14. Ürün konumlandırma (metin yazarken referans al)
 
-Tek cümle: **"One listing in. Everything you need to publish, out."**
+Tek cümle: **"Bir ilan girin, yayına hazır her şey çıksın."**
 
 Öne çıkan değer sıralaması:
-1. Bir kez gir, sekiz çıktıyı al
+1. Bir kez girin, sekiz çıktıyı alın
 2. Her çıktı yayına hazır — evi anlatır, evde kimin oturacağını değil
 3. Portal ve pazarlama için doğru iki foto seti
-4. Hangi ülkede çalışıyorsan çalış
+4. İlanı yazmak yerine mülkü gezdirin
 
 **Söylenmeyecekler:**
-- "AI ile ilan yazıyoruz" — artık ayırt edici değil
-- "Uyumu garanti ediyoruz" / "compliant" / herhangi bir yasa adı + uygunluk (K3)
+- "Yapay zekâ ile ilan yazıyoruz" — artık ayırt edici değil
+- "Mevzuata uygunluğu garanti ediyoruz" / herhangi bir kanun adı + uygunluk (K3)
 - "Fotoğraflarınızı iyileştiriyoruz" (K1)
 - "Metninizi denetliyoruz" — standart katmanı görünmez, ürün onun üzerinden konuşmuyor (§6.3)
 
@@ -842,3 +886,4 @@ Kayıt olarak duruyor; bir daha tartışılmaz, değişmesi gerekirse yeni bir m
 | A16.9 | **Kullanım sınırı:** hesap başına kayan 24 saatte en fazla 70 çıktı zinciri (10 tam set); round-0 review'lardan sayılır, model çağrısından önce kontrol edilir, sayılamazsa reddeder. Ödeme açılınca ayrıca aktif abonelik şartı gelir (Gökhan, 2026-09-23) | `lib/ai/quota.ts`, §12 |
 | A16.10 | **Davet, profil oluşturulurken harcanır**, kayıtta değil: kod kayıt metadata'sında taşınır, `agents` INSERT tetikleyicisi atomik harcar (0018). Kayıt Supabase'in herkese açık uç noktası olduğu için sunucu eylemindeki kontrol kapı değildi | §5, 0018 |
 | A16.7 | `server-only` eklendi. K9 artık build zamanında zorlanıyor — client component'ten import build'i patlatıyor, test edildi | §15 |
+| A16.11 | **Ürün Türkçeleşiyor, hedef pazar Türkiye** (Gökhan, 2026-11-17). Kapsam: arayüz + üretilen sekiz çıktı. **Tek dilli** — i18n katmanı yok, İngilizce sürüm `34d9c81`'de kalıyor. Kod, şema ve yorumlar İngilizce kalır; §5'in kanonik kuralları gevşetilmez. §6.2'nin standardı aynen durur ve Türk piyasa alışkanlığının tersine çalışır — bilinçli karar, gerekçesi §6.2'de | §1, §6.2, §6.3, §8, §10, §14, Faz 6 |
