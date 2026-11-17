@@ -55,7 +55,7 @@ export async function repairText(
       error instanceof AiError
         ? error
         : new AiError("Unexpected repair failure", {
-            userMessage: "Something went wrong revising this output.",
+            userMessage: "Bu çıktı düzeltilirken bir şeyler ters gitti.",
             retryable: false,
             cause: error,
           });
@@ -68,7 +68,7 @@ export async function repairText(
     return {
       ok: false,
       reason: "failed",
-      message: "Something went wrong revising this output.",
+      message: "Bu çıktı düzeltilirken bir şeyler ters gitti.",
     };
   }
 

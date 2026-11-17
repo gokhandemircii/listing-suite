@@ -61,7 +61,7 @@ function getClient(): Anthropic {
   if (!apiKey) {
     throw new AiError("ANTHROPIC_API_KEY is not set", {
       userMessage:
-        "Text generation is not available right now. Please try again later.",
+        "Metin üretimi şu anda kullanılamıyor. Lütfen daha sonra tekrar deneyin.",
       retryable: false,
     });
   }
@@ -97,13 +97,20 @@ export class AiError extends Error {
 }
 
 /** Most specific first — a single broad catch would lose retryable/not. */
+/**
+ * Two languages on purpose, and the split is the point: the first argument to
+ * AiError is the log line and stays English like every other identifier and
+ * comment (section 8), while userMessage is what an agent reads and is Turkish
+ * (A16.11). Translating the log lines would make the server logs harder to
+ * search without helping anyone.
+ */
 function toAiError(error: unknown): AiError {
   if (error instanceof AiError) return error;
 
   if (error instanceof Anthropic.AuthenticationError) {
     return new AiError("Anthropic rejected the API key", {
       userMessage:
-        "Text generation is not available right now. Please try again later.",
+        "Metin üretimi şu anda kullanılamıyor. Lütfen daha sonra tekrar deneyin.",
       retryable: false,
       cause: error,
     });
@@ -113,7 +120,7 @@ function toAiError(error: unknown): AiError {
     // The SDK already exhausted its retries by the time this surfaces.
     return new AiError("Anthropic rate limit exceeded", {
       userMessage:
-        "We are generating a lot of listings right now. Please try again in a minute.",
+        "Şu anda çok sayıda ilan üretiliyor. Lütfen bir dakika sonra tekrar deneyin.",
       retryable: true,
       cause: error,
     });
@@ -122,7 +129,7 @@ function toAiError(error: unknown): AiError {
   if (error instanceof Anthropic.BadRequestError) {
     return new AiError(`Malformed request to Anthropic: ${error.message}`, {
       userMessage:
-        "Something went wrong preparing this output. Please try again.",
+        "Bu çıktı hazırlanırken bir şeyler ters gitti. Lütfen tekrar deneyin.",
       retryable: false,
       cause: error,
     });
@@ -130,7 +137,7 @@ function toAiError(error: unknown): AiError {
 
   if (error instanceof Anthropic.APIConnectionTimeoutError) {
     return new AiError("Anthropic request timed out", {
-      userMessage: "That took too long. Please try again.",
+      userMessage: "Bu işlem çok uzun sürdü. Lütfen tekrar deneyin.",
       retryable: true,
       cause: error,
     });
@@ -138,7 +145,7 @@ function toAiError(error: unknown): AiError {
 
   if (error instanceof Anthropic.APIConnectionError) {
     return new AiError("Could not reach Anthropic", {
-      userMessage: "We could not reach the text service. Please try again.",
+      userMessage: "Metin servisine ulaşılamadı. Lütfen tekrar deneyin.",
       retryable: true,
       cause: error,
     });
@@ -147,7 +154,7 @@ function toAiError(error: unknown): AiError {
   if (error instanceof Anthropic.APIError) {
     const status = error.status ?? 0;
     return new AiError(`Anthropic API error ${status}: ${error.message}`, {
-      userMessage: "Something went wrong generating this output.",
+      userMessage: "Bu çıktı üretilirken bir şeyler ters gitti.",
       retryable: status >= 500,
       cause: error,
     });
@@ -156,7 +163,7 @@ function toAiError(error: unknown): AiError {
   return new AiError(
     error instanceof Error ? error.message : "Unknown failure calling Anthropic",
     {
-      userMessage: "Something went wrong generating this output.",
+      userMessage: "Bu çıktı üretilirken bir şeyler ters gitti.",
       retryable: false,
       cause: error,
     },
@@ -233,7 +240,7 @@ export function requestShape(
     // a caller that asked for it would silently get a shallower answer.
     if (thinking) {
       throw new AiError(`${model} does not support adaptive thinking`, {
-        userMessage: "Something went wrong preparing this output.",
+        userMessage: "Bu çıktı hazırlanırken bir şeyler ters gitti.",
         retryable: false,
       });
     }
@@ -360,7 +367,7 @@ export async function complete(
     if (response.stop_reason === "refusal") {
       throw new AiError("Anthropic declined the request", {
         userMessage:
-          "We could not generate this output. Please review the listing details and try again.",
+          "Bu çıktı üretilemedi. İlan bilgilerini gözden geçirip tekrar deneyin.",
         retryable: false,
       });
     }
@@ -373,7 +380,7 @@ export async function complete(
 
     if (text.length === 0) {
       throw new AiError(`Empty completion (stop_reason=${response.stop_reason})`, {
-        userMessage: "Something went wrong generating this output.",
+        userMessage: "Bu çıktı üretilirken bir şeyler ters gitti.",
         retryable: true,
       });
     }

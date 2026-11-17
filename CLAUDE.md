@@ -662,6 +662,7 @@ Bir ilan için tam üretim ≈ 8 çıktı × (üretim + doğrulama + denetim), o
 - Türkçe metinler **tam diakritikle** yazılır: ç, ğ, ı, İ, ö, ş, ü. "Urun", "Iletisim", "Sifre" gibi diakritiksiz yazım hata sayılır.
 - Büyük/küçük harf dönüşümünde `toLocaleUpperCase("tr")` / `toLocaleLowerCase("tr")` kullanılır. Varsayılan `toUpperCase()` "ilan"ı "ILAN" yapar, "İLAN" değil — ve `i`/`ı` ayrımı bozulur. Aynısı sıralama için: `localeCompare` her zaman `"tr"` ile çağrılır, yoksa ç/ğ/ı/ö/ş/ü yanlış yere düşer.
 - Tarih, sayı ve para biçimlendirmesi `tr-TR` locale'i ile (`Intl.*`). Ondalık ayracı virgül, binlik ayracı nokta.
+- **JSX metninde kesme işareti `’` (U+2019) olur, `'` değil.** Türkçe özel adlara eki kesmeyle bağlar ("Paddle’ın", "PDF’te") ve bu her ekranda karşımıza çıkar; düz tırnak `react/no-unescaped-entities` kuralına takılır. `&apos;` de çalışır ama kaynağı okunmaz hâle getirir. `’` hem lint'i geçer hem tipografik olarak doğrudur.
 - **Veri değerine ek getiren cümle kurma.** Türkçe sondan eklemeli ve ek, önündeki kelimenin ünlülerine ve son sessizinin sertliğine göre değişir; özel adlarda kesme işareti de gerekir. "Bath'ta müstakil ev" doğru, ama kod `Bath`'ın nasıl okunduğunu bilemez — yabancı yer adlarında kural telaffuza bakar. Yanlış ek, özellikle emlakçının müşteriye verdiği basılı belgede, cahilce görünür.
   Kural: **kullanıcıya görünen metinleri ek gerektirmeyecek şekilde kur.** `${tip} — ${şehir}` ya da `${şehir}, ${tip}` güvenli; `${şehir}'da ${tip}` değil. Çekim gerekiyorsa cümleyi modele yazdır (o Türkçe biliyor), kodda üretme.
 
@@ -766,7 +767,7 @@ Sıra önemli: her adım bir öncekinin üstüne kuruluyor ve prompt'lar değiş
 
 - [x] **Spec** — §1, §6.2, §6.3, §8, §10, §14 ve A16.11. Standardın Türkiye'de ne anlama geldiği karara bağlandı
 - [x] **K3 grep testi Türkçeleşti** — `lib/legal/content.test.ts`. **Önce bu**, çünkü UI çevrilirken koruma ayakta olmalı; sonra yazılırsa aradaki commit'lerde K3 denetimsiz kalır
-- [ ] **Arayüz** — 34 TSX dosyası, ~3.900 satır. `toLocaleUpperCase("tr")` / `localeCompare("tr")` / `Intl` `tr-TR` geçişi de burada
+- [x] **Arayüz** — 34 TSX dosyası. Ekranların yanında sunucu eylemlerinin hata mesajları, Zod doğrulama metinleri, Supabase auth hataları (`lib/auth/messages.ts`, kod bazlı), katalog etiketleri (0020) ve `lib/geo/display.ts` ile Türkçe adlandırılıp Türkçe sıralanan ülke/para listeleri. `client.ts`'te log satırları bilerek İngilizce kaldı, yalnız `userMessage` çevrildi
 - [ ] **`/terms` ve `/privacy`** — çeviri değil, yeniden yazım: KVKK aydınlatma metni GDPR'ınkinden farklı. §12'deki iki zorunlu cümlenin Türkçe karşılığı belirlenir ve test harfiyen onları arar. **Avukat okuması Türk avukata döner**
 - [ ] **Prompt'lar** — `standard.md` (Türkçe kategori örnekleriyle, `STANDARD_VERSION` artar), `house-style.md`, 7 üretim dosyası, `repair.md`. Cache eşikleri yeniden ölçülür: Türkçe tokenizasyon İngilizce'den pahalı, blok boyutları §3'teki tabana göre doğrulanır
 - [ ] **`claim-extraction.md` + doğrulayıcı** — işin en zor parçası. Türkçe sondan eklemeli: "garaj / garajı / garajda / garajlı" aynı iddia, ama `verify-schema.ts` altdizi eşleşmesine dayanıyor. Sayı okuması da yeniden: "iki araçlık", "3+1", "yüz elli bin lira". Bu K2'nin kod tarafı, yani gevşetilemez

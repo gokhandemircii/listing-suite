@@ -63,7 +63,7 @@ async function withinQuota(
 
   // Fail closed: a count that could not be read is not permission to spend.
   if (error || count === null) {
-    return { ok: false, message: "Something went wrong. Please try again in a moment." };
+    return { ok: false, message: "Bir şeyler ters gitti. Birazdan tekrar deneyin." };
   }
   return checkQuota(count, requested);
 }
@@ -97,13 +97,13 @@ export async function generateOutputs(
   formData: FormData,
 ): Promise<OutputsState> {
   const current = await session();
-  if (!current) return failure("Your session expired. Sign in again.");
+  if (!current) return failure("Oturumunuzun süresi doldu. Tekrar giriş yapın.");
 
   const parsed = generatePayload.safeParse({
     listingId: formData.get("listingId"),
     only: formData.get("only") ?? undefined,
   });
-  if (!parsed.success) return failure("That listing could not be found.");
+  if (!parsed.success) return failure("İlan bulunamadı.");
 
   const loaded = await loadListingContext(
     current.supabase,
@@ -120,7 +120,7 @@ export async function generateOutputs(
           "Add your disclosure block first — it is printed under everything you generate.",
       };
     }
-    return failure("That listing could not be found.");
+    return failure("İlan bulunamadı.");
   }
 
   const { data: agent } = await current.supabase
@@ -230,7 +230,7 @@ export async function editOutput(
   formData: FormData,
 ): Promise<OutputsState> {
   const current = await session();
-  if (!current) return failure("Your session expired. Sign in again.");
+  if (!current) return failure("Oturumunuzun süresi doldu. Tekrar giriş yapın.");
 
   const parsed = editPayload.safeParse({
     listingId: formData.get("listingId"),
@@ -244,7 +244,7 @@ export async function editOutput(
     parsed.data.listingId,
     current.userId,
   );
-  if (!loaded.ok) return failure("That listing could not be found.");
+  if (!loaded.ok) return failure("İlan bulunamadı.");
 
   const type = parsed.data.type as TextOutputType;
 

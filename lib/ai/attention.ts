@@ -115,12 +115,15 @@ export function attentionNote(findings: readonly Finding[]): string {
 
   if (claim) {
     return (
-      `We couldn't match "${claim.excerpt.trim()}" to your listing details. ` +
-      `Add it to the listing, or edit this line.`
+      `"${claim.excerpt.trim()}" ifadesini ilan bilgilerinizde bulamadık. ` +
+      `İlana ekleyin ya da bu satırı düzenleyin.`
     );
   }
 
-  return "This line needs your eye before publishing.";
+  // "Göz atın", not "gözden geçirin". Section 6.3 allows the latter in product
+  // copy, but here it is the nearest Turkish word to "review" and would make a
+  // note that must not sound like an audit sound like one.
+  return "Yayımlamadan önce bu satıra bir göz atın.";
 }
 
 /** Whether the claim note should link back to the listing form. */

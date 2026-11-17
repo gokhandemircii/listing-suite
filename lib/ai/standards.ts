@@ -76,7 +76,7 @@ export async function reviewAgainstStandard(
         error instanceof AiError
           ? error
           : new AiError("Unexpected review failure", {
-              userMessage: "Something went wrong checking this output.",
+              userMessage: "Bu çıktı denetlenirken bir şeyler ters gitti.",
               retryable: false,
               cause: error,
             });
@@ -111,12 +111,12 @@ export async function reviewAgainstStandard(
             error instanceof Error ? error.message : "unknown"
           }`,
         );
-        return { ok: false, message: "Something went wrong checking this output." };
+        return { ok: false, message: "Bu çıktı denetlenirken bir şeyler ters gitti." };
       }
     }
   }
 
-  return { ok: false, message: "Something went wrong checking this output." };
+  return { ok: false, message: "Bu çıktı denetlenirken bir şeyler ters gitti." };
 }
 
 export type RecordedReview = {

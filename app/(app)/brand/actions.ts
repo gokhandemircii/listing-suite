@@ -48,13 +48,13 @@ export async function saveBrandKit(
   const { data: claims } = await supabase.auth.getClaims();
   const userId = claims?.claims?.sub;
   if (typeof userId !== "string") {
-    return { error: "Your session expired. Sign in again.", saved: false };
+    return { error: "Oturumunuzun süresi doldu. Tekrar giriş yapın.", saved: false };
   }
 
   const primary = readColor(formData, "primaryColor");
   const secondary = readColor(formData, "secondaryColor");
   if (primary.invalid || secondary.invalid) {
-    return { error: "Colours need to be hex, like #1f4ed8.", saved: false };
+    return { error: "Renkler onaltılık kod olmalı, örneğin #1f4ed8.", saved: false };
   }
 
   const parsed = payload.safeParse({
@@ -64,7 +64,7 @@ export async function saveBrandKit(
   });
 
   if (!parsed.success) {
-    return { error: "Check your details.", saved: false };
+    return { error: "Girdiğiniz bilgileri kontrol edin.", saved: false };
   }
 
   // An empty file input still posts a File, with size 0. That is the normal
@@ -114,7 +114,7 @@ export async function saveBrandKit(
       });
 
     if (uploadError) {
-      return { error: "We could not upload that image. Try again.", saved: false };
+      return { error: "Görsel yüklenemedi. Tekrar deneyin.", saved: false };
     }
 
     uploadedPaths[kind] = path;
@@ -137,7 +137,7 @@ export async function saveBrandKit(
   );
 
   if (error) {
-    return { error: "We could not save that. Try again.", saved: false };
+    return { error: "Kaydedilemedi. Tekrar deneyin.", saved: false };
   }
 
   revalidatePath("/brand");

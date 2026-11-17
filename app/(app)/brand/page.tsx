@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 
 import { BrandForm } from "./brand-form";
 
-export const metadata = { title: "Brand" };
+export const metadata = { title: "Marka" };
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -61,10 +61,10 @@ export default async function BrandPage() {
 
   return (
     <main className="mx-auto w-full max-w-xl p-6">
-      <h1 className="text-xl font-semibold tracking-tight">Brand</h1>
+      <h1 className="text-xl font-semibold tracking-tight">Marka</h1>
       <p className="mt-2 text-sm text-black/60 dark:text-white/60">
-        Your logo, headshot and colours. These go on the flyer, the property
-        page and the marketing photo set — never on the portal set.
+        Logonuz, vesikalık fotoğrafınız ve renkleriniz. Bunlar broşürde, mülk
+        sayfasında ve pazarlama foto setinde kullanılır — portal setinde asla.
       </p>
 
       <div className="mt-8">

@@ -94,7 +94,7 @@ describe("attentionNote", () => {
   it("names the phrase and points at the listing for an unmatched claim", () => {
     const note = attentionNote([finding()]);
     expect(note).toContain('"granite worktops"');
-    expect(note).toContain("Add it to the listing");
+    expect(note).toContain("İlana ekleyin");
     expect(notePointsAtListing([finding()])).toBe(true);
   });
 
@@ -102,7 +102,7 @@ describe("attentionNote", () => {
     const note = attentionNote([
       finding({ category: "protected_class_direct", excerpt: "no children" }),
     ]);
-    expect(note).toBe("This line needs your eye before publishing.");
+    expect(note).toBe("Yayımlamadan önce bu satıra bir göz atın.");
     expect(
       notePointsAtListing([
         finding({ category: "protected_class_direct", excerpt: "no children" }),
@@ -133,6 +133,23 @@ describe("attentionNote", () => {
         "check",
         "audit",
         "fair housing",
+        // Turkish (A16.11). Without these the sweep goes green and stops
+        // protecting anything the moment the note is translated — the same
+        // silent failure the K3 grep had.
+        "uygunluk",
+        "hukuk",
+        "yasa",
+        "mevzuat",
+        "ihlal",
+        "kural",
+        "standard",
+        "standart",
+        "denetim",
+        "denetle",
+        "bulgu",
+        "inceleme",
+        "kontrol",
+        "gözden geçir",
       ]) {
         expect(lowered, `note mentions "${word}": ${note}`).not.toContain(word);
       }

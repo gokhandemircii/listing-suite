@@ -2,11 +2,12 @@ import { redirect } from "next/navigation";
 
 import { templateFor } from "@/lib/disclosures/templates";
 import { COUNTRIES } from "@/lib/geo/countries";
+import { countryName } from "@/lib/geo/display";
 import { createClient } from "@/lib/supabase/server";
 
 import { DisclosureForm } from "./disclosure-form";
 
-export const metadata = { title: "Disclosure" };
+export const metadata = { title: "Zorunlu bilgiler" };
 
 export default async function DisclosurePage() {
   const supabase = await createClient();
@@ -26,8 +27,10 @@ export default async function DisclosurePage() {
   if (!agent) redirect("/onboarding");
 
   const countryCode = agent.country_code;
-  const countryName =
-    COUNTRIES.find((country) => country.code === countryCode)?.name ?? countryCode;
+  const country = countryName(
+    countryCode,
+    COUNTRIES.find((entry) => entry.code === countryCode)?.name ?? countryCode,
+  );
   const template = templateFor(countryCode);
 
   // fields is jsonb, so it arrives as unknown-shaped data. Narrow it before
@@ -46,23 +49,23 @@ export default async function DisclosurePage() {
 
   return (
     <main className="mx-auto w-full max-w-xl p-6">
-      <h1 className="text-xl font-semibold tracking-tight">Disclosure</h1>
+      <h1 className="text-xl font-semibold tracking-tight">Zorunlu bilgiler</h1>
       <p className="mt-2 text-sm text-black/60 dark:text-white/60">
-        The block printed under everything you generate. You know what your market
-        expects — this keeps it in one place so it is never left off.
+        Ürettiğiniz her metnin altına basılan blok. Pazarınızın ne beklediğini
+        siz bilirsiniz — burası onu tek yerde tutar, böylece hiç unutulmaz.
       </p>
 
       {!template && (
         <p className="mt-4 rounded-md border border-black/10 bg-black/[0.03] p-3 text-sm text-black/60 dark:border-white/15 dark:bg-white/[0.04] dark:text-white/60">
-          We do not have a prepared form for {countryName} yet, so write the block
-          yourself below.
+          {country} için hazır bir formumuz henüz yok, bu yüzden bloğu aşağıya
+          kendiniz yazın.
         </p>
       )}
 
       <div className="mt-8">
         <DisclosureForm
           countryCode={countryCode}
-          countryName={countryName}
+          countryName={country}
           templateFields={template?.fields ?? null}
           initialValues={storedFields}
           initialFreeText={disclosure?.free_text ?? ""}

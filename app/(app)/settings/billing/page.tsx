@@ -9,7 +9,7 @@ import {
 } from "@/lib/billing/events";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "Billing" };
+export const metadata = { title: "Abonelik" };
 
 /**
  * What the agent is on, and where to change it.
@@ -41,10 +41,10 @@ export default async function BillingPage() {
 
   return (
     <main className="mx-auto w-full max-w-xl p-6">
-      <h1 className="text-xl font-semibold tracking-tight">Billing</h1>
+      <h1 className="text-xl font-semibold tracking-tight">Abonelik</h1>
       <p className="mt-2 text-sm text-black/60 dark:text-white/60">
-        Your subscription is handled by Paddle, who invoice you and take care of
-        the sales tax where you are.
+        Aboneliğiniz Paddle üzerinden yürüyor; faturanızı onlar kesiyor ve
+        bulunduğunuz ülkedeki satış vergisini onlar hallediyor.
       </p>
 
       <div className="mt-8 rounded-md border border-black/10 p-4 dark:border-white/15">
@@ -52,7 +52,7 @@ export default async function BillingPage() {
           <>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <span className="text-sm font-medium capitalize">
-                {subscription.plan} plan
+                {subscription.plan} planı
               </span>
               <span
                 className={`rounded px-2 py-0.5 text-xs ${
@@ -67,9 +67,9 @@ export default async function BillingPage() {
 
             {subscription.current_period_end && (
               <p className="mt-2 text-xs text-black/60 dark:text-white/60">
-                {status === "canceled" ? "Access until " : "Renews on "}
+                {status === "canceled" ? "Şu tarihe kadar erişim: " : "Yenilenme tarihi: "}
                 {new Date(subscription.current_period_end).toLocaleDateString(
-                  "en-GB",
+                  "tr-TR",
                   { day: "numeric", month: "long", year: "numeric" },
                 )}
                 .
@@ -78,17 +78,16 @@ export default async function BillingPage() {
 
             {status === "past_due" && (
               <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">
-                Paddle could not take the last payment. Update your card from
-                the receipt they emailed you.
+                Paddle son ödemeyi alamadı. Kartınızı, size e-postayla gönderdiği
+                makbuz üzerinden güncelleyin.
               </p>
             )}
           </>
         ) : (
           <>
-            <p className="text-sm font-medium">No subscription yet</p>
+            <p className="text-sm font-medium">Henüz abonelik yok</p>
             <p className="mt-1 text-xs text-black/60 dark:text-white/60">
-              Listing Suite is in a closed beta and billing is not switched on
-              for beta accounts.
+              Listing Suite kapalı betada ve beta hesaplarında ödeme açık değil.
             </p>
           </>
         )}
@@ -99,15 +98,15 @@ export default async function BillingPage() {
           href={checkoutUrl}
           className="mt-4 inline-block rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background"
         >
-          Subscribe
+          Abone ol
         </a>
       )}
 
       <p className="mt-8 text-xs text-black/60 dark:text-white/50">
-        Invoices, card details and cancellation are all in the receipt emails
-        Paddle sends you.{" "}
+        Faturalar, kart bilgileri ve iptal işlemi, Paddle’ın size gönderdiği
+        makbuz e-postalarında.{" "}
         <Link href="/terms" className="underline underline-offset-4">
-          Terms
+          Kullanım şartları
         </Link>
       </p>
     </main>

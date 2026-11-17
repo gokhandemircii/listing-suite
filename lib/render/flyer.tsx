@@ -195,7 +195,7 @@ function Features({
 
   return (
     <View>
-      <Text style={sheet.heading}>Features</Text>
+      <Text style={sheet.heading}>Özellikler</Text>
       <View style={sheet.featureGrid}>
         {features.map((feature) => (
           <Text key={feature} style={sheet.feature}>
@@ -311,7 +311,7 @@ export async function renderFlyer(
 
   return renderToBuffer(
     <Document
-      title={content.addressLines[0] ?? "Property"}
+      title={content.addressLines[0] ?? "Mülk"}
       author={content.agent.name}
     >
       {template === "photo" ? (

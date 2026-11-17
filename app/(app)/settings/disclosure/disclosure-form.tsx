@@ -58,14 +58,14 @@ export function DisclosureForm({
 
       {templateFields && (
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm font-medium">How to fill it in</legend>
+          <legend className="mb-1 text-sm font-medium">Nasıl dolduracaksınız</legend>
           <label className="flex items-center gap-2 text-sm">
             <input
               type="radio"
               checked={mode === "template"}
               onChange={() => setMode("template")}
             />
-            Use the {countryName} form
+            {countryName} formunu kullan
           </label>
           <label className="flex items-center gap-2 text-sm">
             <input
@@ -73,7 +73,7 @@ export function DisclosureForm({
               checked={mode === "free_text"}
               onChange={() => setMode("free_text")}
             />
-            Write it myself
+            Kendim yazayım
           </label>
         </fieldset>
       )}
@@ -87,7 +87,7 @@ export function DisclosureForm({
                 {!field.required && (
                   <span className="font-normal text-black/60 dark:text-white/50">
                     {" "}
-                    (optional)
+                    (isteğe bağlı)
                   </span>
                 )}
               </label>
@@ -116,7 +116,7 @@ export function DisclosureForm({
       ) : (
         <div className="flex flex-col gap-1.5">
           <label htmlFor="freeText" className="text-sm font-medium">
-            Your disclosure block
+            Zorunlu bilgi bloğunuz
           </label>
           <textarea
             id="freeText"
@@ -128,19 +128,19 @@ export function DisclosureForm({
             className={`${fieldClass} font-mono`}
           />
           <p className="text-xs text-black/60 dark:text-white/50">
-            Whatever your market expects you to publish — agency name, licence or
-            registration numbers, anything else. One item per line.
+            Pazarınızın yayımlamanızı beklediği her şey — firma adı, yetki belgesi
+            veya sicil numaraları, aklınıza gelen diğer bilgiler. Her satıra bir madde.
           </p>
         </div>
       )}
 
       <div className="flex flex-col gap-1.5">
-        <span className="text-sm font-medium">Preview</span>
+        <span className="text-sm font-medium">Önizleme</span>
         <pre className="min-h-24 whitespace-pre-wrap rounded-md border border-black/10 bg-black/[0.03] p-3 text-sm dark:border-white/15 dark:bg-white/[0.04]">
-          {preview || "Nothing yet."}
+          {preview || "Henüz bir şey yok."}
         </pre>
         <p className="text-xs text-black/60 dark:text-white/50">
-          Printed under every output exactly as it appears here.
+          Her çıktının altına, burada göründüğü hâliyle birebir basılır.
         </p>
       </div>
 
@@ -160,7 +160,7 @@ export function DisclosureForm({
         disabled={pending}
         className="self-start rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
       >
-        {pending ? "Saving…" : "Save"}
+        {pending ? "Kaydediliyor…" : "Kaydet"}
       </button>
     </form>
   );

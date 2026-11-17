@@ -60,13 +60,13 @@ export function BrandForm({
         <AssetField
           kind="logo"
           label="Logo"
-          hint="PNG with a transparent background works best."
+          hint="Arka planı şeffaf PNG en iyi sonucu verir."
           currentUrl={logoUrl}
         />
         <AssetField
           kind="headshot"
-          label="Headshot"
-          hint="Used on the flyer and the property page."
+          label="Vesikalık fotoğraf"
+          hint="Broşürde ve mülk sayfasında kullanılır."
           currentUrl={headshotUrl}
         />
       </section>
@@ -74,20 +74,20 @@ export function BrandForm({
       <section className="grid gap-4 sm:grid-cols-2">
         <ColorField
           name="primaryColor"
-          label="Primary colour"
+          label="Ana renk"
           value={primaryColor}
           onChange={setPrimaryColor}
         />
         <ColorField
           name="secondaryColor"
-          label="Secondary colour"
+          label="İkincil renk"
           value={secondaryColor}
           onChange={setSecondaryColor}
         />
       </section>
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-sm font-medium">Typeface</legend>
+        <legend className="mb-1 text-sm font-medium">Yazı tipi</legend>
         <div className="flex flex-wrap gap-2">
           {BRAND_FONTS.map((option) => (
             <label
@@ -111,8 +111,8 @@ export function BrandForm({
           ))}
         </div>
         <p className="text-xs text-black/60 dark:text-white/50">
-          A family rather than a font name, so the same choice works on the page
-          and in the PDF.
+          Yazı tipi adı değil, aile seçiyorsunuz; böylece aynı seçim hem sayfada
+          hem PDF’te çalışır.
         </p>
       </fieldset>
 
@@ -131,7 +131,7 @@ export function BrandForm({
       )}
       {state.saved && !state.error && (
         <p role="status" className="text-sm text-green-700 dark:text-green-400">
-          Saved.
+          Kaydedildi.
         </p>
       )}
 
@@ -140,7 +140,7 @@ export function BrandForm({
         disabled={pending}
         className="self-start rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
       >
-        {pending ? "Saving…" : "Save"}
+        {pending ? "Kaydediliyor…" : "Kaydet"}
       </button>
     </form>
   );
@@ -197,12 +197,12 @@ function AssetField({
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={shown}
-            alt={`${label} preview`}
+            alt={`${label} önizlemesi`}
             className="max-h-full max-w-full object-contain"
           />
         ) : (
           <span className="text-xs text-black/60 dark:text-white/60">
-            Nothing yet
+            Henüz yok
           </span>
         )}
       </div>
@@ -216,7 +216,7 @@ function AssetField({
         className="text-sm file:mr-3 file:rounded-md file:border file:border-black/15 file:bg-transparent file:px-3 file:py-1.5 file:text-sm dark:file:border-white/20 dark:file:text-white"
       />
       <p className="text-xs text-black/60 dark:text-white/50">
-        {hint} Up to {MAX_BRAND_UPLOAD_BYTES / (1024 * 1024)} MB.
+        {hint} En fazla {MAX_BRAND_UPLOAD_BYTES / (1024 * 1024)} MB.
       </p>
     </div>
   );
@@ -244,7 +244,7 @@ function ColorField({
       <div className="flex items-center gap-2">
         <input
           type="color"
-          aria-label={`${label} picker`}
+          aria-label={`${label} seçici`}
           value={normalized ?? "#000000"}
           onChange={(event) => onChange(event.target.value)}
           className="h-9 w-12 shrink-0 cursor-pointer rounded-md border border-black/15 bg-transparent dark:border-white/20"
@@ -263,7 +263,7 @@ function ColorField({
       </div>
       {unreadable && (
         <p className="text-xs text-red-600 dark:text-red-400">
-          Needs to be a hex colour, like #1f4ed8.
+          Onaltılık renk kodu olmalı, örneğin #1f4ed8.
         </p>
       )}
     </div>

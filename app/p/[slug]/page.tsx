@@ -138,7 +138,7 @@ const loadPage = cache(async (slug: string) => {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const page = await loadPage(slug);
-  if (!page) return { title: "Not found" };
+  if (!page) return { title: "Sayfa bulunamadı" };
 
   const title =
     page.copy?.headline ??
@@ -177,8 +177,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 function statusBand(status: string): string | null {
-  if (status === "sold") return "No longer on the market";
-  if (status === "pending") return "Under offer";
+  if (status === "sold") return "Bu mülk artık satışta değil";
+  if (status === "pending") return "Rezerve";
   return null;
 }
 
@@ -191,17 +191,17 @@ export default async function PropertyPage({ params }: PageProps) {
   const band = statusBand(listing.status);
 
   const specs = [
-    listing.beds !== null ? { label: "Bedrooms", value: String(listing.beds) } : null,
-    listing.baths !== null ? { label: "Bathrooms", value: String(listing.baths) } : null,
-    listing.rooms !== null ? { label: "Rooms", value: String(listing.rooms) } : null,
+    listing.beds !== null ? { label: "Yatak odası", value: String(listing.beds) } : null,
+    listing.baths !== null ? { label: "Banyo", value: String(listing.baths) } : null,
+    listing.rooms !== null ? { label: "Toplam oda", value: String(listing.rooms) } : null,
     listing.area_sqm !== null
-      ? { label: "Interior", value: formatInteriorArea(listing.area_sqm, unitPreference) }
+      ? { label: "Brüt alan", value: formatInteriorArea(listing.area_sqm, unitPreference) }
       : null,
     listing.lot_sqm !== null
-      ? { label: "Lot", value: formatLotArea(listing.lot_sqm, unitPreference) }
+      ? { label: "Arsa", value: formatLotArea(listing.lot_sqm, unitPreference) }
       : null,
     listing.year_built !== null
-      ? { label: "Built", value: String(listing.year_built) }
+      ? { label: "Yapım yılı", value: String(listing.year_built) }
       : null,
   ].filter((spec): spec is { label: string; value: string } => spec !== null);
 
@@ -255,7 +255,7 @@ export default async function PropertyPage({ params }: PageProps) {
                     {photo.roomLabel}
                     {photo.roomLabel && photo.isVirtuallyStaged && " · "}
                     {/* K6: stated wherever the photograph appears. */}
-                    {photo.isVirtuallyStaged && "Virtually staged"}
+                    {photo.isVirtuallyStaged && "Sanal döşenmiş"}
                   </figcaption>
                 )}
               </figure>

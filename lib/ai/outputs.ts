@@ -142,7 +142,7 @@ export const OUTPUT_SPECS: Readonly<Record<TextOutputType, OutputSpec>> = {
     promptFile: "generation/listing-description.md",
     // Overridden per listing; section 7.2. This is the ceiling, not the default.
     characterLimit: 4000,
-    hint: "The main text a portal shows under the photographs.",
+    hint: "Portalın fotoğrafların altında gösterdiği ana metin.",
     parse: plain,
   },
   short_description: {
@@ -150,7 +150,7 @@ export const OUTPUT_SPECS: Readonly<Record<TextOutputType, OutputSpec>> = {
     label: "Kısa açıklama",
     promptFile: "generation/short-description.md",
     characterLimit: 250,
-    hint: "One or two sentences, for a list of search results.",
+    hint: "Arama sonuçları listesi için bir iki cümle.",
     parse: plain,
   },
   social_caption: {
@@ -159,7 +159,7 @@ export const OUTPUT_SPECS: Readonly<Record<TextOutputType, OutputSpec>> = {
     promptFile: "generation/social-caption.md",
     // Instagram's cap, and the lowest of the platforms this targets.
     characterLimit: 2200,
-    hint: "Four angles on the same property. Pick one.",
+    hint: "Aynı mülke dört farklı açıdan bakış. Birini seçin.",
     parse: parseCaptions,
   },
   reel_script: {
@@ -167,7 +167,7 @@ export const OUTPUT_SPECS: Readonly<Record<TextOutputType, OutputSpec>> = {
     label: "Reels senaryosu",
     promptFile: "generation/reel-script.md",
     characterLimit: 4000,
-    hint: "A walkthrough to film on a phone, with the shots called.",
+    hint: "Telefonla çekilecek bir gezinti; hangi planın çekileceği yazılı.",
     parse: parseReelScript,
   },
   email: {
@@ -175,7 +175,7 @@ export const OUTPUT_SPECS: Readonly<Record<TextOutputType, OutputSpec>> = {
     label: "Yeni ilan e-postası",
     promptFile: "generation/email.md",
     characterLimit: 6000,
-    hint: "For the people already on your list.",
+    hint: "Zaten listenizde olan kişiler için.",
     parse: parseEmail,
   },
   landing_page: {
@@ -183,7 +183,7 @@ export const OUTPUT_SPECS: Readonly<Record<TextOutputType, OutputSpec>> = {
     label: "Mülk sayfası",
     promptFile: "generation/landing-page.md",
     characterLimit: 3000,
-    hint: "The text of your single-property page.",
+    hint: "Tek mülk sayfanızın metni.",
     parse: parseLandingPage,
   },
   viewing_invite: {
@@ -191,7 +191,7 @@ export const OUTPUT_SPECS: Readonly<Record<TextOutputType, OutputSpec>> = {
     label: "Görüntüleme daveti",
     promptFile: "generation/viewing-invite.md",
     characterLimit: 2000,
-    hint: "An open house or a viewing, whichever your market runs.",
+    hint: "Açık ev ya da bireysel gezdirme — pazarınızda hangisi yapılıyorsa.",
     parse: plain,
   },
 };

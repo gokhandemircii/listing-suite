@@ -85,7 +85,7 @@ export async function generateOutputBody(
         error instanceof AiError
           ? error
           : new AiError("Unexpected generation failure", {
-              userMessage: "Something went wrong generating this output.",
+              userMessage: "Bu çıktı üretilirken bir şeyler ters gitti.",
               retryable: false,
               cause: error,
             });

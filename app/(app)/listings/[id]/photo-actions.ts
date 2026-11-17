@@ -52,11 +52,11 @@ export async function uploadListingPhoto(
   formData: FormData,
 ): Promise<PhotoActionResult> {
   const current = await session();
-  if (!current) return { ok: false, error: "Your session expired. Sign in again." };
+  if (!current) return { ok: false, error: "Oturumunuzun süresi doldu. Tekrar giriş yapın." };
 
   const listingId = String(formData.get("listingId") ?? "");
   if (listingId === "" || !(await ownsListing(current, listingId))) {
-    return { ok: false, error: "That listing could not be found." };
+    return { ok: false, error: "İlan bulunamadı." };
   }
 
   // K6. "yes" or "no" and nothing else — no default, no falling back to false.
@@ -66,13 +66,13 @@ export async function uploadListingPhoto(
   if (staged !== "yes" && staged !== "no") {
     return {
       ok: false,
-      error: "Say whether this photo was virtually staged before uploading it.",
+      error: "Yüklemeden önce bu fotoğrafın sanal olarak döşenip döşenmediğini belirtin.",
     };
   }
 
   const file = formData.get("photo");
   if (!(file instanceof File) || file.size === 0) {
-    return { ok: false, error: "Pick a photo to upload." };
+    return { ok: false, error: "Yüklemek için bir fotoğraf seçin." };
   }
   if (file.size > MAX_PHOTO_UPLOAD_BYTES) {
     return {
@@ -81,14 +81,14 @@ export async function uploadListingPhoto(
     };
   }
   if (!isAcceptedPhotoType(file.type)) {
-    return { ok: false, error: "That file is not a photo we can read." };
+    return { ok: false, error: "Bu dosya okuyabileceğimiz bir fotoğraf değil." };
   }
 
   let bytes: Uint8Array;
   try {
     bytes = await processListingPhoto(await file.arrayBuffer());
   } catch {
-    return { ok: false, error: "We could not read that photo. Try a JPEG." };
+    return { ok: false, error: "Bu fotoğraf okunamadı. JPEG olarak deneyin." };
   }
 
   const path = `${current.userId}/${listingId}/${randomObjectName()}.${PHOTO_EXTENSION}`;
@@ -97,7 +97,7 @@ export async function uploadListingPhoto(
     .upload(path, bytes, { contentType: PHOTO_CONTENT_TYPE, upsert: false });
 
   if (uploadError) {
-    return { ok: false, error: "We could not upload that photo. Try again." };
+    return { ok: false, error: "Fotoğraf yüklenemedi. Tekrar deneyin." };
   }
 
   const { data: last } = await current.supabase
@@ -119,7 +119,7 @@ export async function uploadListingPhoto(
   if (error) {
     // The object is already up; remove it rather than leave it unreferenced.
     await current.supabase.storage.from(PHOTO_BUCKET).remove([path]);
-    return { ok: false, error: "We could not save that photo. Try again." };
+    return { ok: false, error: "Fotoğraf kaydedilemedi. Tekrar deneyin." };
   }
 
   revalidatePath(`/listings/${listingId}`);

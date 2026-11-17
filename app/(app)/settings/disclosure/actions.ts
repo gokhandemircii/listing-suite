@@ -29,7 +29,7 @@ export async function saveDisclosure(
   const { data: claims } = await supabase.auth.getClaims();
   const userId = claims?.claims?.sub;
   if (typeof userId !== "string") {
-    return { error: "Your session expired. Sign in again.", saved: false };
+    return { error: "Oturumunuzun süresi doldu. Tekrar giriş yapın.", saved: false };
   }
 
   const mode = formData.get("mode");
@@ -52,7 +52,7 @@ export async function saveDisclosure(
 
   if (!parsed.success) {
     return {
-      error: parsed.error.issues[0]?.message ?? "Check your details.",
+      error: parsed.error.issues[0]?.message ?? "Girdiğiniz bilgileri kontrol edin.",
       saved: false,
     };
   }
@@ -69,7 +69,7 @@ export async function saveDisclosure(
 
   const renderedBlock = renderDisclosure(parsed.data);
   if (renderedBlock.length === 0) {
-    return { error: "The block came out empty. Add your details.", saved: false };
+    return { error: "Blok boş çıktı. Bilgilerinizi girin.", saved: false };
   }
 
   const { error } = await supabase.from("agent_disclosures").upsert(
@@ -85,7 +85,7 @@ export async function saveDisclosure(
   );
 
   if (error) {
-    return { error: "We could not save that. Please try again.", saved: false };
+    return { error: "Kaydedilemedi. Lütfen tekrar deneyin.", saved: false };
   }
 
   revalidatePath("/settings/disclosure");

@@ -137,9 +137,11 @@ export function isPaying(status: SubscriptionStatus): boolean {
 
 /** What the billing page says about each state, in the agent's terms. */
 export const STATUS_LABEL: Readonly<Record<SubscriptionStatus, string>> = {
-  active: "Active",
-  trialing: "Trial",
-  past_due: "Payment failed",
-  paused: "Paused",
-  canceled: "Canceled",
+  // Shown to the agent. The stored status keeps Paddle's own words (section 5);
+  // only the label is Turkish.
+  active: "Aktif",
+  trialing: "Deneme",
+  past_due: "Ödeme alınamadı",
+  paused: "Duraklatıldı",
+  canceled: "İptal edildi",
 };

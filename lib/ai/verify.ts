@@ -74,7 +74,7 @@ export async function verifyAgainstListing(
         error instanceof AiError
           ? error
           : new AiError("Unexpected claim extraction failure", {
-              userMessage: "Something went wrong checking this output.",
+              userMessage: "Bu çıktı denetlenirken bir şeyler ters gitti.",
               retryable: false,
               cause: error,
             });
@@ -102,10 +102,10 @@ export async function verifyAgainstListing(
             error instanceof Error ? error.message : "unknown"
           }`,
         );
-        return { ok: false, message: "Something went wrong checking this output." };
+        return { ok: false, message: "Bu çıktı denetlenirken bir şeyler ters gitti." };
       }
     }
   }
 
-  return { ok: false, message: "Something went wrong checking this output." };
+  return { ok: false, message: "Bu çıktı denetlenirken bir şeyler ters gitti." };
 }

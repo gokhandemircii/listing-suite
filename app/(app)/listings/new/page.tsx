@@ -30,10 +30,10 @@ export default async function NewListingPage() {
 
   return (
     <main className="mx-auto w-full max-w-3xl p-6">
-      <h1 className="text-xl font-semibold tracking-tight">New listing</h1>
+      <h1 className="text-xl font-semibold tracking-tight">Yeni ilan</h1>
       <p className="mt-2 text-sm text-black/60 dark:text-white/60">
-        Enter it once. Everything you publish is written from what is here, so
-        anything you leave out will not appear in the copy.
+        Bir kez girin. Yayımlayacağınız her şey buradakilerden yazılır; eksik
+        bıraktığınız hiçbir şey metinde geçmez.
       </p>
 
       <div className="mt-8">

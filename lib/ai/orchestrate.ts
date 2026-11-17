@@ -121,7 +121,7 @@ export async function produceAsset(input: ProduceInput): Promise<ProduceResult> 
 
     // No review, no output. There is no fallback here by design (K11).
     if (reviewId === null) {
-      return { ok: false, message: "We could not save the check for this output." };
+      return { ok: false, message: "Bu çıktının denetim kaydı yazılamadı." };
     }
 
     const decision = decideRound(round, findings);
@@ -147,7 +147,7 @@ export async function produceAsset(input: ProduceInput): Promise<ProduceResult> 
     });
 
     if (stored === null) {
-      return { ok: false, message: "We could not save this output. Try again." };
+      return { ok: false, message: "Bu çıktı kaydedilemedi. Tekrar deneyin." };
     }
 
     return {
@@ -164,7 +164,7 @@ export async function produceAsset(input: ProduceInput): Promise<ProduceResult> 
 
   // decideRound returns "deliver" at the cap, so the loop always returns from
   // inside. This is here so a future change to that function fails loudly.
-  return { ok: false, message: "The check did not finish for this output." };
+  return { ok: false, message: "Bu çıktının denetimi tamamlanamadı." };
 }
 
 export type EditInput = {
@@ -222,7 +222,7 @@ export async function storeEditedAsset(
   });
 
   if (reviewId === null) {
-    return { ok: false, message: "We could not save the check for this output." };
+    return { ok: false, message: "Bu çıktının denetim kaydı yazılamadı." };
   }
 
   const needsAttention = findings.some((finding) => finding.severity === "block");
@@ -238,7 +238,7 @@ export async function storeEditedAsset(
   });
 
   if (stored === null) {
-    return { ok: false, message: "We could not save this output. Try again." };
+    return { ok: false, message: "Bu çıktı kaydedilemedi. Tekrar deneyin." };
   }
 
   return {
@@ -339,7 +339,7 @@ export async function produceAssets(
     console.error(`[ai] ${assetType} chain threw: ${String(entry.reason)}`);
     return {
       assetType,
-      result: { ok: false, message: "Something went wrong generating this output." },
+      result: { ok: false, message: "Bu çıktı üretilirken bir şeyler ters gitti." },
     };
   });
 }

@@ -155,19 +155,19 @@ export function parseListingForm(
 
   const countryCode = input.countryCode.trim().toUpperCase();
   if (!COUNTRY_CODES.has(countryCode)) {
-    errors.countryCode = "Pick the country the property is in.";
+    errors.countryCode = "Mülkün bulunduğu ülkeyi seçin.";
   }
 
   const addressLine = input.addressLine.trim();
   if (addressLine === "") {
-    errors.addressLine = "Add the street address.";
+    errors.addressLine = "Açık adresi girin.";
   } else if (addressLine.length > MAX_LENGTHS.addressLine) {
     errors.addressLine = `Keep this under ${MAX_LENGTHS.addressLine} characters.`;
   }
 
   const locality = input.locality.trim();
   if (locality === "") {
-    errors.locality = "Add the city or town.";
+    errors.locality = "İlçe veya şehri girin.";
   } else if (locality.length > MAX_LENGTHS.locality) {
     errors.locality = `Keep this under ${MAX_LENGTHS.locality} characters.`;
   }
@@ -189,17 +189,17 @@ export function parseListingForm(
 
   const propertyType = input.propertyType.trim();
   if (!isPropertyType(propertyType)) {
-    errors.propertyType = "Pick a property type.";
+    errors.propertyType = "Bir mülk tipi seçin.";
   }
 
   const status = input.status.trim() === "" ? "draft" : input.status.trim();
   if (!isListingStatus(status)) {
-    errors.status = "Pick a status.";
+    errors.status = "Bir durum seçin.";
   }
 
   const currencyCode = input.currencyCode.trim().toUpperCase();
   if (!isSupportedCurrency(currencyCode)) {
-    errors.currencyCode = "Pick the currency the price is in.";
+    errors.currencyCode = "Fiyatın para birimini seçin.";
   }
 
   const counts: Record<"beds" | "baths" | "rooms", number | null> = {
@@ -210,7 +210,7 @@ export function parseListingForm(
   for (const field of ["beds", "baths", "rooms"] as const) {
     const parsed = parseCount(input[field]);
     if (parsed === "invalid") {
-      errors[field] = "Use a number between 0 and 100.";
+      errors[field] = "0 ile 100 arasında bir sayı girin.";
     } else {
       counts[field] = parsed;
     }
@@ -225,8 +225,8 @@ export function parseListingForm(
     } else {
       errors.area =
         parsed.reason === "out_of_range"
-          ? "That area looks like a typo. Check the digits."
-          : "Use a number, like 120.";
+          ? "Bu alan yanlış yazılmış görünüyor. Rakamları kontrol edin."
+          : "Bir sayı girin, örneğin 120.";
     }
   }
 
@@ -236,7 +236,7 @@ export function parseListingForm(
   const lotUnit = input.lotUnit.trim();
   if (input.lot.trim() !== "") {
     if (!isLotUnit(lotUnit)) {
-      errors.lot = "Pick the unit the lot is measured in.";
+      errors.lot = "Arsanın ölçü birimini seçin.";
     } else {
       const parsed = parseArea(input.lot, lotUnit);
       if (parsed.ok) {
@@ -244,8 +244,8 @@ export function parseListingForm(
       } else {
         errors.lot =
           parsed.reason === "out_of_range"
-            ? "That lot size looks like a typo. Check the digits."
-            : "Use a number, like 0.25.";
+            ? "Bu arsa alanı yanlış yazılmış görünüyor. Rakamları kontrol edin."
+            : "Bir sayı girin, örneğin 0,25.";
       }
     }
   }
@@ -254,7 +254,7 @@ export function parseListingForm(
   const yearInput = input.yearBuilt.trim();
   if (yearInput !== "") {
     if (!/^\d{1,4}$/.test(yearInput)) {
-      errors.yearBuilt = "Use a four-digit year.";
+      errors.yearBuilt = "Dört haneli bir yıl girin.";
     } else {
       const value = Number(yearInput);
       if (value < MIN_YEAR_BUILT || value > MAX_YEAR_BUILT) {
@@ -278,9 +278,9 @@ export function parseListingForm(
           ? `${currencyCode} prices have no decimal places.`
           : `${currencyCode} prices take at most ${parsed.allowedDecimals} decimal places.`;
     } else if (parsed.reason === "too_large") {
-      errors.price = "That price is too large. Check the digits.";
+      errors.price = "Bu fiyat fazla büyük. Rakamları kontrol edin.";
     } else {
-      errors.price = "Use a number, like 450000.";
+      errors.price = "Bir sayı girin, örneğin 450000.";
     }
   }
 
@@ -288,7 +288,7 @@ export function parseListingForm(
 
   // Every field was checked above; the guards narrow the union types.
   if (!isPropertyType(propertyType) || !isListingStatus(status)) {
-    return { ok: false, errors: { propertyType: "Pick a property type." } };
+    return { ok: false, errors: { propertyType: "Bir mülk tipi seçin." } };
   }
 
   return {

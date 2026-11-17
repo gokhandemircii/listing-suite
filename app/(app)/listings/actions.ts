@@ -215,12 +215,12 @@ export async function createListing(
 ): Promise<ListingFormState> {
   const context = await loadContext();
   if (!context) {
-    return { error: "Your session expired. Sign in again.", fieldErrors: EMPTY_FIELD_ERRORS };
+    return { error: "Oturumunuzun süresi doldu. Tekrar giriş yapın.", fieldErrors: EMPTY_FIELD_ERRORS };
   }
 
   const raw = rawSchema.safeParse(readForm(formData));
   if (!raw.success) {
-    return { error: "Check your details.", fieldErrors: EMPTY_FIELD_ERRORS };
+    return { error: "Girdiğiniz bilgileri kontrol edin.", fieldErrors: EMPTY_FIELD_ERRORS };
   }
 
   // A new listing is always a draft. Status is changed from the listing page,
@@ -230,7 +230,7 @@ export async function createListing(
     { unitPreference: context.unitPreference },
   );
   if (!parsed.ok) {
-    return { error: "Some fields need a look.", fieldErrors: parsed.errors };
+    return { error: "Bazı alanları gözden geçirmeniz gerekiyor.", fieldErrors: parsed.errors };
   }
 
   let listingId: string | null = null;
@@ -256,12 +256,12 @@ export async function createListing(
     if (data) {
       listingId = data.id;
     } else if (error?.code !== "23505") {
-      return { error: "We could not save that listing. Try again.", fieldErrors: EMPTY_FIELD_ERRORS };
+      return { error: "İlan kaydedilemedi. Tekrar deneyin.", fieldErrors: EMPTY_FIELD_ERRORS };
     }
   }
 
   if (listingId === null) {
-    return { error: "We could not save that listing. Try again.", fieldErrors: EMPTY_FIELD_ERRORS };
+    return { error: "İlan kaydedilemedi. Tekrar deneyin.", fieldErrors: EMPTY_FIELD_ERRORS };
   }
 
   const features = readFeatures(formData, context.catalog, listingId);
@@ -283,29 +283,29 @@ export async function updateListing(
 ): Promise<ListingFormState> {
   const context = await loadContext();
   if (!context) {
-    return { error: "Your session expired. Sign in again.", fieldErrors: EMPTY_FIELD_ERRORS };
+    return { error: "Oturumunuzun süresi doldu. Tekrar giriş yapın.", fieldErrors: EMPTY_FIELD_ERRORS };
   }
 
   const listingId = String(formData.get("listingId") ?? "");
   if (listingId === "") {
-    return { error: "That listing could not be found.", fieldErrors: EMPTY_FIELD_ERRORS };
+    return { error: "İlan bulunamadı.", fieldErrors: EMPTY_FIELD_ERRORS };
   }
 
   const raw = rawSchema.safeParse(readForm(formData));
   if (!raw.success) {
-    return { error: "Check your details.", fieldErrors: EMPTY_FIELD_ERRORS };
+    return { error: "Girdiğiniz bilgileri kontrol edin.", fieldErrors: EMPTY_FIELD_ERRORS };
   }
 
   const parsed = parseListingForm(raw.data as ListingFormInput, {
     unitPreference: context.unitPreference,
   });
   if (!parsed.ok) {
-    return { error: "Some fields need a look.", fieldErrors: parsed.errors };
+    return { error: "Bazı alanları gözden geçirmeniz gerekiyor.", fieldErrors: parsed.errors };
   }
 
   const features = readFeatures(formData, context.catalog, listingId);
   if (Object.keys(features.errors).length > 0) {
-    return { error: "Some features need a value.", fieldErrors: features.errors };
+    return { error: "Bazı özellikler için değer girilmesi gerekiyor.", fieldErrors: features.errors };
   }
 
   // The slug is not touched. A listing that has been shared keeps its address
@@ -316,11 +316,11 @@ export async function updateListing(
     .eq("id", listingId);
 
   if (error) {
-    return { error: "We could not save that listing. Try again.", fieldErrors: EMPTY_FIELD_ERRORS };
+    return { error: "İlan kaydedilemedi. Tekrar deneyin.", fieldErrors: EMPTY_FIELD_ERRORS };
   }
 
   if (!(await writeFeatures(context.supabase, listingId, features.rows))) {
-    return { error: "The listing saved, but its features did not. Try again.", fieldErrors: EMPTY_FIELD_ERRORS };
+    return { error: "İlan kaydedildi ama özellikleri kaydedilemedi. Tekrar deneyin.", fieldErrors: EMPTY_FIELD_ERRORS };
   }
 
   revalidatePath("/listings");
