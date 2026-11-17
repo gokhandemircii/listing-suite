@@ -9,6 +9,7 @@ import {
   NO_LEGAL_ADVICE_SENTENCE,
   PRIVACY,
   TERMS,
+  foldForSweep,
   type LegalDocument,
 } from "./content";
 
@@ -37,15 +38,51 @@ describe("the two sentences section 12 requires", () => {
   });
 });
 
+/** Every forbidden claim this text contains, under either casing rule. */
+function claimsIn(text: string): string[] {
+  const foldings = foldForSweep(text);
+  return FORBIDDEN_CLAIMS.filter((claim) =>
+    foldings.some((folded) => folded.includes(claim)),
+  );
+}
+
 describe("K3: nothing claims compliance", () => {
   it("keeps claim language out of both documents", () => {
     for (const document of [TERMS, PRIVACY]) {
-      const lowered = fullText(document).toLowerCase();
-      for (const claim of FORBIDDEN_CLAIMS) {
-        expect(lowered, `${document.title} contains "${claim}"`).not.toContain(
-          claim,
-        );
-      }
+      const found = claimsIn(fullText(document));
+      expect(found, `${document.title} contains ${found.join(", ")}`).toEqual(
+        [],
+      );
+    }
+  });
+
+  it("catches a Turkish claim whatever case it is written in", () => {
+    // The point of foldForSweep, as a test rather than a comment. Written in
+    // capitals this phrase survives default lowercasing, because "İ" becomes
+    // "i" plus a combining dot and stops matching.
+    expect(claimsIn("Her çıktı HUKUKİ UYGUNLUK taşır")).toContain(
+      "hukuki uygunluk",
+    );
+    expect(claimsIn("Mevzuata Uygun Metin")).toContain("mevzuata uygun");
+    expect(claimsIn("GARANTİ EDERİZ")).toContain("garanti");
+  });
+
+  it("still catches an English claim, which Turkish casing would miss", () => {
+    // "I" lowercases to "ı" under Turkish rules, so this only passes because
+    // both foldings are checked.
+    expect(claimsIn("THIS IS COMPLIANT")).toContain("is compliant");
+  });
+
+  it("leaves ordinary Turkish alone", () => {
+    // These are why "uygun" and "uyumlu" are not in the list on their own.
+    // If this test ever fails, the list got greedy and the sweep became noise.
+    for (const ordinary of [
+      "Uygun fiyatlı ilanlar",
+      "Mobil uyumlu görünüm",
+      "Formata uygun değil",
+      "Bütçenize uygun bir plan seçin",
+    ]) {
+      expect(claimsIn(ordinary), ordinary).toEqual([]);
     }
   });
 
@@ -110,9 +147,8 @@ describe("the user-facing product says nothing K3 forbids", () => {
     ];
 
     for (const path of userFacing) {
-      const lowered = readFileSync(path, "utf8").toLowerCase();
-      for (const claim of FORBIDDEN_CLAIMS) {
-        if (lowered.includes(claim)) offenders.push(`${path}: "${claim}"`);
+      for (const claim of claimsIn(readFileSync(path, "utf8"))) {
+        offenders.push(`${path}: "${claim}"`);
       }
     }
 

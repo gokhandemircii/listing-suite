@@ -763,7 +763,7 @@ Pazar testi yok, eksiksiz çıkış kararı (Gökhan, 2026-09-23). İlk gerçek 
 Sıra önemli: her adım bir öncekinin üstüne kuruluyor ve prompt'lar değişmeden altın seti yazmanın anlamı yok.
 
 - [x] **Spec** — §1, §6.2, §6.3, §8, §10, §14 ve A16.11. Standardın Türkiye'de ne anlama geldiği karara bağlandı
-- [ ] **K3'ün grep testi Türkçeleşir** — `lib/legal/content.test.ts`. **Önce bu**, çünkü UI çevrilirken koruma ayakta olmalı; sonra yazılırsa aradaki commit'lerde K3 denetimsiz kalır
+- [x] **K3 grep testi Türkçeleşti** — `lib/legal/content.test.ts`. **Önce bu**, çünkü UI çevrilirken koruma ayakta olmalı; sonra yazılırsa aradaki commit'lerde K3 denetimsiz kalır
 - [ ] **Arayüz** — 34 TSX dosyası, ~3.900 satır. `toLocaleUpperCase("tr")` / `localeCompare("tr")` / `Intl` `tr-TR` geçişi de burada
 - [ ] **`/terms` ve `/privacy`** — çeviri değil, yeniden yazım: KVKK aydınlatma metni GDPR'ınkinden farklı. §12'deki iki zorunlu cümlenin Türkçe karşılığı belirlenir ve test harfiyen onları arar. **Avukat okuması Türk avukata döner**
 - [ ] **Prompt'lar** — `standard.md` (Türkçe kategori örnekleriyle, `STANDARD_VERSION` artar), `house-style.md`, 7 üretim dosyası, `repair.md`. Cache eşikleri yeniden ölçülür: Türkçe tokenizasyon İngilizce'den pahalı, blok boyutları §3'teki tabana göre doğrulanır

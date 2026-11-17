@@ -162,6 +162,38 @@ export const PRIVACY: LegalDocument = {
  * the thing.
  */
 export const FORBIDDEN_CLAIMS: readonly string[] = [
+  // Turkish, because the product is (A16.11). These are what K3 forbids once
+  // the screens are in Turkish; the English list below is what it forbade
+  // before, and it stays because code, comments and prompts are still English.
+  //
+  // Stems, not whole words, and Turkish agglutination makes that cheap:
+  // "garanti" also catches garantisi, garantili, garanti ederiz, uygunluk
+  // garantisi. One entry, the whole family.
+  "garanti",
+
+  // "uygun" and "uyumlu" on their own are NOT here and must not be. They are
+  // ordinary Turkish — uygun fiyat, mobil uyumlu, formata uygun — and banning
+  // them would make this check noise, which is how a check gets switched off.
+  // Only the collocations that actually claim something about the law:
+  "mevzuata uygun",
+  "mevzuata uyumlu",
+  "yasaya uygun",
+  "yasalara uygun",
+  "yasal uygunluk",
+  "yasal olarak güvenli",
+  "yasal güvence",
+  "hukuka uygun",
+  "hukuki uygunluk",
+  "hukuki güvence",
+  "kanuna uygun",
+  "kanunlara uygun",
+  "kvkk uyumlu",
+  "kvkk uygun",
+
+  // English. Still load-bearing: identifiers, comments and every file under
+  // /lib/ai/prompts are English by section 8, and the prompts are excluded
+  // from the repo sweep but these words can still reach a screen through a
+  // stray label.
   "guarantee",
   "guaranteed",
   "guarantees",
@@ -175,3 +207,17 @@ export const FORBIDDEN_CLAIMS: readonly string[] = [
   "fair housing compliant",
   "compliance guaranteed",
 ];
+
+/**
+ * Lowercases text for the K3 sweep in a way that catches both languages.
+ *
+ * Neither casing rule alone is enough, and the failure is silent either way.
+ * Default toLowerCase turns "İ" into "i" plus a combining dot, so "HUKUKİ
+ * UYGUNLUK" stops matching "hukuki uygunluk". Turkish casing turns "I" into
+ * "ı", so "IS COMPLIANT" stops matching "is compliant". A term found under
+ * either rule is a hit — a false positive here costs one renamed label, a
+ * false negative costs the rule.
+ */
+export function foldForSweep(text: string): string[] {
+  return [text.toLowerCase(), text.toLocaleLowerCase("tr")];
+}
