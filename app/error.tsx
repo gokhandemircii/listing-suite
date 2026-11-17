@@ -22,14 +22,14 @@ export default function ErrorPage({
 
   return (
     <main className="mx-auto flex min-h-[60vh] w-full max-w-md flex-col justify-center p-6">
-      <h1 className="text-xl font-semibold tracking-tight">Something went wrong</h1>
+      <h1 className="text-xl font-semibold tracking-tight">Bir şeyler ters gitti</h1>
       <p className="mt-2 text-sm text-black/60 dark:text-white/60">
-        Try again. If it keeps happening, use Send feedback to tell us what you
-        were doing.
+        Tekrar deneyin. Sorun sürerse, ne yapmaya çalıştığınızı Geri bildirim
+        gönder ile bize yazın.
       </p>
       {error.digest && (
         <p className="mt-2 text-xs text-black/60 dark:text-white/60">
-          Reference: {error.digest}
+          Referans: {error.digest}
         </p>
       )}
       <button
@@ -37,7 +37,7 @@ export default function ErrorPage({
         onClick={reset}
         className="mt-6 self-start rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background"
       >
-        Try again
+        Tekrar dene
       </button>
     </main>
   );

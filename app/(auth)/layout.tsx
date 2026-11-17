@@ -13,10 +13,10 @@ export default function AuthLayout({
           read them. */}
       <nav className="flex gap-4 text-xs text-black/60 dark:text-white/50">
         <Link href="/terms" className="underline underline-offset-4">
-          Terms
+          Kullanım şartları
         </Link>
         <Link href="/privacy" className="underline underline-offset-4">
-          Privacy
+          Gizlilik
         </Link>
       </nav>
     </main>

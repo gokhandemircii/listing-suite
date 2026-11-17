@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export const metadata = { title: "Not found" };
+export const metadata = { title: "Sayfa bulunamadı" };
 
 /**
  * One message for every missing page, including a property page that was
@@ -10,12 +10,12 @@ export const metadata = { title: "Not found" };
 export default function NotFound() {
   return (
     <main className="mx-auto flex min-h-[60vh] w-full max-w-md flex-col justify-center p-6">
-      <h1 className="text-xl font-semibold tracking-tight">This page is not here</h1>
+      <h1 className="text-xl font-semibold tracking-tight">Bu sayfa burada değil</h1>
       <p className="mt-2 text-sm text-black/60 dark:text-white/60">
-        The address may be mistyped, or the page may have been taken down.
+        Adres yanlış yazılmış olabilir ya da sayfa yayından kaldırılmış olabilir.
       </p>
       <Link href="/" className="mt-6 self-start text-sm underline underline-offset-4">
-        Go to Listing Suite
+        Listing Suite ana sayfasına git
       </Link>
     </main>
   );

@@ -5,13 +5,16 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { authErrorMessage } from "@/lib/auth/messages";
 import { createClient } from "@/lib/supabase/server";
 
 /** Section 8: every Server Action validates its input. */
 const credentials = z.object({
-  email: z.email("Enter a valid email address."),
-  password: z.string().min(8, "Password must be at least 8 characters."),
+  email: z.email("Geçerli bir e-posta adresi girin."),
+  password: z.string().min(8, "Şifre en az 8 karakter olmalı."),
 });
+
+const CHECK_YOUR_DETAILS = "Girdiğiniz bilgileri kontrol edin.";
 
 export type AuthFormState = { error: string | null };
 
@@ -29,13 +32,13 @@ export async function signUp(
     password: formData.get("password"),
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check your details." };
+    return { error: parsed.error.issues[0]?.message ?? CHECK_YOUR_DETAILS };
   }
 
   // Catching this here rather than after the confirmation email saves the user
   // from a dead end they cannot back out of.
   if (formData.get("password") !== formData.get("confirmPassword")) {
-    return { error: "Both passwords must match." };
+    return { error: "İki şifre birbiriyle aynı olmalı." };
   }
 
   const supabase = await createClient();
@@ -51,7 +54,7 @@ export async function signUp(
   if (codeIsValid !== true) {
     return {
       error:
-        "That invite code is not one we recognise. Listing Suite is in a closed beta — join the waitlist and we will send you one.",
+        "Bu davet kodunu tanımıyoruz. Listing Suite kapalı betada — bekleme listesine katılın, size bir kod gönderelim.",
     };
   }
 
@@ -68,7 +71,7 @@ export async function signUp(
     },
   });
 
-  if (error) return { error: error.message };
+  if (error) return { error: authErrorMessage(error) };
 
   redirect("/check-email");
 }
@@ -82,7 +85,7 @@ export async function signIn(
     password: formData.get("password"),
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check your details." };
+    return { error: parsed.error.issues[0]?.message ?? CHECK_YOUR_DETAILS };
   }
 
   const supabase = await createClient();
@@ -92,7 +95,7 @@ export async function signIn(
     // Supabase deliberately returns the same message for a wrong password and
     // an unknown address; do not try to be more helpful than that, it would
     // turn the form into an account-existence oracle.
-    return { error: error.message };
+    return { error: authErrorMessage(error) };
   }
 
   revalidatePath("/", "layout");

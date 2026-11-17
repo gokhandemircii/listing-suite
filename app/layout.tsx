@@ -20,13 +20,16 @@ export const metadata: Metadata = {
     default: "Listing Suite",
     template: "%s · Listing Suite",
   },
-  description: "One listing in. Everything you need to publish, out.",
+  description: "Bir ilan girin, yayına hazır her şey çıksın.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="en"
+      // Turkish, and it is load-bearing: screen readers pronounce the page
+      // with it, and the browser picks its spellchecker and hyphenation from
+      // it. Leaving "en" on Turkish copy reads the text out in English.
+      lang="tr"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>

@@ -34,7 +34,7 @@ export function AuthForm({
     <form action={formAction} className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
         <label htmlFor="email" className="text-sm font-medium">
-          Email
+          E-posta
         </label>
         <input
           id="email"
@@ -48,7 +48,7 @@ export function AuthForm({
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="password" className="text-sm font-medium">
-          Password
+          Şifre
         </label>
         <input
           id="password"
@@ -64,7 +64,7 @@ export function AuthForm({
       {withPasswordConfirmation && (
         <div className="flex flex-col gap-1.5">
           <label htmlFor="confirmPassword" className="text-sm font-medium">
-            Confirm password
+            Şifreyi tekrar girin
           </label>
           <input
             id="confirmPassword"
@@ -81,7 +81,7 @@ export function AuthForm({
       {withInviteCode && (
         <div className="flex flex-col gap-1.5">
           <label htmlFor="inviteCode" className="text-sm font-medium">
-            Invite code
+            Davet kodu
           </label>
           <input
             id="inviteCode"
@@ -107,7 +107,7 @@ export function AuthForm({
         disabled={pending}
         className="rounded-md bg-foreground px-3 py-2 text-sm font-medium text-background disabled:opacity-50"
       >
-        {pending ? "Working…" : submitLabel}
+        {pending ? "Gönderiliyor…" : submitLabel}
       </button>
     </form>
   );
