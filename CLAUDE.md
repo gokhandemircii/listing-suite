@@ -894,3 +894,13 @@ Kayıt olarak duruyor; bir daha tartışılmaz, değişmesi gerekirse yeni bir m
 | A16.10 | **Davet, profil oluşturulurken harcanır**, kayıtta değil: kod kayıt metadata'sında taşınır, `agents` INSERT tetikleyicisi atomik harcar (0018). Kayıt Supabase'in herkese açık uç noktası olduğu için sunucu eylemindeki kontrol kapı değildi | §5, 0018 |
 | A16.7 | `server-only` eklendi. K9 artık build zamanında zorlanıyor — client component'ten import build'i patlatıyor, test edildi | §15 |
 | A16.11 | **Ürün Türkçeleşiyor, hedef pazar Türkiye** (Gökhan, 2026-11-17). Kapsam: arayüz + üretilen sekiz çıktı. **Tek dilli** — i18n katmanı yok, İngilizce sürüm `34d9c81`'de kalıyor. Kod, şema ve yorumlar İngilizce kalır; §5'in kanonik kuralları gevşetilmez. §6.2'nin standardı aynen durur ve Türk piyasa alışkanlığının tersine çalışır — bilinçli karar, gerekçesi §6.2'de | §1, §6.2, §6.3, §8, §10, §14, Faz 6 |
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+# This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

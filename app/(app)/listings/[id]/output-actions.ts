@@ -31,10 +31,12 @@ export type OutputsState = {
   needsDisclosure: boolean;
   /**
    * Template-mode output: written from the listing without a model, shown
-   * and not stored. Empty in live mode. See /lib/ai/model-mode.ts for why
-   * these never reach `assets`.
+   * and not stored. See /lib/ai/model-mode.ts for why these never reach
+   * `assets`.
    */
   preview: { type: string; label: string; body: string }[];
+  /** Which notice the preview carries: no key at all, or a model it could not reach. */
+  previewReason: "no_key" | "unreachable" | null;
 };
 
 const EMPTY_OUTPUTS_STATE: OutputsState = {
@@ -42,6 +44,7 @@ const EMPTY_OUTPUTS_STATE: OutputsState = {
   error: null,
   needsDisclosure: false,
   preview: [],
+  previewReason: null,
 };
 
 function failure(error: string): OutputsState {
@@ -149,16 +152,15 @@ export async function generateOutputs(
 
   // Template mode writes nothing and calls nothing, so it spends no quota:
   // the ceiling exists to bound model spend (A16.9), and there is none here.
+  const preview = () =>
+    types.map((type) => ({
+      type,
+      label: OUTPUT_SPECS[type].label,
+      body: writeFromTemplate(type, promptFacts(context), limitFor(type, agentDefault)),
+    }));
+
   if (modelMode() === "template") {
-    const facts = promptFacts(context);
-    return {
-      ...EMPTY_OUTPUTS_STATE,
-      preview: types.map((type) => ({
-        type,
-        label: OUTPUT_SPECS[type].label,
-        body: writeFromTemplate(type, facts, limitFor(type, agentDefault)),
-      })),
-    };
+    return { ...EMPTY_OUTPUTS_STATE, preview: preview(), previewReason: "no_key" };
   }
 
   const quota = await withinQuota(current.supabase, types.length);
@@ -193,7 +195,21 @@ export async function generateOutputs(
 
   revalidatePath(`/listings/${parsed.data.listingId}`);
 
-  return { failures, error: null, needsDisclosure: false, preview: [] };
+  // A configured key is not a reachable model: it expires, the account runs
+  // out, the API has an outage. Until now that produced a list of failures
+  // and nothing else, which is the same empty screen template mode was built
+  // to prevent — it only ever checked whether a key was SET. When nothing at
+  // all came back, the preview is shown alongside the failures, never in
+  // place of them.
+  const everythingFailed = failures.length === results.length && results.length > 0;
+
+  return {
+    failures,
+    error: null,
+    needsDisclosure: false,
+    preview: everythingFailed ? preview() : [],
+    previewReason: everythingFailed ? "unreachable" : null,
+  };
 }
 
 /**

@@ -14,7 +14,10 @@ import { withSystemLines } from "@/lib/ai/system-lines";
 
 import type { SavedOutput } from "../outputs-queries";
 
-import { TEMPLATE_MODE_NOTICE } from "@/lib/ai/model-mode";
+import {
+  TEMPLATE_FALLBACK_NOTICE,
+  TEMPLATE_MODE_NOTICE,
+} from "@/lib/ai/template-writer";
 
 import {
   acceptOutput,
@@ -28,6 +31,7 @@ const EMPTY_OUTPUTS_STATE: OutputsState = {
   error: null,
   needsDisclosure: false,
   preview: [],
+  previewReason: null,
 };
 
 const smallButton =
@@ -108,7 +112,9 @@ export function Outputs({
             ))}
           </ul>
           <p className="mt-2 text-xs text-black/60 dark:text-white/60">
-            Diğerleri yazıldı. Bunları tek tek yeniden deneyin.
+            {state.previewReason === "unreachable"
+              ? "Hiçbiri yazılamadı. Birazdan tekrar deneyin."
+              : "Diğerleri yazıldı. Bunları tek tek yeniden deneyin."}
           </p>
         </div>
       )}
@@ -116,7 +122,9 @@ export function Outputs({
       {state.preview.length > 0 && (
         <div className="flex flex-col gap-4 rounded-md border border-black/15 p-4 dark:border-white/20">
           <p className="text-xs text-black/60 dark:text-white/50">
-            {TEMPLATE_MODE_NOTICE}
+            {state.previewReason === "unreachable"
+              ? TEMPLATE_FALLBACK_NOTICE
+              : TEMPLATE_MODE_NOTICE}
           </p>
           {state.preview.map((entry) => (
             <div key={entry.type} className="flex flex-col gap-1">

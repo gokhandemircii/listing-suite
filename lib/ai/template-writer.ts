@@ -218,6 +218,34 @@ const WRITERS: Readonly<Record<TextOutputType, (facts: PromptFacts) => string>> 
  * writers are built to come in short, and a text that needed cutting is cut
  * at a sentence end rather than mid-word.
  */
+/**
+ * Shown wherever template output appears, so it is never mistaken for the
+ * product's own output.
+ *
+ * It sits in this module rather than next to `modelMode()` because a client
+ * component renders it, and that module is server-only (K9). Three sentences,
+ * and each one is load-bearing: where the text came from, that it has not been
+ * through the standard, and that it has not been stored.
+ */
+export const TEMPLATE_MODE_NOTICE =
+  "Şablon modu: model anahtarı tanımlı olmadığı için bu metinler ilan " +
+  "bilgilerinden kural tabanlı yazıldı. Yazım standardı denetiminden " +
+  "geçmediler ve kaydedilmediler — yalnızca önizlemedir.";
+
+/**
+ * The same preview, shown when the model was configured but could not be
+ * reached — an expired key, an outage, a rate limit.
+ *
+ * It appears BESIDE the failures, never instead of them. Swallowing the error
+ * would turn an outage into a product that silently got worse, which is the
+ * one thing a preview must not do; showing both means the agent knows exactly
+ * what happened and still has something to work from.
+ */
+export const TEMPLATE_FALLBACK_NOTICE =
+  "Modele şu anda ulaşılamıyor. Aşağıdaki metinler, beklerken bir şeyiniz olsun " +
+  "diye ilan bilgilerinden kural tabanlı yazıldı. Yazım standardı denetiminden " +
+  "geçmediler ve kaydedilmediler — yalnızca önizlemedir.";
+
 export function writeFromTemplate(
   type: TextOutputType,
   facts: PromptFacts,

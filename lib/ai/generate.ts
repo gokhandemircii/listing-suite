@@ -47,10 +47,13 @@ export async function generateOutputBody(
     return {
       ok: false,
       reason: "no_room",
+      // No suffix on the label (section 8): "İlan metni için" works for every
+      // output name, "İlan metnine" would need the code to know how each one
+      // is inflected.
       message:
-        `Your disclosure block leaves only ${Math.max(budget, 0)} characters for ` +
-        `the ${OUTPUT_SPECS[type].label.toLowerCase()}. Raise the length limit, or ` +
-        `shorten the block.`,
+        `Zorunlu bilgi bloğunuz, ${OUTPUT_SPECS[type].label} için yalnızca ` +
+        `${Math.max(budget, 0)} karakter bırakıyor. Uzunluk sınırını yükseltin ya da ` +
+        `bloğu kısaltın.`,
     };
   }
 
@@ -107,8 +110,7 @@ export async function generateOutputBody(
     ok: false,
     reason: "too_long",
     message:
-      `We could not get the ${OUTPUT_SPECS[type].label.toLowerCase()} under ` +
-      `${characterLimit} characters after ${MAX_ATTEMPTS} tries. Raise the limit ` +
-      `and generate again.`,
+      `${OUTPUT_SPECS[type].label} ${MAX_ATTEMPTS} denemede ${characterLimit} ` +
+      `karakterin altına indirilemedi. Sınırı yükseltip tekrar üretin.`,
   };
 }

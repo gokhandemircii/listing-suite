@@ -79,7 +79,8 @@ export async function repairText(
     return {
       ok: false,
       reason: "too_long",
-      message: `The revision came back at ${repaired.length} characters, over the limit of ${characterLimit}.`,
+      message:
+        `Düzeltilmiş metin ${repaired.length} karakter geldi; sınır ${characterLimit}.`,
     };
   }
 

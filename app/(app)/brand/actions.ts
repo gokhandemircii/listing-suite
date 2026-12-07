@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import {
   BRAND_ASSET_KINDS,
+  BRAND_ASSET_LABELS,
   BRAND_ASSET_SPECS,
   BRAND_BUCKET,
   brandAssetPath,
@@ -78,14 +79,17 @@ export async function saveBrandKit(
 
     if (file.size > MAX_BRAND_UPLOAD_BYTES) {
       return {
-        error: `That ${kind} is over ${MAX_BRAND_UPLOAD_BYTES / (1024 * 1024)} MB. Pick a smaller file.`,
+        error:
+          `${BRAND_ASSET_LABELS[kind]} dosyası ` +
+          `${MAX_BRAND_UPLOAD_BYTES / (1024 * 1024)} MB sınırını aşıyor. Daha küçük bir ` +
+          `dosya seçin.`,
         saved: false,
       };
     }
 
     if (!isAcceptedBrandUploadType(file.type)) {
       return {
-        error: `That ${kind} is not a PNG, JPEG or WebP.`,
+        error: `${BRAND_ASSET_LABELS[kind]} dosyası PNG, JPEG veya WebP değil.`,
         saved: false,
       };
     }
@@ -96,7 +100,8 @@ export async function saveBrandKit(
     } catch {
       // A file can carry the right MIME type and still not decode.
       return {
-        error: `We could not read that ${kind} image. Try a PNG or JPEG.`,
+        error:
+          `${BRAND_ASSET_LABELS[kind]} dosyası okunamadı. PNG veya JPEG deneyin.`,
         saved: false,
       };
     }

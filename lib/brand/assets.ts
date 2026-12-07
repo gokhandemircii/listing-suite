@@ -12,6 +12,18 @@ export type BrandAssetKind = "logo" | "headshot";
 
 export const BRAND_ASSET_KINDS = ["logo", "headshot"] as const;
 
+/**
+ * What the agent calls each one. The same words the form uses, so an error
+ * about an upload names the field the agent was looking at.
+ *
+ * The names are chosen to need no suffix in a sentence (section 8): a message
+ * says "Logo için..." or "${label} okunamadı", never "Logo'yu".
+ */
+export const BRAND_ASSET_LABELS: Readonly<Record<BrandAssetKind, string>> = {
+  logo: "Logo",
+  headshot: "Vesikalık fotoğraf",
+};
+
 export type BrandAssetSpec = {
   /** Longest edge after a proportional resize, in pixels. */
   maxEdge: number;

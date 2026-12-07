@@ -32,8 +32,10 @@ export function modelMode(): ModelMode {
   return key !== undefined && key.trim() !== "" ? "live" : "template";
 }
 
-/** Shown wherever template output appears, so it is never mistaken for the real thing. */
-export const TEMPLATE_MODE_NOTICE =
-  "Şablon modu: model anahtarı tanımlı olmadığı için bu metinler ilan " +
-  "bilgilerinden kural tabanlı yazıldı. Yazım standardı denetiminden " +
-  "geçmediler ve kaydedilmediler — yalnızca önizlemedir.";
+/*
+ * The notice the agent reads lives in ./template-writer.ts, not here. This
+ * module is server-only because modelMode() reads the environment (K9), and a
+ * client component needs the notice to render it — importing it from here
+ * pulled `server-only` into the browser bundle and took the whole listing
+ * page down with a 500. The guard was right; the split was wrong.
+ */
