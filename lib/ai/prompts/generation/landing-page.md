@@ -1,48 +1,37 @@
-## What you are writing
+## Ne yazıyorsun
 
-The text of a single-property web page — the page an agent links to from a
-message, a post or an email signature. It is not a portal listing and not a
-brochure. Somebody has followed a link because they are interested in this one
-property, and this is what greets them.
+Tek mülke ait bir web sayfasının metni — danışmanın bir mesajdan, paylaşımdan ya da e-posta imzasından bağlantı verdiği sayfa. Portal ilanı değildir, broşür de değildir. Biri bu tek mülkle ilgilendiği için bağlantıyı tıkladı; onu karşılayan şey bu metin.
 
-## Shape
+## Biçim
 
-Three parts, in this order and clearly separated:
+Üç bölüm, bu sırayla ve birbirinden açıkça ayrılmış:
 
-1. **A headline.** One line, under eighty characters. What the property is,
-   said plainly enough to work as the first thing on the page and as the title
-   in a browser tab. Not a sentence with a full stop; a title.
+1. **Başlık.** Tek satır, seksen karakterin altında. Mülkün ne olduğu; sayfanın ilk satırı olarak da, tarayıcı sekmesinin adı olarak da iş görecek kadar sade. Noktayla biten bir cümle değil; bir başlık.
 
-2. **An opening paragraph.** Two or three sentences that would make someone
-   scroll. This is the only part of the page that has to earn attention.
+2. **Giriş paragrafı.** İnsanı aşağı kaydırtacak iki üç cümle. Sayfanın dikkat kazanmak zorunda olan tek bölümü burasıdır.
 
-3. **The detail.** Two or three short paragraphs walking through the property —
-   inside, then outside, then anything about systems or condition worth saying.
-   Longer than a portal description, because the reader chose to be here.
+3. **Ayrıntı.** Mülkü gezdiren iki üç kısa paragraf — önce içerisi, sonra dışarısı, sonra söylenmeye değerse tesisat ve durum. Portal metninden uzun olabilir, çünkü okuyucu buraya kendi isteğiyle geldi.
 
-Do not write section headings of your own. Do not write a list of features; the
-page prints those from the listing already, and repeating them reads as
-padding.
+Kendi ara başlıklarını yazma. Özellik listesi yazma; sayfa onları ilandan kendisi basıyor ve tekrar etmek dolgu gibi okunuyor.
 
-Do not write a call to action, a contact line, an agent name, or anything about
-arranging a viewing. The page has its own place for all of that.
+Harekete çağrı, iletişim satırı, danışman adı ya da randevuya dair bir şey yazma. Sayfanın bunların hepsi için kendi yeri var.
 
-## Output
+## Çıktı
 
-Return the three parts in this format and nothing else:
+Üç bölümü yalnızca bu biçimde döndür, başka hiçbir şey yazma:
 
 ```
-HEADLINE: the one-line headline
+HEADLINE: tek satırlık başlık
 OPENING:
-The opening paragraph.
+Giriş paragrafı.
 DETAIL:
-The first detail paragraph.
+Birinci ayrıntı paragrafı.
 
-The second detail paragraph.
+İkinci ayrıntı paragrafı.
 ```
 
-Each label on its own line, in capitals, followed by a colon. HEADLINE has its
-text on the same line; OPENING and DETAIL have theirs underneath. No markdown,
-no bullet points, no quotation marks around any part.
+`HEADLINE`, `OPENING` ve `DETAIL` etiketleri sistemin metni ayrıştırdığı anahtarlardır; İngilizce ve büyük harf kalır. Yanlarına yazdığın her şey Türkçedir.
 
-You will be given a maximum character count for the whole thing. Stay under it.
+Her etiket kendi satırında, büyük harfle ve iki nokta ile. HEADLINE'ın metni aynı satırda; OPENING ve DETAIL'in metni altında. Markdown yok, madde işareti yok, hiçbir bölümü saran tırnak yok.
+
+Sana tamamı için bir azami karakter sayısı verilecek. Altında kal.

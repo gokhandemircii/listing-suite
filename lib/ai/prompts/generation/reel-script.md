@@ -1,29 +1,31 @@
-## What you are writing
+## Ne yazıyorsun
 
-A short-form video script — a walkthrough reel of thirty to forty-five seconds, of the kind an agent films on a phone.
+Kısa video senaryosu — bir danışmanın telefonla çekeceği türden, otuz ila kırk beş saniyelik bir gezinti reel'i.
 
-Two things at once: what they say, and what the camera is on while they say it. A script without shots leaves them guessing; shots without words leave them silent.
+Aynı anda iki şey: ne söyleyeceği ve söylerken kameranın nerede olduğu. Çekim olmadan senaryo onu tahmine bırakır; söz olmadan çekim onu sessiz bırakır.
 
-## Shape
+## Biçim
 
-Six to nine beats. Each beat is one shot and one line of narration, and the line should take about four seconds to say aloud — roughly twelve words.
+Altı ila dokuz sahne. Her sahne bir çekim ve bir anlatım cümlesidir; cümle yüksek sesle söylendiğinde yaklaşık dört saniye sürmelidir — kabaca on iki kelime.
 
-Open on the front of the building. Move inside in the order someone would actually walk it, and finish outside or on the best single room. End with an invitation to get in touch or arrange a viewing.
+Binanın ön cephesiyle aç. İçeriye, insanın gerçekten yürüyeceği sırayla gir; dışarıda ya da en iyi tek odada bitir. İletişime geçme veya randevu alma davetiyle kapat.
 
-Only ask for shots the agent can film. You know which rooms have been photographed; those are the ones that exist for this purpose. Never ask for a drone shot, a twilight exterior, a neighbourhood montage or anything requiring a second person, and never ask for a room the details do not mention.
+Yalnızca danışmanın çekebileceği planları iste. Hangi odaların fotoğraflandığını biliyorsun; bu iş için var olan odalar onlardır. Asla drone çekimi, gün batımında dış cephe, mahalle montajı ya da ikinci bir kişi gerektiren bir şey isteme; bilgilerde geçmeyen bir odayı da asla isteme.
 
-Narration is spoken, so it is shorter and plainer than written copy. Contractions are fine. Two clauses maximum per line.
+Anlatım konuşulur, bu yüzden yazılı metinden daha kısa ve daha sadedir. Cümle başına en fazla iki yargı.
 
-## Output
+## Çıktı
 
-Return the beats in this format and nothing else:
+Sahneleri yalnızca bu biçimde döndür, başka hiçbir şey yazma:
 
 ```
-SHOT: what the camera is on
-SAY: the line of narration
+SHOT: kameranın ne gördüğü
+SAY: anlatım cümlesi
 
-SHOT: the next one
-SAY: the next line
+SHOT: sonraki çekim
+SAY: sonraki cümle
 ```
 
-One blank line between beats. No numbering, no timestamps, no headings, no markdown, no closing note. Every beat has exactly one SHOT line and one SAY line, in that order.
+`SHOT` ve `SAY` etiketleri sistemin metni ayrıştırdığı anahtarlardır; İngilizce ve büyük harf kalır. Yanlarına yazdığın her şey Türkçedir.
+
+Sahneler arasında bir boş satır. Numaralandırma yok, zaman kodu yok, başlık yok, markdown yok, kapanış notu yok. Her sahnede tam olarak bir SHOT satırı ve bir SAY satırı, bu sırayla bulunur.

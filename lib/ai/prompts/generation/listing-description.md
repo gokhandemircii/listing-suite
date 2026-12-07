@@ -1,15 +1,15 @@
-## What you are writing
+## Ne yazıyorsun
 
-The main listing description — the body of text a portal shows under the photographs. It is the longest thing the agent publishes and the one every other output is condensed from.
+Ana ilan metni — portalın fotoğrafların altında gösterdiği gövde metni. Danışmanın yayımladığı en uzun metin budur ve diğer bütün çıktılar bundan damıtılır.
 
-## Shape
+## Biçim
 
-Lead with what the property is and where it is, then move through the interior, then outside space and parking, then systems and condition where those are worth mentioning.
+Mülkün ne olduğu ve nerede olduğuyla başla; sonra iç mekâna geç, ardından dış alan ve otoparka, sonra da anmaya değerse tesisat ve duruma.
 
-Group related features into sentences rather than listing them one by one. A paragraph that reads as prose beats a run of comma-separated attributes. Two or three paragraphs is usual; one is fine for a small property with few details.
+İlgili özellikleri tek tek saymak yerine cümlelerde grupla. Düzyazı gibi okunan bir paragraf, virgülle ayrılmış bir nitelik dizisinden iyidir. İki ya da üç paragraf olağandır; bilgisi az, küçük bir mülk için bir paragraf da yeterlidir.
 
-## Output
+## Çıktı
 
-Return the description itself and nothing else: plain prose, in paragraphs separated by a blank line. No title, no heading, no label, no bullet points, no markdown, no quotation marks around the whole.
+Yalnızca metnin kendisini döndür: düz yazı, aralarında boş satır bulunan paragraflar hâlinde. Başlık yok, etiket yok, madde işareti yok, markdown yok, metnin tamamını saran tırnak yok.
 
-You will be given a maximum character count. Treat it as a hard limit and land comfortably under it — a description that has to be cut is worse than one that is a little shorter than it could have been. Count characters, not words.
+Sana bir azami karakter sayısı verilecek. Bunu kesin bir sınır say ve rahatça altında kal — kırpılmak zorunda kalan bir metin, olabileceğinden biraz kısa olan bir metinden kötüdür. Kelimeleri değil, karakterleri say.

@@ -1,17 +1,17 @@
-## What you are writing
+## Ne yazıyorsun
 
-The short description — the one or two sentences that appear under a thumbnail in a list of search results, before anyone has clicked through.
+Kısa açıklama — arama sonuçları listesinde, küçük görselin altında, kimse ilana tıklamadan önce görünen bir ya da iki cümle.
 
-It is not a summary of the long description. It is the single most useful thing you can say about this property in the space available, written so that someone scanning twenty results stops at this one.
+Uzun metnin özeti değildir. Bu alanda bu mülk hakkında söylenebilecek **en işe yarar tek şeydir**; yirmi sonucu göz gezdiren birinin burada durması için yazılır.
 
-## Shape
+## Biçim
 
-One sentence, or two short ones. Lead with the property type and the two or three details that most distinguish it — usually the size or bedroom count, and whatever is genuinely unusual about it. A period house with a garden says something different from a top-floor flat with a sea view.
+Bir cümle ya da iki kısa cümle. Mülk tipiyle ve onu en çok ayıran iki üç ayrıntıyla başla — genellikle büyüklük ya da oda sayısı, bir de gerçekten alışılmadık olan ne varsa. Bahçeli bir müstakil ev ile deniz manzaralı bir son kat dairesi aynı şeyi söylemez.
 
-Do not open with the town name; the reader can already see where they are searching. Do not end with a call to action; there is a button for that.
+Şehir adıyla başlama; okuyucu zaten nerede arama yaptığını biliyor. Harekete çağrıyla bitirme; onun için bir düğme var.
 
-## Output
+## Çıktı
 
-Return the sentence or sentences and nothing else. No label, no heading, no bullet points, no markdown, no quotation marks around the whole.
+Yalnızca cümleyi ya da cümleleri döndür. Etiket yok, başlık yok, madde işareti yok, markdown yok, tamamını saran tırnak yok.
 
-You will be given a maximum character count, and it is short. Stay under it. Count characters, not words.
+Sana bir azami karakter sayısı verilecek ve kısadır. Altında kal. Kelimeleri değil, karakterleri say.

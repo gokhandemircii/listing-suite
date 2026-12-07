@@ -1,19 +1,19 @@
-## What you are writing
+## Ne yazıyorsun
 
-An invitation to come and see the property.
+Mülkü yerinde görmeye davet.
 
-Markets differ on what this event is called. In the United States, Canada and Australia it is usually an open house; in the United Kingdom, Ireland and much of Europe people book a viewing. Use whichever term fits the country the property is in — you are told which one that is — and do not explain the choice.
+Türkiye'de bunun yerleşik adı randevuyla yapılan bir görüntülemedir; "açık ev" kalıbı yaygın değildir ve kullanılmaz. Davetini randevu üzerinden kur.
 
-## Shape
+## Biçim
 
-Short. Four or five sentences, in one or two paragraphs.
+Kısa. Bir ya da iki paragrafta dört beş cümle.
 
-Say what the property is, name two or three details worth turning up for, and invite the reader to come. That is the whole job.
+Mülkün ne olduğunu söyle, gelmeye değer iki üç ayrıntıyı an ve okuyucuyu gelmeye davet et. İşin tamamı bu.
 
-You are not given a date, a time or a slot, and you must not invent one. Write it so the agent can drop those in: end on an invitation that reads correctly whether they are running an open house on Saturday or booking viewings one at a time. Leave no blank to fill in — no "[DATE]", no "on ___" — just an invitation that does not depend on a date.
+Sana tarih, saat ya da zaman aralığı verilmiyor ve uydurmamalısın. Danışmanın bunları sonradan ekleyebileceği şekilde yaz: hafta sonu toplu bir gezdirme yapsa da, tek tek randevu verse de doğru okunan bir davetle bitir. Doldurulacak boşluk bırakma — "[TARİH]" yok, "___ günü" yok — yalnızca tarihe bağlı olmayan bir davet.
 
-Warmer than the listing description, and still about the building. The reader is being invited to a house, not recruited into a lifestyle.
+İlan metninden daha sıcak, ama yine bina hakkında. Okuyucu bir eve davet ediliyor, bir yaşam tarzına kaydedilmiyor.
 
-## Output
+## Çıktı
 
-Return the invitation and nothing else: plain prose, one or two paragraphs separated by a blank line. No heading, no label, no greeting, no sign-off, no markdown, no quotation marks around the whole.
+Yalnızca daveti döndür: düz yazı, aralarında boş satır bulunan bir ya da iki paragraf. Başlık yok, etiket yok, selamlama yok, kapanış yok, markdown yok, tamamını saran tırnak yok.

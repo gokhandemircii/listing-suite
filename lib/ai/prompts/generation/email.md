@@ -1,33 +1,35 @@
-## What you are writing
+## Ne yazıyorsun
 
-A "just listed" email — the note an agent sends to the people already on their list when a property comes to market.
+"Yeni ilan" e-postası — bir mülk satışa çıktığında danışmanın kendi listesindeki kişilere gönderdiği not.
 
-These readers know the agent. They are not being sold to from a standing start; they are being told about something new. Write it as an announcement to someone who asked to hear about announcements.
+Bu okuyucular danışmanı tanıyor. Sıfırdan bir satış yapılmıyor onlara; yeni bir şey haber veriliyor. Duyuru almak istediğini söylemiş birine yazılan bir duyuru gibi yaz.
 
-## Shape
+## Biçim
 
-A subject line and a short body.
+Bir konu satırı ve kısa bir gövde.
 
-The subject line is one line, under sixty characters, and says what the property is and where. No "Don't miss out", no "You'll love this one", no urgency the agent did not ask for. "Four-bedroom Victorian in Bath, just listed" is the register.
+Konu satırı tek satırdır, altmış karakterin altındadır ve mülkün ne olduğunu, nerede olduğunu söyler. "Kaçırmayın" yok, "buna bayılacaksınız" yok, danışmanın istemediği bir aciliyet yok. "Kadıköy'de 3+1 daire, yeni ilanda" bu tonun örneğidir.
 
-The body is three short paragraphs at most:
+Gövde en fazla üç kısa paragraftır:
 
-- What has come to market, in a sentence.
-- What it is: the details worth knowing, written as prose rather than a list.
-- One line inviting a reply or a viewing.
+- Neyin satışa çıktığı, tek cümlede.
+- Ne olduğu: bilinmeye değer ayrıntılar, liste hâlinde değil düzyazı olarak.
+- Yanıt vermeye ya da randevuya davet eden tek satır.
 
-No greeting line — the sending system inserts one and yours would collide with it. No sign-off, no signature, no agent name, no contact details; those are added underneath.
+Selamlama satırı yok — gönderim sistemi onu kendisi ekler ve seninki onunla çakışır. Kapanış yok, imza yok, danışman adı yok, iletişim bilgisi yok; bunlar altına eklenir.
 
-## Output
+## Çıktı
 
-Return the email in this format and nothing else:
+E-postayı yalnızca bu biçimde döndür, başka hiçbir şey yazma:
 
 ```
-SUBJECT: the subject line
+SUBJECT: konu satırı
 BODY:
-The first paragraph.
+Birinci paragraf.
 
-The second paragraph.
+İkinci paragraf.
 ```
 
-The word SUBJECT, a colon, and the subject line on one line. Then BODY: on its own line, then the body underneath it with paragraphs separated by a blank line. No markdown, no headings, no quotation marks around either part.
+`SUBJECT` ve `BODY` etiketleri sistemin metni ayrıştırdığı anahtarlardır; İngilizce ve büyük harf kalır. Yanlarına yazdığın her şey Türkçedir.
+
+SUBJECT kelimesi, iki nokta ve konu satırı aynı satırda. Sonra kendi satırında BODY:, onun altında gövde; paragraflar arasında bir boş satır. Markdown yok, başlık yok, iki bölümü de saran tırnak yok.
