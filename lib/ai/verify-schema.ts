@@ -670,8 +670,8 @@ function labelWords(label: string): string[] {
 
 /**
  * The clause a span sits in: from the last break before it to the first break
- * after. Commas and "and" count as breaks, so "a garden at the rear and a
- * garage at the side" yields one clause per feature.
+ * after. Commas and "ve" count as breaks — "arka tarafta bir bahçe ve yan
+ * tarafta bir garaj" yields one clause per feature.
  */
 function clauseAround(copy: string, span: string): string | null {
   const lowered = normalize(copy);

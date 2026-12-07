@@ -140,8 +140,8 @@ export function groupByCategory(
 }
 
 /**
- * How a chosen feature reads in a list: "Attached garage (2 cars)",
- * "Private garden / yard (at the rear, facing south)".
+ * How a chosen feature reads in a list: "Kapalı garaj (2 araçlık)",
+ * "Özel bahçe (arka tarafta, güney cepheli)".
  */
 export function describeSelection(
   feature: CatalogFeature,
