@@ -15,12 +15,17 @@ export function goldenContext(listing: GoldenListing): ListingContext {
       countryCode: listing.countryCode,
       locality: listing.locality,
       line: listing.addressLine,
+      ...(listing.adminArea ? { adminArea: listing.adminArea } : {}),
     },
     propertyType: listing.propertyType,
     specs: {
       beds: listing.beds,
       baths: listing.baths,
+      // The second half of "3+1". Without it the compound is half-recorded,
+      // and a correct "3+1" in the copy becomes a finding.
+      rooms: listing.rooms,
       areaSqm: listing.areaSqm,
+      lotSqm: listing.lotSqm,
       yearBuilt: listing.yearBuilt,
     },
     unitPreference: listing.unitPreference,
