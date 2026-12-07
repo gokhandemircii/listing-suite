@@ -77,7 +77,9 @@ export async function uploadListingPhoto(
   if (file.size > MAX_PHOTO_UPLOAD_BYTES) {
     return {
       ok: false,
-      error: `That photo is over ${MAX_PHOTO_UPLOAD_BYTES / (1024 * 1024)} MB.`,
+      error:
+        `Fotoğraf ${MAX_PHOTO_UPLOAD_BYTES / (1024 * 1024)} MB sınırını ` +
+        `aşıyor. Daha küçük bir dosya seçin.`,
     };
   }
   if (!isAcceptedPhotoType(file.type)) {

@@ -63,7 +63,7 @@ export async function saveDisclosure(
       parsed.data.values,
     );
     if (missing.length > 0) {
-      return { error: `Still needed: ${missing.join(", ")}.`, saved: false };
+      return { error: `Şu alanlar eksik: ${missing.join(", ")}.`, saved: false };
     }
   }
 
