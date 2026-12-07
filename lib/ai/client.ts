@@ -191,7 +191,16 @@ function fingerprint(text: string): string {
   return `${hash}:${text.length}`;
 }
 
-/** Rough chars-per-token. Only used to flag a prefix too short to ever cache. */
+/**
+ * Rough chars-per-token. Only used to flag a prefix too short to ever cache.
+ *
+ * Four is the English figure, and the prompts are Turkish, which tokenises
+ * into more tokens per character — so this underestimates, and the warning
+ * errs towards firing when the prefix would in fact have cached. That is the
+ * safe direction: a false warning costs a look, a missed one costs the bill
+ * every call with no other symptom. The real number comes from a live call's
+ * usage, not from here.
+ */
 const CHARS_PER_TOKEN = 4;
 
 /**
