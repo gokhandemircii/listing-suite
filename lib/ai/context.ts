@@ -17,6 +17,7 @@ import {
   type UnitPreference,
 } from "@/lib/units/convert";
 import { formatPrice } from "@/lib/money/format";
+import { humanizeOption, unitLabel } from "@/lib/listings/features";
 import type { PropertyType } from "@/lib/listings/form";
 import {
   describeQualifiers,
@@ -240,26 +241,32 @@ export function buildListingContext(sources: ContextSources): ContextResult {
 // --- What a model is allowed to see ------------------------------------------
 
 /**
- * "Attached garage (2 cars)", "Heating type: heat pump", "Bay window",
- * "Private garden / yard (at the rear, facing south)",
- * "Detached garage (2 cars; at the side)".
+ * "Kapalı garaj (2 araçlık)", "Isıtma tipi: Doğalgaz", "Özel bahçe (arka
+ * tarafta, güney cepheli)", "Kapalı garaj (2 araçlık; yan tarafta)".
+ *
+ * Every word of this is Turkish, including the unit and the option, because it
+ * is what a Turkish writer is handed and what the verifier then compares the
+ * copy against. Leaving "car" or "heat_pump" in here would hand a model an
+ * English word in a Turkish sentence and then flag the Turkish one it wrote
+ * instead as an unsupported claim.
  *
  * A qualifier the agent did not record is not mentioned at all — not as
- * "position unknown", which a model reads as an invitation to guess.
+ * "konum bilinmiyor", which a model reads as an invitation to guess.
  */
 export function describeFeature(feature: ContextFeature): string {
   const where = describeQualifiers(feature.qualifiers);
 
   if (feature.value?.kind === "number") {
     const { amount, unit } = feature.value;
-    const quantity = unit ? `${amount} ${unit}` : `${amount}`;
+    const label = unitLabel(unit ?? null);
+    const quantity = label === "" ? `${amount}` : `${amount} ${label}`;
     return where === ""
       ? `${feature.label} (${quantity})`
       : `${feature.label} (${quantity}; ${where})`;
   }
 
   if (feature.value?.kind === "enum") {
-    const base = `${feature.label}: ${feature.value.option.replace(/_/g, " ")}`;
+    const base = `${feature.label}: ${humanizeOption(feature.value.option)}`;
     return where === "" ? base : `${base} (${where})`;
   }
 

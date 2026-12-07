@@ -60,12 +60,20 @@ describe("toQualifierKinds", () => {
 describe("describeQualifiers — what the model reads", () => {
   it("phrases position, then orientation, then extent", () => {
     expect(describeQualifiers({ orientation: "south_west", position: "rear" })).toBe(
-      "at the rear, facing south-west",
+      "arka tarafta, güneybatı cepheli",
     );
-    expect(describeQualifiers({ extent: "throughout" })).toBe("throughout");
-    expect(describeQualifiers({ extent: "partial" })).toBe("in some rooms");
-    expect(describeQualifiers({ position: "wraparound" })).toBe(
-      "wrapping around the property",
+    expect(describeQualifiers({ extent: "throughout" })).toBe("tamamında");
+    expect(describeQualifiers({ extent: "partial" })).toBe("bazı odalarda");
+    expect(describeQualifiers({ position: "wraparound" })).toBe("mülkün çevresinde");
+  });
+
+  it("names a direction the same way the form does", () => {
+    // The agent picks "Güneydoğu" from a select; the facts a model reads say
+    // "güneydoğu cepheli". One vocabulary, so copy has no reason to invent a
+    // second word for the same direction.
+    expect(qualifierOptionLabel("south_east")).toBe("Güneydoğu");
+    expect(describeQualifiers({ orientation: "south_east" })).toBe(
+      "güneydoğu cepheli",
     );
   });
 
@@ -77,41 +85,63 @@ describe("describeQualifiers — what the model reads", () => {
 
 describe("readQualifier — what the copy asserts", () => {
   it("reads a compass point however it is written", () => {
-    for (const text of ["south-west", "southwest", "south west facing", "south-westerly"]) {
+    for (const text of [
+      "güneybatı",
+      "güney batı",
+      "güney-batı cepheli",
+      "güneybatıya bakan",
+      "guneybati cepheli",
+    ]) {
       expect(readQualifier("orientation", text), text).toBe("south_west");
     }
-    expect(readQualifier("orientation", "south-facing")).toBe("south");
+    expect(readQualifier("orientation", "güney cepheli")).toBe("south");
   });
 
-  it("never takes north-east for north", () => {
-    expect(readQualifier("orientation", "north-east facing")).toBe("north_east");
+  it("never takes kuzeydoğu for kuzey", () => {
+    expect(readQualifier("orientation", "kuzeydoğu cepheli")).toBe("north_east");
+    expect(readQualifier("orientation", "kuzeydoğuya bakıyor")).toBe("north_east");
+  });
+
+  it("reads a direction through its suffixes", () => {
+    expect(readQualifier("orientation", "güneye bakan balkon")).toBe("south");
+    expect(readQualifier("orientation", "batıda kalan oda")).toBe("west");
   });
 
   it("reads a position", () => {
-    expect(readQualifier("position", "to the rear")).toBe("rear");
-    expect(readQualifier("position", "at the back")).toBe("rear");
-    expect(readQualifier("position", "out front")).toBe("front");
-    expect(readQualifier("position", "to the side")).toBe("side");
-    expect(readQualifier("position", "wraps around the front")).toBe("wraparound");
+    expect(readQualifier("position", "arka tarafta")).toBe("rear");
+    expect(readQualifier("position", "evin arkasında")).toBe("rear");
+    expect(readQualifier("position", "ön bahçe")).toBe("front");
+    expect(readQualifier("position", "önünde")).toBe("front");
+    expect(readQualifier("position", "yan tarafta")).toBe("side");
+    expect(readQualifier("position", "evin çevresini saran")).toBe("wraparound");
+  });
+
+  it("does not read a front out of a quantity", () => {
+    // "ön" and "on" are the same string once the diacritics are folded for
+    // matching, and "on metre" is a distance, not a direction.
+    expect(readQualifier("position", "on metre")).toBeNull();
+    expect(readQualifier("position", "on dakika")).toBeNull();
   });
 
   it("does not read a side out of a word that contains it", () => {
-    expect(readQualifier("position", "inside")).toBeNull();
+    expect(readQualifier("position", "yangın merdiveni")).toBeNull();
   });
 
   it("reads an extent", () => {
-    expect(readQualifier("extent", "throughout")).toBe("throughout");
-    expect(readQualifier("extent", "run through the interior")).toBe("throughout");
-    expect(readQualifier("extent", "in every room")).toBe("throughout");
-    expect(readQualifier("extent", "in some rooms")).toBe("partial");
-    expect(readQualifier("extent", "in parts of the house")).toBe("partial");
+    expect(readQualifier("extent", "tamamında")).toBe("throughout");
+    expect(readQualifier("extent", "evin tamamı")).toBe("throughout");
+    expect(readQualifier("extent", "her odada")).toBe("throughout");
+    expect(readQualifier("extent", "baştan sona")).toBe("throughout");
+    expect(readQualifier("extent", "bazı odalarda")).toBe("partial");
+    expect(readQualifier("extent", "kısmen")).toBe("partial");
+    expect(readQualifier("extent", "evin bir kısmında")).toBe("partial");
   });
 
   it("returns null for words it cannot check", () => {
-    // "off the kitchen" is a real location, but not one the vocabulary holds.
-    expect(readQualifier("position", "off the kitchen")).toBeNull();
-    expect(readQualifier("extent", "downstairs")).toBeNull();
-    expect(readQualifier("orientation", "sunny")).toBeNull();
+    // "mutfağın yanından" is a real location, but not one the vocabulary holds.
+    expect(readQualifier("position", "mutfaktan geçilen")).toBeNull();
+    expect(readQualifier("extent", "alt katta")).toBeNull();
+    expect(readQualifier("orientation", "güneşli")).toBeNull();
   });
 });
 

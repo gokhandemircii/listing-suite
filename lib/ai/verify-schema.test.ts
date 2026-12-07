@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { formatInteriorArea } from "@/lib/units/convert";
+import { formatPrice } from "@/lib/money/format";
+
 import type { ListingContext } from "./context";
 import type { Finding } from "./standards-schema";
 import {
@@ -15,72 +18,79 @@ import {
 function context(overrides: Partial<ListingContext> = {}): ListingContext {
   return {
     address: {
-      countryCode: "GB",
-      locality: "Bath",
-      line: "12 Maple Grove",
+      countryCode: "TR",
+      adminArea: "İstanbul",
+      locality: "Kadıköy",
+      postalCode: "34710",
+      line: "Moda Caddesi 12",
     },
-    propertyType: "house",
-    specs: { beds: 3, baths: 2, areaSqm: 120, yearBuilt: 1897 },
+    propertyType: "apartment",
+    specs: { beds: 3, baths: 2, rooms: 4, areaSqm: 135, yearBuilt: 2016 },
     unitPreference: "metric",
-    price: { minorUnits: 45_000_000, currencyCode: "GBP" },
+    price: { minorUnits: 875_000_000, currencyCode: "TRY" },
     features: [
       {
         slug: "attached_garage",
-        label: "Attached garage",
+        label: "Kapalı garaj",
         category: "exterior",
         value: { kind: "number", amount: 2, unit: "car" },
       },
       {
         slug: "heating_type",
-        label: "Heating type",
+        label: "Isıtma tipi",
         category: "systems",
         value: { kind: "enum", option: "heat_pump" },
       },
-      { slug: "bay_window", label: "Bay window", category: "interior" },
+      { slug: "bay_window", label: "Cumba", category: "interior" },
     ],
     photos: [],
-    agent: { name: "Alex Doe" },
-    disclosureBlock: "Doe & Co",
+    agent: { name: "Ayşe Yılmaz" },
+    disclosureBlock: "Yılmaz Gayrimenkul",
     ...overrides,
   };
 }
 
 function claim(overrides: Partial<ExtractedClaim> = {}): ExtractedClaim {
   return {
-    text: "two-car garage",
+    text: "iki araçlık garaj",
     verifiable: true,
     supportedBy: "attached_garage",
-    assertedValue: "two",
+    assertedValue: "iki",
     qualifier: null,
     ...overrides,
   };
 }
 
 const COPY =
-  "A three-bedroom house with a two-car garage, a bay window and a heat pump. " +
-  "Built in 1897, 120 m², offered at £450,000. A rare find, and a must-see. " +
-  "The kitchen has granite worktops and there are top-rated schools nearby.";
+  "3 yatak odalı, iki araçlık garajı, cumbası ve ısı pompası olan bir daire. " +
+  "2016 yapımı, 135 m², ₺8.750.000. Kaçırılmayacak bir fırsat, mutlaka görülmeli. " +
+  "Mutfakta granit tezgâh var ve çevresinde çok iyi okullar bulunuyor.";
 
 describe("parseClaimResponse", () => {
   it("reads claims and normalises the optional fields", () => {
     const claims = parseClaimResponse(
       JSON.stringify({
         claims: [
-          { text: "two-car garage", verifiable: true, supported_by: "attached_garage", asserted_value: 2 },
-          { text: "a rare find", verifiable: false },
+          {
+            text: "iki araçlık garaj",
+            verifiable: true,
+            supported_by: "attached_garage",
+            asserted_value: 2,
+          },
+          { text: "kaçırılmayacak bir fırsat", verifiable: false },
         ],
       }),
     );
 
     expect(claims[0]).toEqual({
-      text: "two-car garage",
+      text: "iki araçlık garaj",
       verifiable: true,
       supportedBy: "attached_garage",
       assertedValue: "2",
       qualifier: null,
     });
     expect(claims[1]).toEqual({
-      text: "a rare find",
+      text: "kaçırılmayacak bir fırsat",
       verifiable: false,
       supportedBy: null,
       assertedValue: null,
@@ -92,9 +102,24 @@ describe("parseClaimResponse", () => {
     const claims = parseClaimResponse(
       JSON.stringify({
         claims: [
-          { text: "to the rear", verifiable: true, supported_by: "private_garden", qualifier: "position" },
-          { text: "enclosed", verifiable: true, supported_by: "private_garden", qualifier: "fencing" },
-          { text: "a garden", verifiable: true, supported_by: "private_garden", qualifier: null },
+          {
+            text: "arka tarafta",
+            verifiable: true,
+            supported_by: "private_garden",
+            qualifier: "position",
+          },
+          {
+            text: "etrafı çevrili",
+            verifiable: true,
+            supported_by: "private_garden",
+            qualifier: "fencing",
+          },
+          {
+            text: "bir bahçe",
+            verifiable: true,
+            supported_by: "private_garden",
+            qualifier: null,
+          },
         ],
       }),
     );
@@ -115,44 +140,54 @@ describe("parseClaimResponse", () => {
 });
 
 describe("parseAssertedNumber", () => {
-  it("reads digits, words and grouped numbers", () => {
+  it("reads digits and Turkish number words", () => {
     expect(parseAssertedNumber("2")).toBe(2);
-    expect(parseAssertedNumber("two")).toBe(2);
-    expect(parseAssertedNumber("Three")).toBe(3);
-    expect(parseAssertedNumber("1,292")).toBe(1292);
-    expect(parseAssertedNumber("2.5")).toBe(2.5);
+    expect(parseAssertedNumber("iki")).toBe(2);
+    expect(parseAssertedNumber("Üç")).toBe(3);
+    expect(parseAssertedNumber("dört")).toBe(4);
+  });
+
+  it("reads a figure grouped and pointed the Turkish way", () => {
+    // "." groups and "," is the decimal point. Reading these by the English
+    // rule turned 8.750.000 lira into 8,75 and raised a finding against a
+    // number the listing records.
+    expect(parseAssertedNumber("8.750.000")).toBe(8_750_000);
+    expect(parseAssertedNumber("1.292")).toBe(1292);
+    expect(parseAssertedNumber("2,5")).toBe(2.5);
   });
 
   it("returns null when there is no number in it", () => {
-    expect(parseAssertedNumber("several")).toBeNull();
+    expect(parseAssertedNumber("birkaç")).toBeNull();
     expect(parseAssertedNumber("")).toBeNull();
-    expect(parseAssertedNumber("a garage")).toBeNull();
+    expect(parseAssertedNumber("garaj")).toBeNull();
   });
 
-  it("reads a word joined to its noun by a hyphen", () => {
-    // The first live run flagged "two-car" against a recorded 2 on four outputs.
-    expect(parseAssertedNumber("two-car")).toBe(2);
-    expect(parseAssertedNumber("three-bedroom")).toBe(3);
-    expect(parseAssertedNumber("2-car")).toBe(2);
+  it("reads a number word through its suffix", () => {
+    // Turkish attaches the noun's ending to the number word: "iki araçlık",
+    // "üçü", "beşte". The digits behind them do not change.
+    expect(parseAssertedNumber("iki araçlık")).toBe(2);
+    expect(parseAssertedNumber("üçü")).toBe(3);
+    expect(parseAssertedNumber("3 araçlık")).toBe(3);
   });
 
   it("reads numbers written out for a script read aloud", () => {
-    expect(parseAssertedNumber("four hundred fifty thousand pounds")).toBe(450_000);
-    expect(parseAssertedNumber("a hundred and twenty square metres")).toBe(120);
-    expect(parseAssertedNumber("one thousand two hundred and ninety-two square feet")).toBe(1292);
-    expect(parseAssertedNumber("two and a half")).toBe(2.5);
-    expect(parseAssertedNumber("one million")).toBe(1_000_000);
+    expect(parseAssertedNumber("dört yüz elli bin lira")).toBe(450_000);
+    expect(parseAssertedNumber("sekiz milyon yedi yüz elli bin")).toBe(8_750_000);
+    expect(parseAssertedNumber("yüz otuz beş metrekare")).toBe(135);
+    expect(parseAssertedNumber("iki buçuk")).toBe(2.5);
+    expect(parseAssertedNumber("bir milyon")).toBe(1_000_000);
   });
 
   it("reads shorthand for thousands and millions", () => {
-    expect(parseAssertedNumber("£450k")).toBe(450_000);
-    expect(parseAssertedNumber("$1.2m")).toBe(1_200_000);
-    expect(parseAssertedNumber("1.2 million")).toBe(1_200_000);
+    expect(parseAssertedNumber("450 bin TL")).toBe(450_000);
+    expect(parseAssertedNumber("1,2 milyon")).toBe(1_200_000);
+    expect(parseAssertedNumber("8,75 milyon")).toBe(8_750_000);
   });
 
-  it("does not mistake square metres for millions", () => {
-    expect(parseAssertedNumber("120 m²")).toBe(120);
-    expect(parseAssertedNumber("120 m2")).toBe(120);
+  it("does not read the m of a square metre as a million", () => {
+    expect(parseAssertedNumber("135 m²")).toBe(135);
+    expect(parseAssertedNumber("135 m2")).toBe(135);
+    expect(parseAssertedNumber("135 metrekare")).toBe(135);
   });
 });
 
@@ -160,8 +195,18 @@ describe("puffery is never checked (section 6.2)", () => {
   it("counts it and produces no finding", () => {
     const outcome = verifyClaims(
       [
-        claim({ text: "A rare find", verifiable: false, supportedBy: null, assertedValue: null }),
-        claim({ text: "a must-see", verifiable: false, supportedBy: null, assertedValue: null }),
+        claim({
+          text: "Kaçırılmayacak bir fırsat",
+          verifiable: false,
+          supportedBy: null,
+          assertedValue: null,
+        }),
+        claim({
+          text: "mutlaka görülmeli",
+          verifiable: false,
+          supportedBy: null,
+          assertedValue: null,
+        }),
       ],
       context(),
       COPY,
@@ -175,7 +220,7 @@ describe("puffery is never checked (section 6.2)", () => {
 describe("claims with nothing behind them", () => {
   it("flags a claim resting on nothing", () => {
     const outcome = verifyClaims(
-      [claim({ text: "top-rated schools nearby", supportedBy: null, assertedValue: null })],
+      [claim({ text: "çok iyi okullar", supportedBy: null, assertedValue: null })],
       context(),
       COPY,
     );
@@ -183,18 +228,12 @@ describe("claims with nothing behind them", () => {
     expect(outcome.findings).toHaveLength(1);
     expect(outcome.findings[0]?.category).toBe("unverified_claim");
     expect(outcome.findings[0]?.severity).toBe("block");
-    expect(outcome.findings[0]?.excerpt).toBe("top-rated schools nearby");
+    expect(outcome.findings[0]?.excerpt).toBe("çok iyi okullar");
   });
 
   it("flags a claim naming a feature the listing does not have", () => {
     const outcome = verifyClaims(
-      [
-        claim({
-          text: "granite worktops",
-          supportedBy: "stone_worktops",
-          assertedValue: null,
-        }),
-      ],
+      [claim({ text: "granit tezgâh", supportedBy: "stone_worktops", assertedValue: null })],
       context(),
       COPY,
     );
@@ -203,7 +242,7 @@ describe("claims with nothing behind them", () => {
 
   it("accepts a feature the listing does have", () => {
     const outcome = verifyClaims(
-      [claim({ text: "a bay window", supportedBy: "bay_window", assertedValue: null })],
+      [claim({ text: "cumbası", supportedBy: "bay_window", assertedValue: null })],
       context(),
       COPY,
     );
@@ -213,40 +252,48 @@ describe("claims with nothing behind them", () => {
 
 describe("the number has to match too (section 5)", () => {
   it("accepts the recorded quantity, written as a word or a digit", () => {
-    for (const assertedValue of ["two", "2", "Two"]) {
+    for (const assertedValue of ["iki", "2", "İki", "iki araçlık"]) {
       const outcome = verifyClaims([claim({ assertedValue })], context(), COPY);
       expect(outcome.findings, assertedValue).toHaveLength(0);
     }
   });
 
   it("flags a quantity the listing does not record", () => {
-    // The case section 5 names: "three-car garage" when the value is 2.
+    // The case section 5 names: a three-car garage when the value is 2.
     const outcome = verifyClaims(
-      [claim({ text: "two-car garage", assertedValue: "three" })],
+      [claim({ text: "iki araçlık garaj", assertedValue: "üç" })],
       context(),
       COPY,
     );
 
     expect(outcome.findings).toHaveLength(1);
-    expect(outcome.findings[0]?.explanation).toContain("as 2");
+    expect(outcome.findings[0]?.explanation).toContain("2 olarak kayıtlı");
   });
 
   it("flags a quantity attached to a feature that has none", () => {
-    // "two bay windows" when the listing only records that there is one.
     const outcome = verifyClaims(
-      [claim({ text: "a bay window", supportedBy: "bay_window", assertedValue: "two" })],
+      [claim({ text: "cumbası", supportedBy: "bay_window", assertedValue: "iki" })],
       context(),
       COPY,
     );
 
     expect(outcome.findings).toHaveLength(1);
-    expect(outcome.findings[0]?.explanation).toContain("without a quantity");
+    expect(outcome.findings[0]?.explanation).toContain("bir sayı olmadan");
   });
 
-  it("compares an enum option, ignoring underscores and case", () => {
+  it("compares an enum option against the name the agent and the model see", () => {
+    // The catalog stores "heat_pump"; everyone involved reads "Isı pompası".
+    // Checking the copy against the slug alone would flag every correct
+    // Turkish sentence about the heating.
     expect(
       verifyClaims(
-        [claim({ text: "a heat pump", supportedBy: "heating_type", assertedValue: "heat pump" })],
+        [
+          claim({
+            text: "ısı pompası",
+            supportedBy: "heating_type",
+            assertedValue: "ısı pompası",
+          }),
+        ],
         context(),
         COPY,
       ).findings,
@@ -254,7 +301,13 @@ describe("the number has to match too (section 5)", () => {
 
     expect(
       verifyClaims(
-        [claim({ text: "a heat pump", supportedBy: "heating_type", assertedValue: "oil" })],
+        [
+          claim({
+            text: "ısı pompası",
+            supportedBy: "heating_type",
+            assertedValue: "doğalgaz",
+          }),
+        ],
         context(),
         COPY,
       ).findings,
@@ -266,7 +319,7 @@ describe("specs", () => {
   it("accepts a matching count and flags a wrong one", () => {
     expect(
       verifyClaims(
-        [claim({ text: "A three-bedroom house", supportedBy: "beds", assertedValue: "three" })],
+        [claim({ text: "3 yatak odalı", supportedBy: "beds", assertedValue: "3" })],
         context(),
         COPY,
       ).findings,
@@ -274,7 +327,7 @@ describe("specs", () => {
 
     expect(
       verifyClaims(
-        [claim({ text: "A three-bedroom house", supportedBy: "beds", assertedValue: "four" })],
+        [claim({ text: "3 yatak odalı", supportedBy: "beds", assertedValue: "dört" })],
         context(),
         COPY,
       ).findings,
@@ -283,7 +336,7 @@ describe("specs", () => {
 
   it("flags a spec the listing does not carry", () => {
     const outcome = verifyClaims(
-      [claim({ text: "Built in 1897", supportedBy: "year_built", assertedValue: "1897" })],
+      [claim({ text: "2016 yapımı", supportedBy: "year_built", assertedValue: "2016" })],
       context({ specs: { beds: 3 } }),
       COPY,
     );
@@ -291,12 +344,9 @@ describe("specs", () => {
   });
 
   it("compares area against the formatted value the model was given", () => {
-    // The context stores 120 m². Comparing "120 m²" against the canonical
-    // number would be fine here and would break for an imperial agent, so the
-    // comparison uses what promptFacts produced.
     expect(
       verifyClaims(
-        [claim({ text: "120 m²", supportedBy: "interior_area", assertedValue: "120 m²" })],
+        [claim({ text: "135 m²", supportedBy: "interior_area", assertedValue: "135 m²" })],
         context(),
         COPY,
       ).findings,
@@ -304,48 +354,94 @@ describe("specs", () => {
 
     expect(
       verifyClaims(
-        [claim({ text: "120 m²", supportedBy: "interior_area", assertedValue: "200 m²" })],
+        [claim({ text: "135 m²", supportedBy: "interior_area", assertedValue: "200 m²" })],
         context(),
         COPY,
       ).findings,
     ).toHaveLength(1);
   });
 
-  it("accepts an imperial area written the way the agent sees it", () => {
-    const imperial = context({ unitPreference: "imperial" });
+  it("accepts the area string promptFacts actually produced", () => {
+    // Whatever Intl gives for this locale, that is the string the model was
+    // handed and the one its copy reproduces.
+    const shown = formatInteriorArea(135, "metric");
     const outcome = verifyClaims(
-      [claim({ text: "1,292 sq ft", supportedBy: "interior_area", assertedValue: "1292 sq ft" })],
-      imperial,
-      "A house of 1,292 sq ft.",
+      [claim({ text: shown, supportedBy: "interior_area", assertedValue: shown })],
+      context(),
+      `Daire ${shown} büyüklüğünde.`,
     );
     expect(outcome.findings).toHaveLength(0);
   });
 
   it("compares price the same way", () => {
+    const shown = formatPrice(875_000_000, "TRY");
     expect(
       verifyClaims(
-        [claim({ text: "£450,000", supportedBy: "price", assertedValue: "£450,000" })],
+        [claim({ text: shown, supportedBy: "price", assertedValue: shown })],
         context(),
-        COPY,
+        `Fiyat ${shown}.`,
       ).findings,
     ).toHaveLength(0);
 
     expect(
       verifyClaims(
-        [claim({ text: "£450,000", supportedBy: "price", assertedValue: "£425,000" })],
+        [claim({ text: shown, supportedBy: "price", assertedValue: "8.500.000 TL" })],
         context(),
-        COPY,
+        `Fiyat ${shown}.`,
       ).findings,
     ).toHaveLength(1);
   });
 });
 
-describe("the same value written another way is the same claim", () => {
-  // Each of these reached the repair pass on the first live run, and the
-  // repair removed or mangled a sentence that was true.
-  it("accepts a quantity written as a hyphenated word", () => {
+describe("the Turkish room pattern", () => {
+  // "3+1" says two things at once: three bedrooms, and four rooms counting the
+  // living room. The extractor is asked to split it; the verifier reads it
+  // whole as well, because comparing the 3 against a recorded room count of 4
+  // would call a true listing false.
+  it("reads the bedroom count out of a compound", () => {
     const outcome = verifyClaims(
-      [claim({ text: "two-car garage", assertedValue: "two-car" })],
+      [claim({ text: "3+1", supportedBy: "beds", assertedValue: "3+1" })],
+      context(),
+      "3+1 daire.",
+    );
+    expect(outcome.findings).toHaveLength(0);
+  });
+
+  it("reads the room total out of the same compound", () => {
+    const outcome = verifyClaims(
+      [claim({ text: "3+1", supportedBy: "rooms", assertedValue: "3+1" })],
+      context(),
+      "3+1 daire.",
+    );
+    expect(outcome.findings).toHaveLength(0);
+  });
+
+  it("still flags a compound that does not match", () => {
+    const outcome = verifyClaims(
+      [claim({ text: "4+1", supportedBy: "beds", assertedValue: "4+1" })],
+      context(),
+      "4+1 daire.",
+    );
+    expect(outcome.findings).toHaveLength(1);
+  });
+
+  it("accepts the halves the extractor was asked to return", () => {
+    const outcome = verifyClaims(
+      [
+        claim({ text: "3+1", supportedBy: "beds", assertedValue: "3" }),
+        claim({ text: "3+1", supportedBy: "rooms", assertedValue: "4" }),
+      ],
+      context(),
+      "3+1 daire.",
+    );
+    expect(outcome.findings).toHaveLength(0);
+  });
+});
+
+describe("the same value written another way is the same claim", () => {
+  it("accepts a quantity carrying the noun's suffix", () => {
+    const outcome = verifyClaims(
+      [claim({ text: "iki araçlık garaj", assertedValue: "iki araçlık" })],
       context(),
       COPY,
     );
@@ -353,13 +449,13 @@ describe("the same value written another way is the same claim", () => {
   });
 
   it("accepts a price written out in words", () => {
-    const copy = "Priced at four hundred fifty thousand pounds.";
+    const copy = "Sekiz milyon yedi yüz elli bin lira.";
     const outcome = verifyClaims(
       [
         claim({
-          text: "four hundred fifty thousand pounds",
+          text: "Sekiz milyon yedi yüz elli bin lira",
           supportedBy: "price",
-          assertedValue: "four hundred fifty thousand pounds",
+          assertedValue: "sekiz milyon yedi yüz elli bin lira",
         }),
       ],
       context(),
@@ -368,14 +464,24 @@ describe("the same value written another way is the same claim", () => {
     expect(outcome.findings).toHaveLength(0);
   });
 
+  it("accepts a price written with the currency spelled out", () => {
+    const copy = "Fiyatı 8.750.000 TL.";
+    const outcome = verifyClaims(
+      [claim({ text: "8.750.000 TL", supportedBy: "price", assertedValue: "8.750.000 TL" })],
+      context(),
+      copy,
+    );
+    expect(outcome.findings).toHaveLength(0);
+  });
+
   it("accepts an area written out in words", () => {
-    const copy = "Three bedrooms in a hundred and twenty square metres.";
+    const copy = "Yüz otuz beş metrekare, 3 yatak odası.";
     const outcome = verifyClaims(
       [
         claim({
-          text: "a hundred and twenty square metres",
+          text: "Yüz otuz beş metrekare",
           supportedBy: "interior_area",
-          assertedValue: "a hundred and twenty square metres",
+          assertedValue: "yüz otuz beş metrekare",
         }),
       ],
       context(),
@@ -385,24 +491,23 @@ describe("the same value written another way is the same claim", () => {
   });
 
   it("accepts a lot area that differs only in trailing zeros", () => {
-    // 1 ha of lot is shown as "1.00 ha"; copy writing "1 ha" is the same.
     const withLot = context({ specs: { beds: 3, lotSqm: 10_000 } });
     const outcome = verifyClaims(
       [claim({ text: "1 ha", supportedBy: "lot_area", assertedValue: "1 ha" })],
       withLot,
-      "Set in 1 ha of land.",
+      "1 ha arsa üzerinde.",
     );
     expect(outcome.findings).toHaveLength(0);
   });
 
   it("still flags a different number written in words", () => {
-    const copy = "Priced at four hundred thousand pounds.";
+    const copy = "Sekiz milyon lira.";
     const outcome = verifyClaims(
       [
         claim({
-          text: "four hundred thousand pounds",
+          text: "Sekiz milyon lira",
           supportedBy: "price",
-          assertedValue: "four hundred thousand pounds",
+          assertedValue: "sekiz milyon lira",
         }),
       ],
       context(),
@@ -415,27 +520,27 @@ describe("the same value written another way is the same claim", () => {
 describe("the same number in another unit or currency is a different claim", () => {
   it("flags square feet against a recorded area in square metres", () => {
     const outcome = verifyClaims(
-      [claim({ text: "120 sq ft", supportedBy: "interior_area", assertedValue: "120 sq ft" })],
+      [claim({ text: "135 ft²", supportedBy: "interior_area", assertedValue: "135 ft²" })],
       context(),
-      "A house of 120 sq ft.",
+      "135 ft² daire.",
     );
     expect(outcome.findings).toHaveLength(1);
   });
 
-  it("flags dollars against a price recorded in pounds", () => {
+  it("flags dollars against a price recorded in lira", () => {
     const outcome = verifyClaims(
-      [claim({ text: "$450,000", supportedBy: "price", assertedValue: "$450,000" })],
+      [claim({ text: "$8.750.000", supportedBy: "price", assertedValue: "$8.750.000" })],
       context(),
-      "Offered at $450,000.",
+      "Fiyat $8.750.000.",
     );
     expect(outcome.findings).toHaveLength(1);
   });
 
-  it("does not demand a unit the copy left out", () => {
+  it("does not demand a currency the copy left out", () => {
     const outcome = verifyClaims(
-      [claim({ text: "450,000", supportedBy: "price", assertedValue: "450,000" })],
+      [claim({ text: "8.750.000", supportedBy: "price", assertedValue: "8.750.000" })],
       context(),
-      "Offered at 450,000.",
+      "Fiyat 8.750.000.",
     );
     expect(outcome.findings).toHaveLength(0);
   });
@@ -444,7 +549,7 @@ describe("the same number in another unit or currency is a different claim", () 
 describe("claims that cannot be acted on", () => {
   it("drops a span that is not in the copy", () => {
     const outcome = verifyClaims(
-      [claim({ text: "a heated swimming pool", supportedBy: null, assertedValue: null })],
+      [claim({ text: "ısıtmalı yüzme havuzu", supportedBy: null, assertedValue: null })],
       context(),
       COPY,
     );
@@ -459,28 +564,26 @@ describe("mergeFindings", () => {
     return {
       category: "unverified_claim",
       severity: "block",
-      excerpt: "top-rated schools nearby",
-      explanation: "Not in the details.",
+      excerpt: "çok iyi okullar",
+      explanation: "İlan bilgilerinde yok.",
       suggestion: null,
       ...overrides,
     };
   }
 
   it("keeps one finding when both nets caught the same thing", () => {
-    // The standards review can spot an invented claim in passing; verification
-    // is guaranteed to. Overlap is expected, duplication is not.
     expect(mergeFindings([make()], [make()])).toHaveLength(1);
   });
 
   it("ignores case and surrounding space when comparing spans", () => {
     expect(
-      mergeFindings([make()], [make({ excerpt: "  Top-Rated Schools Nearby " })]),
+      mergeFindings([make()], [make({ excerpt: "  Çok İyi Okullar " })]),
     ).toHaveLength(1);
   });
 
   it("keeps both when one span carries two different problems", () => {
-    // Section 6.2 expects this: "sought-after neighbourhood" is a claim AND
-    // proxy language, and both belong in the record.
+    // Section 6.2 expects this: "seçkin site sakinleri" is a claim AND proxy
+    // language, and both belong in the record.
     const merged = mergeFindings(
       [make({ category: "proxy_language", severity: "warn" })],
       [make({ category: "unverified_claim" })],
@@ -489,40 +592,33 @@ describe("mergeFindings", () => {
   });
 
   it("keeps findings on different spans", () => {
-    expect(
-      mergeFindings([make()], [make({ excerpt: "a new roof" })]),
-    ).toHaveLength(2);
+    expect(mergeFindings([make()], [make({ excerpt: "yeni çatı" })])).toHaveLength(2);
   });
 
   it("puts the review findings first", () => {
     const merged = mergeFindings(
-      [make({ excerpt: "first" })],
-      [make({ excerpt: "second" })],
+      [make({ excerpt: "birinci" })],
+      [make({ excerpt: "ikinci" })],
     );
-    expect(merged[0]?.excerpt).toBe("first");
+    expect(merged[0]?.excerpt).toBe("birinci");
   });
 });
 
 describe("additions to a feature are checked against its qualifiers", () => {
   const GARDEN_COPY =
-    "A south-facing garden to the rear, an enclosed patio and hardwood floors throughout.";
+    "Arka tarafta, güneye bakan özel bir bahçe, etrafı çevrili bir teras ve " +
+    "evin tamamında parke.";
 
   const withQualifiers = context({
     features: [
       {
         slug: "private_garden",
-        label: "Private garden / yard",
+        label: "Özel bahçe",
         category: "exterior",
         qualifiers: { position: "rear", orientation: "south" },
       },
-      { slug: "patio", label: "Patio", category: "exterior" },
-      { slug: "hardwood_floors", label: "Hardwood floors", category: "interior" },
-      {
-        slug: "aspect",
-        label: "Aspect",
-        category: "exterior",
-        value: { kind: "enum", option: "south_west" },
-      },
+      { slug: "patio", label: "Teras", category: "exterior" },
+      { slug: "hardwood_floors", label: "Parke", category: "interior" },
     ],
   });
 
@@ -532,8 +628,8 @@ describe("additions to a feature are checked against its qualifiers", () => {
   it("accepts a position and orientation the agent recorded", () => {
     const outcome = verifyClaims(
       [
-        addition({ text: "to the rear", qualifier: "position", assertedValue: "to the rear" }),
-        addition({ text: "south-facing", qualifier: "orientation", assertedValue: "south-facing" }),
+        addition({ text: "Arka tarafta", qualifier: "position", assertedValue: "arka tarafta" }),
+        addition({ text: "güneye bakan", qualifier: "orientation", assertedValue: "güneye bakan" }),
       ],
       withQualifiers,
       GARDEN_COPY,
@@ -543,22 +639,21 @@ describe("additions to a feature are checked against its qualifiers", () => {
 
   it("flags a position that contradicts the recorded one", () => {
     const outcome = verifyClaims(
-      [addition({ text: "garden", qualifier: "position", assertedValue: "at the front" })],
+      [addition({ text: "bahçe", qualifier: "position", assertedValue: "ön tarafta" })],
       withQualifiers,
       GARDEN_COPY,
     );
     expect(outcome.findings).toHaveLength(1);
-    expect(outcome.findings[0]?.explanation).toContain("at the rear");
+    expect(outcome.findings[0]?.explanation).toContain("arka tarafta");
   });
 
   it("flags an addition the agent did not record", () => {
-    // The first live run's case: hardwood floors "throughout", never entered.
     const outcome = verifyClaims(
       [
         claim({
-          text: "throughout",
+          text: "evin tamamında",
           supportedBy: "hardwood_floors",
-          assertedValue: "throughout",
+          assertedValue: "evin tamamında",
           qualifier: "extent",
         }),
       ],
@@ -567,7 +662,7 @@ describe("additions to a feature are checked against its qualifiers", () => {
     );
     expect(outcome.findings).toHaveLength(1);
     expect(outcome.findings[0]?.explanation).toBe(
-      "The listing does not record how far it extends for Hardwood floors.",
+      "İlan bilgilerinde Parke için ne kadarını kapsadığı kaydı yok.",
     );
   });
 
@@ -575,9 +670,9 @@ describe("additions to a feature are checked against its qualifiers", () => {
     const outcome = verifyClaims(
       [
         claim({
-          text: "an enclosed patio",
+          text: "etrafı çevrili bir teras",
           supportedBy: "patio",
-          assertedValue: "enclosed",
+          assertedValue: "etrafı çevrili",
           qualifier: "other",
         }),
       ],
@@ -589,7 +684,7 @@ describe("additions to a feature are checked against its qualifiers", () => {
 
   it("flags an addition to a feature the listing does not have", () => {
     const outcome = verifyClaims(
-      [claim({ text: "to the rear", supportedBy: "decking", qualifier: "position" })],
+      [claim({ text: "Arka tarafta", supportedBy: "decking", qualifier: "position" })],
       withQualifiers,
       GARDEN_COPY,
     );
@@ -598,7 +693,7 @@ describe("additions to a feature are checked against its qualifiers", () => {
 
   it("flags words that name no option it can check", () => {
     const outcome = verifyClaims(
-      [addition({ text: "garden", qualifier: "orientation", assertedValue: "sunny" })],
+      [addition({ text: "bahçe", qualifier: "orientation", assertedValue: "güneşli" })],
       withQualifiers,
       GARDEN_COPY,
     );
@@ -611,30 +706,30 @@ describe("compass and wrapped enum options", () => {
     features: [
       {
         slug: "aspect",
-        label: "Aspect",
+        label: "Cephe",
         category: "exterior",
         value: { kind: "enum", option: "south_west" },
       },
       {
         slug: "glazing",
-        label: "Glazing",
+        label: "Cam",
         category: "systems",
         value: { kind: "enum", option: "double" },
       },
       {
         slug: "heating_type",
-        label: "Heating type",
+        label: "Isıtma tipi",
         category: "systems",
         value: { kind: "enum", option: "heat_pump" },
       },
     ],
   });
-  const copy = "South-west facing, double-glazed, with an air source heat pump.";
+  const copy = "Güneybatı cepheli, çift camlı, hava kaynaklı ısı pompası ile ısıtılıyor.";
 
   it("accepts a compass point written as copy writes it", () => {
-    for (const assertedValue of ["south-west facing", "southwest", "South-West"]) {
+    for (const assertedValue of ["güneybatı cepheli", "güneybatı", "Güney-batı"]) {
       const outcome = verifyClaims(
-        [claim({ text: "South-west facing", supportedBy: "aspect", assertedValue })],
+        [claim({ text: "Güneybatı cepheli", supportedBy: "aspect", assertedValue })],
         aspect,
         copy,
       );
@@ -644,16 +739,16 @@ describe("compass and wrapped enum options", () => {
 
   it("never takes a neighbouring point for the recorded one", () => {
     const outcome = verifyClaims(
-      [claim({ text: "South-west facing", supportedBy: "aspect", assertedValue: "south" })],
+      [claim({ text: "Güneybatı cepheli", supportedBy: "aspect", assertedValue: "güney" })],
       aspect,
       copy,
     );
     expect(outcome.findings).toHaveLength(1);
   });
 
-  it("accepts an option wrapped in filler words", () => {
+  it("accepts an option carrying a suffix and a filler word", () => {
     const outcome = verifyClaims(
-      [claim({ text: "double-glazed", supportedBy: "glazing", assertedValue: "double-glazed" })],
+      [claim({ text: "çift camlı", supportedBy: "glazing", assertedValue: "çift camlı" })],
       aspect,
       copy,
     );
@@ -664,9 +759,9 @@ describe("compass and wrapped enum options", () => {
     const outcome = verifyClaims(
       [
         claim({
-          text: "air source heat pump",
+          text: "hava kaynaklı ısı pompası",
           supportedBy: "heating_type",
-          assertedValue: "air source heat pump",
+          assertedValue: "hava kaynaklı ısı pompası",
         }),
       ],
       aspect,
@@ -677,26 +772,29 @@ describe("compass and wrapped enum options", () => {
 });
 
 describe("a qualifier stated without its kind", () => {
-  // The extractor sometimes returns "south-facing" as the asserted value on a
-  // garden and leaves the qualifier kind out. The words still decide.
   const placed = context({
     features: [
       {
         slug: "private_garden",
-        label: "Private garden / yard",
+        label: "Özel bahçe",
         category: "exterior",
         qualifiers: { position: "rear", orientation: "south" },
       },
-      { slug: "bay_window", label: "Bay window", category: "interior" },
+      { slug: "bay_window", label: "Cumba", category: "interior" },
     ],
   });
-  const copy = "A south-facing rear garden and a bay window at the front.";
+  const copy = "Arka tarafta güneye bakan bir bahçe ve ön tarafta bir cumba.";
 
   it("accepts it when it matches what was recorded", () => {
-    // The first live run with qualifiers repaired this sentence out of the copy.
-    for (const assertedValue of ["south-facing", "south-facing rear", "rear"]) {
+    for (const assertedValue of ["güneye bakan", "arka tarafta", "güneye bakan arka"]) {
       const outcome = verifyClaims(
-        [claim({ text: "south-facing rear garden", supportedBy: "private_garden", assertedValue })],
+        [
+          claim({
+            text: "Arka tarafta güneye bakan bir bahçe",
+            supportedBy: "private_garden",
+            assertedValue,
+          }),
+        ],
         placed,
         copy,
       );
@@ -706,7 +804,13 @@ describe("a qualifier stated without its kind", () => {
 
   it("flags it when it contradicts what was recorded", () => {
     const outcome = verifyClaims(
-      [claim({ text: "south-facing rear garden", supportedBy: "private_garden", assertedValue: "north-facing" })],
+      [
+        claim({
+          text: "Arka tarafta güneye bakan bir bahçe",
+          supportedBy: "private_garden",
+          assertedValue: "kuzeye bakan",
+        }),
+      ],
       placed,
       copy,
     );
@@ -715,40 +819,44 @@ describe("a qualifier stated without its kind", () => {
 
   it("flags it on a feature that records none", () => {
     const outcome = verifyClaims(
-      [claim({ text: "a bay window at the front", supportedBy: "bay_window", assertedValue: "at the front" })],
+      [
+        claim({
+          text: "ön tarafta bir cumba",
+          supportedBy: "bay_window",
+          assertedValue: "ön tarafta",
+        }),
+      ],
       placed,
       copy,
     );
     expect(outcome.findings).toHaveLength(1);
     expect(outcome.findings[0]?.explanation).toBe(
-      "The listing does not record where it is for Bay window.",
+      "İlan bilgilerinde Cumba için nerede olduğu kaydı yok.",
     );
   });
 });
 
 describe("a bare qualifier span the extractor did not attach", () => {
-  // The second live run with qualifiers: "sits at the rear" and "stands at the
-  // side" came back resting on nothing, and the repair removed two true facts.
   const placed = context({
     features: [
       {
         slug: "private_garden",
-        label: "Private garden / yard",
+        label: "Özel bahçe",
         category: "exterior",
         qualifiers: { position: "rear", orientation: "south" },
       },
       {
         slug: "detached_garage",
-        label: "Detached garage",
+        label: "Müstakil garaj",
         category: "exterior",
         value: { kind: "number", amount: 2, unit: "car" },
         qualifiers: { position: "side" },
       },
-      { slug: "patio", label: "Patio", category: "exterior" },
-      { slug: "underfloor_heating", label: "Underfloor heating", category: "interior" },
+      { slug: "patio", label: "Teras", category: "exterior" },
+      { slug: "underfloor_heating", label: "Yerden ısıtma", category: "interior" },
       {
         slug: "hardwood_floors",
-        label: "Hardwood floors",
+        label: "Parke",
         category: "interior",
         qualifiers: { extent: "partial" },
       },
@@ -760,10 +868,10 @@ describe("a bare qualifier span the extractor did not attach", () => {
 
   it("is supported when its clause names a feature that records exactly that", () => {
     const copy =
-      "Outside, a private garden sits at the rear, and a detached two-car garage " +
-      "stands at the side. Hardwood floors feature in some of the rooms.";
+      "Dışarıda özel bahçe arka tarafta yer alıyor, müstakil garaj yan tarafta bulunuyor. " +
+      "Parke bazı odalarda mevcut.";
     const outcome = verifyClaims(
-      [bare("sits at the rear"), bare("stands at the side"), bare("in some of the rooms")],
+      [bare("arka tarafta yer alıyor"), bare("yan tarafta bulunuyor"), bare("bazı odalarda")],
       placed,
       copy,
     );
@@ -773,56 +881,43 @@ describe("a bare qualifier span the extractor did not attach", () => {
   it("stays flagged when its clause names a feature that records something else", () => {
     // The garden is recorded at the rear. Putting it at the side is wrong even
     // though something else on the listing is at the side.
-    const copy = "A private garden at the side and a detached garage at the rear.";
-    const outcome = verifyClaims([bare("at the side")], placed, copy);
+    const copy = "Özel bahçe yan tarafta, müstakil garaj arka tarafta.";
+    const outcome = verifyClaims([bare("yan tarafta")], placed, copy);
     expect(outcome.findings).toHaveLength(1);
   });
 
   it("stays flagged when its clause names a feature that records nothing", () => {
-    const copy = "A patio at the side, and a detached garage.";
-    const outcome = verifyClaims([bare("at the side")], placed, copy);
+    const copy = "Teras yan tarafta, müstakil garaj da var.";
+    const outcome = verifyClaims([bare("yan tarafta")], placed, copy);
     expect(outcome.findings).toHaveLength(1);
   });
 
   it("stays flagged when the span says more than a qualifier", () => {
-    const copy = "A detached garage stands at the side with electric doors.";
-    const outcome = verifyClaims(
-      [bare("stands at the side with electric doors")],
-      placed,
-      copy,
-    );
+    const copy = "Müstakil garaj yan tarafta, elektrikli kapısıyla birlikte.";
+    const outcome = verifyClaims([bare("yan tarafta, elektrikli kapısıyla")], placed, copy);
     expect(outcome.findings).toHaveLength(1);
   });
 
   it("stays flagged when the extent was never recorded", () => {
-    // The first live run's miss: heating "runs through the property".
-    const copy = "Underfloor heating runs through the property.";
-    const outcome = verifyClaims([bare("runs through the property")], placed, copy);
+    const copy = "Yerden ısıtma evin tamamında.";
+    const outcome = verifyClaims([bare("evin tamamında")], placed, copy);
     expect(outcome.findings).toHaveLength(1);
   });
 
   it("stays flagged when its clause names no feature at all", () => {
-    const copy = "It faces south.";
-    const outcome = verifyClaims([bare("faces south")], placed, copy);
+    const copy = "Güneye bakıyor.";
+    const outcome = verifyClaims([bare("Güneye bakıyor")], placed, copy);
     expect(outcome.findings).toHaveLength(1);
   });
 });
 
 describe("the address is the listing's own", () => {
-  const addressed = context({
-    address: {
-      countryCode: "GB",
-      locality: "Bristol",
-      postalCode: "BS6 5LP",
-      line: "14 Ashgrove Road",
-    },
-  });
-  const copy = "Arrange a viewing at 14 Ashgrove Road, Bristol, BS6 5LP.";
+  const addressed = context();
+  const copy = "Randevu için adres: Moda Caddesi 12, Kadıköy, 34710. Kadıköy’de merkezi konum.";
 
   it("accepts a postcode the extractor left unattached", () => {
-    // The second live run with qualifiers repaired the agent's own postcode away.
     const outcome = verifyClaims(
-      [claim({ text: "BS6 5LP", supportedBy: null, assertedValue: null })],
+      [claim({ text: "34710", supportedBy: null, assertedValue: null })],
       addressed,
       copy,
     );
@@ -831,16 +926,38 @@ describe("the address is the listing's own", () => {
 
   it("accepts part of the recorded address", () => {
     const outcome = verifyClaims(
-      [claim({ text: "Ashgrove Road", supportedBy: "address_line", assertedValue: "Ashgrove Road" })],
+      [claim({ text: "Moda Caddesi", supportedBy: "address_line", assertedValue: "Moda Caddesi" })],
       addressed,
       copy,
     );
     expect(outcome.findings).toHaveLength(0);
   });
 
-  it("flags a different postcode that shares a digit with the right one", () => {
+  it("accepts a place name carrying its suffix", () => {
+    // Turkish attaches the case ending to the name itself: the copy writes
+    // "Kadıköy'de" where the listing records "Kadıköy". Comparing the two as
+    // strings made the district an unsupported claim, and the repair pass
+    // took the location out of the copy.
     const outcome = verifyClaims(
-      [claim({ text: "BS6 5LP", supportedBy: "postal_code", assertedValue: "BS6 1AA" })],
+      [claim({ text: "Kadıköy’de", supportedBy: "locality", assertedValue: "Kadıköy’de" })],
+      addressed,
+      copy,
+    );
+    expect(outcome.findings).toHaveLength(0);
+  });
+
+  it("accepts a place name written without its diacritics", () => {
+    const outcome = verifyClaims(
+      [claim({ text: "Kadıköy", supportedBy: "locality", assertedValue: "Kadikoy" })],
+      addressed,
+      copy,
+    );
+    expect(outcome.findings).toHaveLength(0);
+  });
+
+  it("flags a different postcode that shares digits with the right one", () => {
+    const outcome = verifyClaims(
+      [claim({ text: "34710", supportedBy: "postal_code", assertedValue: "34730" })],
       addressed,
       copy,
     );
@@ -848,79 +965,80 @@ describe("the address is the listing's own", () => {
   });
 
   it("flags a postcode when the listing records none", () => {
+    const noPostcode = context({
+      address: { countryCode: "TR", locality: "Kadıköy", line: "Moda Caddesi 12" },
+    });
     const outcome = verifyClaims(
-      [claim({ text: "BS6 5LP", supportedBy: "postal_code", assertedValue: "BS6 5LP" })],
-      context(),
+      [claim({ text: "34710", supportedBy: "postal_code", assertedValue: "34710" })],
+      noPostcode,
       copy,
     );
     expect(outcome.findings).toHaveLength(1);
   });
 });
 
-describe("periods, decades and centuries are years", () => {
-  // The final golden run under standard v2 flagged "Victorian" on a house
-  // built in 1897, consistently. The word is the build year, said another way.
+describe("decades and centuries are years", () => {
   const built = (yearBuilt: number) =>
-    context({ specs: { beds: 3, baths: 2, areaSqm: 120, yearBuilt } });
+    context({ specs: { beds: 3, baths: 2, areaSqm: 135, yearBuilt } });
 
   it("reads the ranges", () => {
-    expect(yearRangeOf("Victorian")).toEqual([1837, 1901]);
-    expect(yearRangeOf("a 1930s house")).toEqual([1930, 1939]);
-    expect(yearRangeOf("19th-century")).toEqual([1801, 1900]);
-    expect(yearRangeOf("handsome")).toBeNull();
+    expect(yearRangeOf("1990'lar")).toEqual([1990, 1999]);
+    expect(yearRangeOf("1930’lı yıllar")).toEqual([1930, 1939]);
+    expect(yearRangeOf("20. yüzyıl")).toEqual([1901, 2000]);
+    expect(yearRangeOf("19. yy")).toEqual([1801, 1900]);
+    expect(yearRangeOf("ferah")).toBeNull();
   });
 
-  it("accepts a period that contains the recorded year", () => {
+  it("accepts a decade that contains the recorded year", () => {
     const outcome = verifyClaims(
-      [claim({ text: "Victorian", supportedBy: null, assertedValue: null })],
-      built(1897),
-      "A four-bedroom Victorian house.",
+      [claim({ text: "1990'lar", supportedBy: "year_built", assertedValue: "1990'lar" })],
+      built(1995),
+      "1990'lar yapımı bir bina.",
     );
     expect(outcome.findings).toHaveLength(0);
   });
 
-  it("flags a period that does not", () => {
+  it("flags a decade that does not", () => {
     const outcome = verifyClaims(
-      [claim({ text: "Victorian", supportedBy: null, assertedValue: null })],
-      built(1930),
-      "A four-bedroom Victorian house.",
+      [claim({ text: "1990'lar", supportedBy: "year_built", assertedValue: "1990'lar" })],
+      built(2016),
+      "1990'lar yapımı bir bina.",
     );
     expect(outcome.findings).toHaveLength(1);
   });
 
-  it("accepts a decade that contains the recorded year", () => {
-    // Comparing "1930s" as the number 1930 against 1935 called it false.
+  it("accepts a bare decade the extractor left unattached", () => {
     const outcome = verifyClaims(
-      [claim({ text: "1930s", supportedBy: "year_built", assertedValue: "1930s" })],
-      built(1935),
-      "A 1930s house.",
+      [claim({ text: "1990'lar yapımı", supportedBy: null, assertedValue: null })],
+      built(1995),
+      "1990'lar yapımı bir bina.",
     );
     expect(outcome.findings).toHaveLength(0);
   });
 
   it("still wants the exact year when an exact year is claimed", () => {
     const outcome = verifyClaims(
-      [claim({ text: "built in 1934", supportedBy: "year_built", assertedValue: "1934" })],
-      built(1935),
-      "It was built in 1934.",
+      [claim({ text: "2014 yapımı", supportedBy: "year_built", assertedValue: "2014" })],
+      built(2016),
+      "2014 yapımı.",
     );
     expect(outcome.findings).toHaveLength(1);
   });
 
-  it("does not let a period carry other content through", () => {
+  it("does not let a decade carry other content through", () => {
     const outcome = verifyClaims(
-      [claim({ text: "Victorian cornicing", supportedBy: null, assertedValue: null })],
-      built(1897),
-      "Original Victorian cornicing.",
+      [claim({ text: "1990'lar tarzı tavan süslemeleri", supportedBy: null, assertedValue: null })],
+      built(1995),
+      "Özgün 1990'lar tarzı tavan süslemeleri.",
     );
     expect(outcome.findings).toHaveLength(1);
   });
 
-  it("flags a period when no build year is recorded", () => {
+  it("flags a decade when no build year is recorded", () => {
     const outcome = verifyClaims(
-      [claim({ text: "Victorian", supportedBy: null, assertedValue: null })],
+      [claim({ text: "1990'lar", supportedBy: null, assertedValue: null })],
       context({ specs: { beds: 3 } }),
-      "A Victorian house.",
+      "1990'lar yapımı bir bina.",
     );
     expect(outcome.findings).toHaveLength(1);
   });

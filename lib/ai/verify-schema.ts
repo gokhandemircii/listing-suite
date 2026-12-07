@@ -19,7 +19,19 @@ import {
   readQualifier,
   type QualifierKind,
 } from "@/lib/listings/qualifiers";
+import { humanizeOption } from "@/lib/listings/features";
 import { formatPrice } from "@/lib/money/format";
+import {
+  TR_LETTERS,
+  canonicalNumerals,
+  compactTr,
+  foldTr,
+  lowerTr,
+  parseTurkishNumberWords,
+  readRoomPattern,
+  sameWord,
+  wordsTr,
+} from "@/lib/text/turkish";
 import { formatInteriorArea, formatLotArea } from "@/lib/units/convert";
 
 import type { ListingContext } from "./context";
@@ -149,148 +161,51 @@ function readQualifierKind(value: string | null | undefined): QualifierKind | "o
 
 // --- Comparison ---------------------------------------------------------------
 
+/**
+ * Turkish rules, every time: toLocaleLowerCase("tr"), because the default
+ * lowercase turns I into "i" where Turkish needs "ı" and leaves "İ" as an i with
+ * a combining dot. A word list folded the default way stops matching half of
+ * what it was written for, and the test stays green (section 8).
+ */
 function normalize(text: string): string {
-  return text
-    .replace(/[‘’‛]/g, "'")
-    .replace(/[“”]/g, '"')
-    .replace(/[–—]/g, "-")
-    .replace(/\s+/g, " ")
-    .trim()
-    .toLowerCase();
+  return lowerTr(text);
 }
 
 /**
- * Copy writes "two-car garage" as often as "2-car garage", and a claim that
- * says one while the listing says the other is the same claim. A script meant
- * to be read aloud goes further: "four hundred fifty thousand pounds" is
- * £450,000, and "a hundred and twenty square metres" is 120 m². Every one of
- * those reached the repair pass on the first live run as a false claim.
+ * Scale words a Turkish figure puts after its digits: "450 bin", "1,2 milyon".
+ * A bare "m" is not among them — in Turkish copy "120 m²" is an area, and
+ * reading its m as a million is how a correct sentence becomes a finding.
  */
-const UNIT_WORDS: Readonly<Record<string, number>> = {
-  zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7,
-  eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13,
-  fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18,
-  nineteen: 19,
-};
-
-const TENS_WORDS: Readonly<Record<string, number>> = {
-  twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70,
-  eighty: 80, ninety: 90,
-};
-
-const SCALE_WORDS: Readonly<Record<string, number>> = {
-  thousand: 1_000, million: 1_000_000, billion: 1_000_000_000,
-};
-
-/** "k" and "m" as in "£450k" and "$1.2m". */
 const SCALE_SUFFIXES: Readonly<Record<string, number>> = {
-  k: 1_000, thousand: 1_000, m: 1_000_000, million: 1_000_000,
-  bn: 1_000_000_000, billion: 1_000_000_000,
+  bin: 1_000,
+  k: 1_000,
+  milyon: 1_000_000,
+  mn: 1_000_000,
+  milyar: 1_000_000_000,
 };
 
-function isNumberWord(token: string): boolean {
-  return (
-    token in UNIT_WORDS ||
-    token in TENS_WORDS ||
-    token === "hundred" ||
-    token in SCALE_WORDS ||
-    token === "half"
-  );
-}
-
 /**
- * The first run of number words in a phrase, as a number. "a" and "and" are
- * read only inside a run, so "a hundred and twenty square metres" is 120 and
- * "a garage" is not a number at all.
- */
-function parseNumberWords(tokens: readonly string[]): number | null {
-  const start = tokens.findIndex(
-    (token, index) =>
-      (isNumberWord(token) && token !== "half") ||
-      ((token === "a" || token === "an") && isNumberWord(tokens[index + 1] ?? "")),
-  );
-  if (start === -1) return null;
-
-  let total = 0;
-  let current = 0;
-  let seen = false;
-
-  for (let index = start; index < tokens.length; index++) {
-    const token = tokens[index];
-    if (token === undefined) break;
-
-    if (token === "a" || token === "an") {
-      if (!isNumberWord(tokens[index + 1] ?? "")) break;
-      continue;
-    }
-    if (token === "and") {
-      const next = tokens[index + 1] ?? "";
-      if (!seen || (!isNumberWord(next) && next !== "a")) break;
-      continue;
-    }
-
-    if (token in UNIT_WORDS) current += UNIT_WORDS[token] ?? 0;
-    else if (token in TENS_WORDS) current += TENS_WORDS[token] ?? 0;
-    else if (token === "hundred") current = (current || 1) * 100;
-    else if (token in SCALE_WORDS) {
-      total += (current || 1) * (SCALE_WORDS[token] ?? 1);
-      current = 0;
-    } else if (token === "half") current += 0.5;
-    else break;
-
-    seen = true;
-  }
-
-  return seen ? total + current : null;
-}
-
-/**
- * Rewrites every number in a phrase into a plain JS decimal, whichever
- * convention it was written in.
+ * The quantity a phrase states, whichever way it is written: "2", "iki",
+ * "450 bin", "dört yüz elli bin", "8.750.000".
  *
- * Both conventions reach this function. The listing's own figures are
- * formatted for a Turkish reader now ("8.750.000", "450.000,50"), and what a
- * model writes back is whatever its copy uses. Reading one rule and comparing
- * against the other turned 8.750.000 lira into 8,75 and raised an
- * unverified_claim against a number the listing actually records.
- *
- * The rule: separators that split the digits into groups of exactly three are
- * grouping and drop out; otherwise the last separator is the decimal point and
- * the rest are grouping. "1,292" and "1.292" therefore both read as 1292,
- * which is what either reader means by them in a listing. The residue is a
- * three-decimal currency ("285,750" KWD), where both sides of the comparison
- * are mis-read identically and so still agree with each other.
+ * Digits first, then the words. Both conventions for grouping and decimals
+ * are read by `canonicalNumerals`, because the listing's own figures are
+ * formatted for a Turkish reader and the copy is whatever the model wrote.
  */
-function canonicalNumerals(text: string): string {
-  return text.replace(/\d[\d.,]*\d|\d/g, (run) => {
-    const separators = run.match(/[.,]/g);
-    if (!separators) return run;
-
-    const parts = run.split(/[.,]/);
-    const head = parts[0] ?? "";
-    const grouped =
-      head.length >= 1 &&
-      head.length <= 3 &&
-      parts.slice(1).every((part) => part.length === 3);
-
-    if (grouped) return parts.join("");
-    return `${parts.slice(0, -1).join("")}.${parts[parts.length - 1]}`;
-  });
-}
-
 export function parseAssertedNumber(value: string): number | null {
   const cleaned = canonicalNumerals(normalize(value));
 
-  const direct = cleaned.match(/(-?\d+(?:\.\d+)?)\s*(bn|billion|million|thousand|k|m)?\b/);
-  if (direct?.[1]) {
-    const scale = direct[2] ? (SCALE_SUFFIXES[direct[2]] ?? 1) : 1;
-    // "120 m" with a following ² is a unit, not a million; normalize() keeps
-    // the ², so the \b above only matches "m" when it stands on its own.
-    if (direct[2] === "m" && /\d\s*m[²2]/.test(cleaned)) return Number(direct[1]);
-    return Number(direct[1]) * scale;
+  const digits = cleaned.match(/-?\d+(?:\.\d+)?/);
+  if (digits?.index !== undefined) {
+    const after = cleaned.slice(digits.index + digits[0].length);
+    const scale = after.match(
+      new RegExp(`^\\s*(bin|milyon|milyar|mn|k)(?![${TR_LETTERS}])`),
+    );
+    const factor = scale?.[1] ? (SCALE_SUFFIXES[scale[1]] ?? 1) : 1;
+    return Number(digits[0]) * factor;
   }
 
-  return parseNumberWords(cleaned.replace(/-/g, " ").split(/[^a-z]+/).filter(Boolean));
+  return parseTurkishNumberWords(cleaned);
 }
 
 type AreaUnitFamily = "sqm" | "sqft" | "acre" | "hectare";
@@ -301,11 +216,11 @@ type AreaUnitFamily = "sqm" | "sqft" | "acre" | "hectare";
  * can check with a tape measure.
  */
 function areaUnitOf(text: string): AreaUnitFamily | null {
-  const lowered = normalize(text);
-  if (/sq\.?\s?(ft|feet)|square (feet|foot)|ft²|ft2/.test(lowered)) return "sqft";
-  if (/m²|\bm2\b|\bsq\.?\s?m\b|\bsqm\b|square met(re|er)s?/.test(lowered)) return "sqm";
-  if (/\bacres?\b/.test(lowered)) return "acre";
-  if (/\bha\b|\bhectares?\b/.test(lowered)) return "hectare";
+  const folded = foldTr(text);
+  if (/ft²|ft2|fit kare|square (feet|foot)|sq\.?\s?ft/.test(folded)) return "sqft";
+  if (/m²|\bm2\b|metrekare|\bsqm\b/.test(folded)) return "sqm";
+  if (/\bakr\b|\bacres?\b/.test(folded)) return "acre";
+  if (/\bha\b|hektar/.test(folded)) return "hectare";
   return null;
 }
 
@@ -315,13 +230,13 @@ function areaUnitOf(text: string): AreaUnitFamily | null {
  * names no currency, or one this cannot read, is left to the number.
  */
 function currencyOf(text: string): string | null {
-  const lowered = normalize(text);
-  const symbol = lowered.match(/[£$€¥₹]/)?.[0];
+  const folded = foldTr(text);
+  const symbol = folded.match(/[₺£$€¥₹]/)?.[0];
   if (symbol) return symbol;
-  if (/\bpounds?\b|\bgbp\b/.test(lowered)) return "£";
-  if (/\bdollars?\b|\busd\b|\baud\b|\bcad\b|\bnzd\b/.test(lowered)) return "$";
-  if (/\beuros?\b|\beur\b/.test(lowered)) return "€";
-  if (/\byen\b|\bjpy\b/.test(lowered)) return "¥";
+  if (/\btl\b|\btry\b|lira/.test(folded)) return "₺";
+  if (/\bsterlin\b|\bgbp\b/.test(folded)) return "£";
+  if (/\bdolar\b|\busd\b/.test(folded)) return "$";
+  if (/\beuro?\b|\bavro\b|\beur\b/.test(folded)) return "€";
   return null;
 }
 
@@ -396,6 +311,14 @@ function specValue(
   }
 }
 
+/**
+ * The sentence the repair pass is handed for a finding (`assemble.ts` writes
+ * it into the prompt). Turkish, because the prompt it lands in is Turkish:
+ * an English explanation inside a Turkish instruction is one more thing for
+ * the model to get wrong.
+ */
+const NOT_MENTIONED = "İlan bilgilerinde böyle bir şey yok.";
+
 function finding(claim: ExtractedClaim, explanation: string): Finding {
   return {
     category: "unverified_claim",
@@ -448,7 +371,7 @@ export function verifyClaims(
       if (isRecordedPeriod(claim.text, context)) continue;
       if (supportedByItsClause(claim.text, context, copy)) continue;
       findings.push(
-        finding(claim, "The listing details do not mention this."),
+        finding(claim, NOT_MENTIONED),
       );
       continue;
     }
@@ -459,7 +382,7 @@ export function verifyClaims(
       const attachedTo = featuresBySlug.get(claim.supportedBy);
       const mismatch = attachedTo
         ? qualifierMismatch(attachedTo, claim.qualifier, claim)
-        : "The listing details do not mention this.";
+        : NOT_MENTIONED;
       if (mismatch) findings.push(finding(claim, mismatch));
       continue;
     }
@@ -474,7 +397,7 @@ export function verifyClaims(
     if (isSpecKey(claim.supportedBy)) {
       const spec = specValue(context, claim.supportedBy);
       if (!spec.present) {
-        findings.push(finding(claim, "The listing details do not mention this."));
+        findings.push(finding(claim, NOT_MENTIONED));
         continue;
       }
 
@@ -483,17 +406,48 @@ export function verifyClaims(
           ? addressMismatch(spec.text, claim.assertedValue)
           : claim.supportedBy === "year_built"
             ? yearMismatch(spec.numeric, claim.assertedValue)
-            : specMismatch(spec, claim.assertedValue);
+            : claim.supportedBy === "beds" || claim.supportedBy === "rooms"
+              ? roomMismatch(spec.numeric, claim.assertedValue, claim.supportedBy)
+              : specMismatch(spec, claim.assertedValue);
         if (mismatch) findings.push(finding(claim, mismatch));
       }
       continue;
     }
 
     // Named a supporting detail that is not on the listing at all.
-    findings.push(finding(claim, "The listing details do not mention this."));
+    findings.push(finding(claim, NOT_MENTIONED));
   }
 
   return { findings, discarded, puffery };
+}
+
+/**
+ * A room count. Turkish states two of them in one expression: "3+1" is three
+ * bedrooms plus a living room, so it says 3 bedrooms and 4 rooms in total.
+ *
+ * The extractor is told to split that into two claims, and this reads the
+ * compound whole as well — because the verifier must not depend on the
+ * extractor having obeyed. Comparing the first digit of "3+1" against a
+ * recorded room count of 4 would call a true listing false, and the repair
+ * pass would then take the rooms out of correct copy.
+ */
+function roomMismatch(
+  recorded: number | undefined,
+  asserted: string,
+  key: "beds" | "rooms",
+): string | null {
+  if (recorded === undefined) return NOT_MENTIONED;
+
+  const pattern = readRoomPattern(asserted);
+  const stated = pattern
+    ? key === "beds"
+      ? pattern.beds
+      : pattern.rooms
+    : parseAssertedNumber(asserted);
+
+  return stated !== null && stated === recorded
+    ? null
+    : `İlan bilgilerinde ${recorded} yazıyor, ${asserted} değil.`;
 }
 
 function featureMismatch(
@@ -505,14 +459,14 @@ function featureMismatch(
   if (feature.value?.kind === "number") {
     const asserted = parseAssertedNumber(assertedValue);
     if (asserted === null || asserted !== feature.value.amount) {
-      return `The listing records ${feature.label} as ${feature.value.amount}, not ${assertedValue}.`;
+      return `İlan bilgilerinde ${feature.label} ${feature.value.amount} olarak kayıtlı, ${assertedValue} değil.`;
     }
     return null;
   }
 
   if (feature.value?.kind === "enum") {
     if (!enumMatches(feature.value.option, assertedValue)) {
-      return `The listing records ${feature.label} as ${feature.value.option}, not ${assertedValue}.`;
+      return `İlan bilgilerinde ${feature.label} ${humanizeOption(feature.value.option)} olarak kayıtlı, ${assertedValue} değil.`;
     }
     return null;
   }
@@ -527,10 +481,10 @@ function featureMismatch(
     for (const [kind, option] of implied) {
       const recorded = feature.qualifiers?.[kind];
       if (recorded === undefined) {
-        return `The listing does not record ${QUALIFIER_SUBJECT[kind]} for ${feature.label}.`;
+        return `İlan bilgilerinde ${feature.label} için ${QUALIFIER_SUBJECT[kind]} kaydı yok.`;
       }
       if (recorded !== option) {
-        return `The listing records ${feature.label} ${qualifierPhrase(kind, recorded)}, not ${assertedValue}.`;
+        return `İlan bilgilerinde ${feature.label} ${qualifierPhrase(kind, recorded)} olarak kayıtlı, ${assertedValue} değil.`;
       }
     }
     return null;
@@ -539,26 +493,19 @@ function featureMismatch(
   // The feature is present but carries no value, so the copy has attached a
   // number to something the listing never quantified — the "two-car garage"
   // case in section 5.
-  return `The listing records ${feature.label} without a quantity, so ${assertedValue} is not supported.`;
+  return `İlan bilgilerinde ${feature.label} bir sayı olmadan kayıtlı; ${assertedValue} desteklenmiyor.`;
 }
 
 // --- Periods, decades and centuries ----------------------------------------------
 
 /**
- * Named periods as year ranges. "Victorian" on a house built in 1897 is a
- * fact the build year already states, and copy uses it constantly; reading it
- * as unsupported sent a true word to repair on every UK listing of the era.
- * The same word on a 1930 house is still a finding. Only periods with settled
- * dates are here — a style word ("Art Deco", "Craftsman") is not a date.
+ * Turkish copy dates a building by decade or by century — "1990'lar", "20.
+ * yüzyıl" — and not by a named period. The English table that used to sit here
+ * (Victorian, Edwardian) was removed with the language: those words name
+ * settled dates in a market we no longer write for, and a Turkish period word
+ * with settled dates does not exist. A style word has never counted — it is
+ * not a date.
  */
-const PERIODS: Readonly<Record<string, readonly [number, number]>> = {
-  georgian: [1714, 1837],
-  regency: [1811, 1837],
-  victorian: [1837, 1901],
-  edwardian: [1901, 1914],
-  interwar: [1918, 1939],
-  "inter-war": [1918, 1939],
-};
 
 /**
  * A build-year claim: an exact year must be the recorded one; a period,
@@ -566,48 +513,53 @@ const PERIODS: Readonly<Record<string, readonly [number, number]>> = {
  * comparing its 1930 to 1935 would call it false.
  */
 function yearMismatch(recorded: number | undefined, asserted: string): string | null {
-  if (recorded === undefined) return "The listing details do not mention this.";
+  if (recorded === undefined) return NOT_MENTIONED;
 
   const range = yearRangeOf(asserted);
   if (range !== null) {
     return recorded >= range[0] && recorded <= range[1]
       ? null
-      : `The listing records ${recorded}, not ${asserted}.`;
+      : `İlan bilgilerinde ${recorded} yazıyor, ${asserted} değil.`;
   }
 
   return parseAssertedNumber(asserted) === recorded
     ? null
-    : `The listing records ${recorded}, not ${asserted}.`;
+    : `İlan bilgilerinde ${recorded} yazıyor, ${asserted} değil.`;
 }
 
 /** The years a period, decade or century covers, or null if it names none. */
 export function yearRangeOf(text: string): readonly [number, number] | null {
-  const lowered = normalize(text);
+  const folded = foldTr(text);
 
-  const decade = lowered.match(/\b(1[5-9]|20)(\d)0s\b/);
+  // "1990'lar", "1990 lı yıllar", "1990lar" — the apostrophe is optional in
+  // practice, and so is the space.
+  const decade = folded.match(/(1[5-9]|20)(\d)0\s*'?\s*l[ia]/);
   if (decade?.[1] && decade[2]) {
     const start = Number(`${decade[1]}${decade[2]}0`);
     return [start, start + 9];
   }
 
-  const century = lowered.match(/\b(1[5-9]|2[01])(st|nd|rd|th)[- ]century\b/);
+  // "20. yüzyıl", "19. yy".
+  const century = folded.match(/(1[5-9]|2[01])\s*\.\s*(?:yuzyil|yy)/);
   if (century?.[1]) {
     const number = Number(century[1]);
     return [(number - 1) * 100 + 1, number * 100];
   }
 
-  for (const [name, range] of Object.entries(PERIODS)) {
-    if (new RegExp(`\\b${name}\\b`).test(lowered)) return range;
-  }
-
   return null;
 }
 
-/** Words a bare period span carries besides the period: "a Victorian house". */
-const PERIOD_FILLER = new Set([
-  "a", "an", "the", "house", "home", "property", "building", "built", "era",
-  "period", "from", "of", "in", "dating", "dates", "late", "early", "mid",
-]);
+/**
+ * Words a bare period span carries besides the period itself: "1990'ların
+ * sonunda yapılmış bir bina". Matched as stems, so every inflection of them
+ * counts — "yıl", "yılında", "yılların".
+ */
+const PERIOD_FILLER = [
+  "yil", "yapi", "yapim", "yapili", "yapilmis", "insa", "edilmis", "edilen",
+  "bina", "ev", "daire", "mulk", "yapidir", "donem", "bir", "bu", "ve",
+  "bas", "son", "orta", "civar", "sonras", "onces", "tarihli", "tarih",
+  "gec", "erken", "kadar", "olan", "yuzyil",
+];
 
 /**
  * A span that says nothing but when the house was built, and says it within
@@ -621,21 +573,25 @@ function isRecordedPeriod(span: string, context: ListingContext): boolean {
   const range = yearRangeOf(span);
   if (range === null) return false;
 
-  const rest = normalize(span)
-    .replace(/\b(1[5-9]|20)\d0s\b/g, " ")
-    .replace(/\b(1[5-9]|2[01])(st|nd|rd|th)[- ]century\b/g, " ")
-    .replace(new RegExp(`\\b(${Object.keys(PERIODS).join("|")})\\b`, "g"), " ")
-    .split(/[^a-z]+/)
-    .filter((word) => word !== "" && !PERIOD_FILLER.has(word));
+  const rest = wordsTr(
+    foldTr(span)
+      .replace(/(1[5-9]|20)\d0\s*'?\s*l[ia]\w*/g, " ")
+      .replace(/(1[5-9]|2[01])\s*\.\s*(?:yuzyil|yy)\w*/g, " "),
+  ).filter((word) => !/^\d+$/.test(word) && !isOneOf(word, PERIOD_FILLER));
 
   return rest.length === 0 && year >= range[0] && year <= range[1];
 }
 
 // --- The address ------------------------------------------------------------------
 
-/** Letters and digits only, so "BS6 5LP" and "bs65lp" are the same postcode. */
+/**
+ * Letters and digits only, diacritics folded: "34710", "Kadıköy" and "Kadikoy"
+ * all compare as themselves. The folding is deliberate — our own text carries
+ * its diacritics (section 8), but a model writing back drops them often
+ * enough that a district failing to match gets repaired out of true copy.
+ */
 function compact(text: string): string {
-  return text.toLowerCase().replace(/[^a-z0-9]/g, "");
+  return compactTr(text);
 }
 
 /**
@@ -645,11 +601,14 @@ function compact(text: string): string {
  * of "14 Ashgrove Road".
  */
 function addressMismatch(recorded: string | undefined, asserted: string): string | null {
-  if (recorded === undefined) return "The listing details do not mention this.";
+  if (recorded === undefined) return NOT_MENTIONED;
   const a = compact(asserted);
   const r = compact(recorded);
+  // Containment either way, which is also what carries the suffix: copy
+  // writes "Kadıköy'de" where the listing records "Kadıköy", and the
+  // compacted claim contains the compacted record.
   if (a !== "" && (r.includes(a) || a.includes(r))) return null;
-  return `The listing records ${recorded}, not ${asserted}.`;
+  return `İlan bilgilerinde ${recorded} yazıyor, ${asserted} değil.`;
 }
 
 /**
@@ -669,31 +628,44 @@ function isPartOfAddress(span: string, context: ListingContext): boolean {
 // --- A qualifier the extractor did not attach ----------------------------------
 
 /**
- * Words a bare qualifier span is made of besides the qualifier itself: "stands
- * at the side", "sits to the rear of the property", "faces south". Anything
- * outside this list — "with electric doors", "catches the afternoon sun" — is
- * content the vocabulary cannot check, and keeps the span a finding.
+ * Words a bare qualifier span is made of besides the qualifier itself: "evin
+ * arka tarafında", "güneye bakan", "mülkün çevresini saran". Anything outside
+ * this list — "elektrikli kapısıyla", "ikindi güneşi alan" — is content the
+ * vocabulary cannot check, and keeps the span a finding.
+ *
+ * Stems, not words: Turkish inflects all of these, and a list of exact forms
+ * would need every case of every one of them.
  */
-const QUALIFIER_FILLER = new Set([
-  "a", "an", "the", "at", "to", "of", "on", "in", "is", "are", "and",
-  "sits", "sit", "stands", "stand", "lies", "lie", "located", "set", "placed",
-  "positioned", "found", "faces", "face", "facing", "towards", "toward",
-  "property", "house", "home", "plot", "building",
-  "runs", "run", "running", "through", "throughout", "every", "room", "rooms",
-  "some", "all", "parts", "part", "out", "back", "rear", "front", "side",
-  "around", "wraps", "wrapping", "wraparound",
-]);
+const QUALIFIER_FILLER = [
+  "ve", "ile", "bu", "su", "o", "bir", "de", "da", "ki",
+  "ev", "daire", "mulk", "bina", "yapi", "konut",
+  "taraf", "yon", "cephe", "cepheli", "yer", "kisim", "boyunca",
+  "bulunan", "bulunuyor", "bulunur", "yeralan", "alan", "alir", "aliyor",
+  "duruyor", "durur", "duran", "ediyor", "edilmis",
+  "konumlanmis", "konumlu", "yerlesik", "uzanan", "uzanir",
+  "bakan", "bakiyor", "bakar", "gore",
+  "tum", "tamami", "her", "oda", "bazi", "komple", "butun",
+  "on", "arka", "yan", "cevre", "cevresi", "saran", "etraf",
+  "olan", "olarak", "halinde", "icin", "dogru",
+];
 
-const COMPASS_WORD = /^(north|south|east|west)(east|west)?(erly|ward|wards)?$/;
+/** The eight compass points, however a writer spells them. */
+const COMPASS_STEMS = [
+  "kuzey", "guney", "dogu", "bati",
+  "kuzeydogu", "guneydogu", "guneybati", "kuzeybati",
+];
+
+function isOneOf(word: string, stems: readonly string[]): boolean {
+  return stems.some((stem) => sameWord(word, stem));
+}
 
 /** Label words that name a feature rather than describe it. */
-const LABEL_NOISE = new Set(["private", "shared", "communal", "detached", "attached", "type", "yard"]);
+const LABEL_NOISE = ["ozel", "ortak", "tipi", "tip", "alani", "sistemi", "yok", "var"];
 
 function labelWords(label: string): string[] {
-  return label
-    .toLowerCase()
-    .split(/[^a-z]+/)
-    .filter((word) => word.length >= 4 && !LABEL_NOISE.has(word));
+  return wordsTr(foldTr(label)).filter(
+    (word) => word.length >= 4 && !isOneOf(word, LABEL_NOISE),
+  );
 }
 
 /**
@@ -702,11 +674,14 @@ function labelWords(label: string): string[] {
  * garage at the side" yields one clause per feature.
  */
 function clauseAround(copy: string, span: string): string | null {
-  const lowered = copy.toLowerCase();
-  const at = lowered.indexOf(span.toLowerCase());
+  const lowered = normalize(copy);
+  const at = lowered.indexOf(normalize(span));
   if (at === -1) return null;
 
-  const breaks = /[.;:!?\n,]|\band\b|\bwhile\b|\bplus\b|\balongside\b/g;
+  const breaks = new RegExp(
+    `[.;:!?\n,]|(?<![${TR_LETTERS}])(?:ve|ile|ayrıca|hem|aynı zamanda)(?![${TR_LETTERS}])`,
+    "g",
+  );
   let start = 0;
   let end = lowered.length;
   for (const match of lowered.matchAll(breaks)) {
@@ -741,24 +716,27 @@ function supportedByItsClause(
   const implied = impliedQualifiers(span);
   if (implied.length === 0) return false;
 
-  const spanWords = span.toLowerCase().split(/[^a-z]+/).filter(Boolean);
+  const spanWords = wordsTr(foldTr(span));
   const clause = clauseAround(copy, span);
   if (clause === null) return false;
-  const clauseWords = clause.split(/[^a-z]+/).filter(Boolean);
+  const clauseWords = wordsTr(foldTr(clause));
 
+  // A feature is named in the clause when one of its label words appears
+  // there in any inflection: "bahçe" is named by "bahçede" and "bahçesi",
+  // and a softened stem counts too ("ocağı" for "ocak").
   const named = context.features.filter((feature) =>
     labelWords(feature.label).some((word) =>
-      clauseWords.some((clauseWord) => clauseWord.startsWith(word)),
+      clauseWords.some((clauseWord) => sameWord(clauseWord, word)),
     ),
   );
   if (named.length === 0) return false;
 
-  const namedWords = new Set(named.flatMap((feature) => labelWords(feature.label)));
+  const namedWords = named.flatMap((feature) => labelWords(feature.label));
   const onlyQualifier = spanWords.every(
     (word) =>
-      QUALIFIER_FILLER.has(word) ||
-      COMPASS_WORD.test(word) ||
-      [...namedWords].some((label) => word.startsWith(label)),
+      isOneOf(word, QUALIFIER_FILLER) ||
+      isOneOf(word, COMPASS_STEMS) ||
+      isOneOf(word, namedWords),
   );
   if (!onlyQualifier) return false;
 
@@ -781,39 +759,55 @@ const COMPASS_OPTIONS = new Set([
 ]);
 
 /**
- * Words copy wraps around an option without changing it: "double-glazed" is
- * the double option, "south-facing" is the south one, "gas heating" is gas.
+ * Words copy wraps around an option without changing it: "çift camlı
+ * pencereler" is the double option, "güney cepheli" is the south one, "ısı
+ * pompası sistemi" is the heat pump. Stems, so every inflection counts.
  */
-const OPTION_FILLER = new Set([
-  "facing", "aspect", "glazed", "glazing", "heating", "heated", "system",
-  "supply", "drainage", "powered", "central",
-]);
-
-function words(text: string): string[] {
-  return normalize(text.replace(/_/g, " ")).split(/[^a-z0-9]+/).filter(Boolean);
-}
+const OPTION_FILLER = [
+  "pencere", "sistem", "tesisat", "baglanti", "altyapi",
+  "isitma", "sogutma", "havalandirma", "cephe", "cepheli", "bakan",
+  "ile", "ve", "olan", "mevcut", "kullanilan", "destekli", "tipi", "tip",
+];
 
 /**
- * Whether copy states the recorded option. A compass option is read as a
- * compass point, so "north-east" is never taken for north. Anything else must
- * be the option's own words, give or take the filler above — "air source heat
- * pump" is more than "heat pump" recorded, and is not a match.
+ * Whether copy states the recorded option.
+ *
+ * The catalog stores the option in English ("heat_pump") because that is what
+ * the database holds; the agent and the model both see the Turkish name
+ * (`humanizeOption`). Copy is therefore checked against the Turkish name as
+ * well as the slug — against the slug alone, every correct Turkish sentence
+ * about the heating would be a finding.
+ *
+ * A compass option is read as a compass point, so "kuzeydoğu" is never taken
+ * for "kuzey". Everything else must state the option's own words, give or take
+ * the filler above: a stated word may be an inflection of an expected one,
+ * and anything left over has to be filler.
  */
 function enumMatches(recorded: string, asserted: string): boolean {
   if (COMPASS_OPTIONS.has(recorded)) {
     return readQualifier("orientation", asserted) === recorded;
   }
-  const expected = words(recorded).join(" ");
-  const stated = words(asserted)
-    .filter((word) => !OPTION_FILLER.has(word))
-    .join(" ");
-  return stated === expected;
+
+  const stated = wordsTr(foldTr(asserted));
+  if (stated.length === 0) return false;
+
+  return [recorded, humanizeOption(recorded)].some((name) => {
+    const expected = wordsTr(foldTr(name));
+    if (expected.length === 0) return false;
+    const everyExpectedStated = expected.every((word) =>
+      stated.some((said) => sameWord(said, word)),
+    );
+    const leftover = stated.filter(
+      (said) => !expected.some((word) => sameWord(said, word)),
+    );
+    return everyExpectedStated && leftover.every((word) => isOneOf(word, OPTION_FILLER));
+  });
 }
 
 const QUALIFIER_SUBJECT: Readonly<Record<QualifierKind, string>> = {
-  extent: "how far it extends",
-  position: "where it is",
-  orientation: "which way it faces",
+  extent: "ne kadarını kapsadığı",
+  position: "nerede olduğu",
+  orientation: "hangi cepheye baktığı",
 };
 
 /**
@@ -828,18 +822,18 @@ function qualifierMismatch(
   claim: ExtractedClaim,
 ): string | null {
   if (kind === "other") {
-    return `The listing records ${feature.label} but not this detail about it.`;
+    return `İlan bilgilerinde ${feature.label} var ama bu ayrıntı yok.`;
   }
 
   const recorded = feature.qualifiers?.[kind];
   if (recorded === undefined) {
-    return `The listing does not record ${QUALIFIER_SUBJECT[kind]} for ${feature.label}.`;
+    return `İlan bilgilerinde ${feature.label} için ${QUALIFIER_SUBJECT[kind]} kaydı yok.`;
   }
 
   const stated = claim.assertedValue ?? claim.text;
   if (readQualifier(kind, stated) === recorded) return null;
 
-  return `The listing records ${feature.label} ${qualifierPhrase(kind, recorded)}, not ${stated}.`;
+  return `İlan bilgilerinde ${feature.label} ${qualifierPhrase(kind, recorded)} olarak kayıtlı, ${stated} değil.`;
 }
 
 function specMismatch(
@@ -850,13 +844,13 @@ function specMismatch(
     const asserted = parseAssertedNumber(assertedValue);
     return asserted !== null && asserted === spec.numeric
       ? null
-      : `The listing records ${spec.numeric}, not ${assertedValue}.`;
+      : `İlan bilgilerinde ${spec.numeric} yazıyor, ${assertedValue} değil.`;
   }
 
   if (spec.text !== undefined) {
     if (normalize(spec.text) === normalize(assertedValue)) return null;
 
-    const mismatch = `The listing records ${spec.text}, not ${assertedValue}.`;
+    const mismatch = `İlan bilgilerinde ${spec.text} yazıyor, ${assertedValue} değil.`;
 
     // "1,292 sq ft", "1292 sq ft" and "one thousand two hundred and ninety-two
     // square feet" are one measurement written three ways. The value decides,
@@ -903,11 +897,13 @@ export function mergeFindings(
     // The same span flagged by both nets under the same category is one
     // problem, not two. A different category on the same span is not a
     // duplicate — section 6.2 expects a line to produce more than one finding.
+    // normalize(), not toLowerCase(): the default rule leaves "İ" as an i
+    // with a combining dot, so "Çok İyi Okullar" and "çok iyi okullar" would
+    // compare as different spans and the same problem would be recorded twice.
     const already = merged.some(
       (existing) =>
         existing.category === finding.category &&
-        existing.excerpt.trim().toLowerCase() ===
-          finding.excerpt.trim().toLowerCase(),
+        normalize(existing.excerpt) === normalize(finding.excerpt),
     );
     if (!already) merged.push(finding);
   }

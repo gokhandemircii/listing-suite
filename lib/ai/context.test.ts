@@ -52,7 +52,7 @@ function feature(
 ): ContextSources["features"][number] {
   return {
     slug: "bay_window",
-    label: "Bay window",
+    label: "Cumba",
     category: "interior",
     value_type: "none",
     value_unit: null,
@@ -93,7 +93,7 @@ describe("features carry only the value their catalog entry defines", () => {
         features: [
           feature({
             slug: "attached_garage",
-            label: "Attached garage",
+            label: "Kapalı garaj",
             category: "exterior",
             value_type: "number",
             value_unit: "car",
@@ -133,7 +133,7 @@ describe("features carry only the value their catalog entry defines", () => {
         features: [
           feature({
             slug: "heating_type",
-            label: "Heating type",
+            label: "Isıtma tipi",
             category: "systems",
             value_type: "enum",
             value_option: "heat_pump",
@@ -228,53 +228,53 @@ describe("describeFeature", () => {
     expect(
       describeFeature({
         slug: "attached_garage",
-        label: "Attached garage",
+        label: "Kapalı garaj",
         category: "exterior",
         value: { kind: "number", amount: 2, unit: "car" },
       }),
-    ).toBe("Attached garage (2 car)");
+    ).toBe("Kapalı garaj (2 araçlık)");
   });
 
-  it("reads an option without its underscores", () => {
+  it("reads an option by the name the agent sees", () => {
     expect(
       describeFeature({
         slug: "heating_type",
-        label: "Heating type",
+        label: "Isıtma tipi",
         category: "systems",
         value: { kind: "enum", option: "heat_pump" },
       }),
-    ).toBe("Heating type: heat pump");
+    ).toBe("Isıtma tipi: Isı pompası");
   });
 
   it("adds recorded qualifiers after the value", () => {
     expect(
       describeFeature({
         slug: "private_garden",
-        label: "Private garden / yard",
+        label: "Özel bahçe",
         category: "exterior",
         qualifiers: { position: "rear", orientation: "south" },
       }),
-    ).toBe("Private garden / yard (at the rear, facing south)");
+    ).toBe("Özel bahçe (arka tarafta, güney cepheli)");
 
     expect(
       describeFeature({
         slug: "detached_garage",
-        label: "Detached garage",
+        label: "Müstakil garaj",
         category: "exterior",
         value: { kind: "number", amount: 2, unit: "car" },
         qualifiers: { position: "side" },
       }),
-    ).toBe("Detached garage (2 car; at the side)");
+    ).toBe("Müstakil garaj (2 araçlık; yan tarafta)");
 
     expect(
       describeFeature({
         slug: "glazing",
-        label: "Glazing",
+        label: "Cam",
         category: "systems",
         value: { kind: "enum", option: "double" },
         qualifiers: { extent: "throughout" },
       }),
-    ).toBe("Glazing: double (throughout)");
+    ).toBe("Cam: Çift cam (tamamında)");
   });
 });
 
@@ -285,7 +285,7 @@ describe("qualifiers in the context", () => {
         features: [
           feature({
             slug: "private_garden",
-            label: "Private garden / yard",
+            label: "Özel bahçe",
             category: "exterior",
             position: "rear",
             orientation: "south_west",
@@ -393,7 +393,7 @@ describe("promptFacts: what a model is given", () => {
           features: [
             feature({
               slug: "attached_garage",
-              label: "Attached garage",
+              label: "Kapalı garaj",
               value_type: "number",
               value_unit: "car",
               value_numeric: 2,
@@ -404,7 +404,7 @@ describe("promptFacts: what a model is given", () => {
       ),
     );
 
-    expect(facts.features).toEqual(["Attached garage (2 car)", "Bay window"]);
+    expect(facts.features).toEqual(["Kapalı garaj (2 araçlık)", "Cumba"]);
   });
 
   it("reports staged photos without naming which", () => {

@@ -27,10 +27,10 @@ function context(overrides: Partial<ListingContext> = {}): ListingContext {
     unitPreference: "metric",
     price: { minorUnits: 65_000_000, currencyCode: "GBP" },
     features: [
-      { slug: "bay_window", label: "Bay window", category: "interior" },
+      { slug: "bay_window", label: "Cumba", category: "interior" },
       {
         slug: "attached_garage",
-        label: "Attached garage",
+        label: "Kapalı garaj",
         category: "exterior",
         value: { kind: "number", amount: 2, unit: "car" },
       },
@@ -190,7 +190,7 @@ describe("flyerContent", () => {
       description: null,
       shortDescription: null,
     });
-    expect(content.features).toContain("Attached garage (2 car)");
+    expect(content.features).toContain("Kapalı garaj (2 araçlık)");
   });
 });
 
