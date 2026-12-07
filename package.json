@@ -12,7 +12,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "check": "npm run typecheck && npm run lint && npm test",
-    "test:golden": "vitest run --config vitest.golden.config.mts"
+    "test:golden": "vitest run --config vitest.golden.config.mts",
+    "test:comparison": "vitest run --config vitest.golden.config.mts tests/golden/comparison.live.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.122.0",
