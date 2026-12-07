@@ -14,6 +14,8 @@ import { withSystemLines } from "@/lib/ai/system-lines";
 
 import type { SavedOutput } from "../outputs-queries";
 
+import { TEMPLATE_MODE_NOTICE } from "@/lib/ai/model-mode";
+
 import {
   acceptOutput,
   editOutput,
@@ -25,6 +27,7 @@ const EMPTY_OUTPUTS_STATE: OutputsState = {
   failures: [],
   error: null,
   needsDisclosure: false,
+  preview: [],
 };
 
 const smallButton =
@@ -107,6 +110,22 @@ export function Outputs({
           <p className="mt-2 text-xs text-black/60 dark:text-white/60">
             Diğerleri yazıldı. Bunları tek tek yeniden deneyin.
           </p>
+        </div>
+      )}
+
+      {state.preview.length > 0 && (
+        <div className="flex flex-col gap-4 rounded-md border border-black/15 p-4 dark:border-white/20">
+          <p className="text-xs text-black/60 dark:text-white/50">
+            {TEMPLATE_MODE_NOTICE}
+          </p>
+          {state.preview.map((entry) => (
+            <div key={entry.type} className="flex flex-col gap-1">
+              <h3 className="text-sm font-semibold">{entry.label}</h3>
+              <pre className="whitespace-pre-wrap font-sans text-sm text-black/80 dark:text-white/80">
+                {entry.body}
+              </pre>
+            </div>
+          ))}
         </div>
       )}
 

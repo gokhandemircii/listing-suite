@@ -3,8 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { promptFacts } from "@/lib/ai/context";
 import { generateOutputBody } from "@/lib/ai/generate";
 import { loadListingContext } from "@/lib/ai/load-context";
+import { modelMode } from "@/lib/ai/model-mode";
 import {
   produceAssets,
   storeEditedAsset,
@@ -18,6 +20,7 @@ import {
   type TextOutputType,
 } from "@/lib/ai/outputs";
 import { checkQuota, QUOTA_WINDOW_MS, type QuotaDecision } from "@/lib/ai/quota";
+import { writeFromTemplate } from "@/lib/ai/template-writer";
 import { createClient } from "@/lib/supabase/server";
 
 export type OutputsState = {
@@ -26,12 +29,19 @@ export type OutputsState = {
   error: string | null;
   /** Routes the agent to /settings/disclosure rather than just refusing (K7). */
   needsDisclosure: boolean;
+  /**
+   * Template-mode output: written from the listing without a model, shown
+   * and not stored. Empty in live mode. See /lib/ai/model-mode.ts for why
+   * these never reach `assets`.
+   */
+  preview: { type: string; label: string; body: string }[];
 };
 
 const EMPTY_OUTPUTS_STATE: OutputsState = {
   failures: [],
   error: null,
   needsDisclosure: false,
+  preview: [],
 };
 
 function failure(error: string): OutputsState {
@@ -137,6 +147,20 @@ export async function generateOutputs(
       ? [parsed.data.only]
       : [...TEXT_OUTPUT_TYPES];
 
+  // Template mode writes nothing and calls nothing, so it spends no quota:
+  // the ceiling exists to bound model spend (A16.9), and there is none here.
+  if (modelMode() === "template") {
+    const facts = promptFacts(context);
+    return {
+      ...EMPTY_OUTPUTS_STATE,
+      preview: types.map((type) => ({
+        type,
+        label: OUTPUT_SPECS[type].label,
+        body: writeFromTemplate(type, facts, limitFor(type, agentDefault)),
+      })),
+    };
+  }
+
   const quota = await withinQuota(current.supabase, types.length);
   if (!quota.ok) return failure(quota.message);
 
@@ -169,7 +193,7 @@ export async function generateOutputs(
 
   revalidatePath(`/listings/${parsed.data.listingId}`);
 
-  return { failures, error: null, needsDisclosure: false };
+  return { failures, error: null, needsDisclosure: false, preview: [] };
 }
 
 /**
