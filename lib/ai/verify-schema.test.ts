@@ -755,6 +755,30 @@ describe("compass and wrapped enum options", () => {
     expect(outcome.findings).toHaveLength(0);
   });
 
+  it("accepts an option stated without the noun its label repeats", () => {
+    // "Çift cam" is the label; copy says "çift camlı" and the extractor records
+    // the value as "çift", because the noun is already the feature's name.
+    // Demanding every word of the label produced a finding that contradicted
+    // itself: "Cam Çift cam olarak kayıtlı, çift değil."
+    for (const assertedValue of ["çift", "çifti", "cam"]) {
+      const outcome = verifyClaims(
+        [claim({ text: "çift camlı", supportedBy: "glazing", assertedValue })],
+        aspect,
+        copy,
+      );
+      expect(outcome.findings, assertedValue).toHaveLength(0);
+    }
+  });
+
+  it("still flags a word the label does not contain", () => {
+    const outcome = verifyClaims(
+      [claim({ text: "üçlü camlı", supportedBy: "glazing", assertedValue: "üçlü" })],
+      aspect,
+      "Güneybatı cepheli, üçlü camlı bir daire.",
+    );
+    expect(outcome.findings).toHaveLength(1);
+  });
+
   it("flags an option with more in it than was recorded", () => {
     const outcome = verifyClaims(
       [
@@ -983,6 +1007,12 @@ describe("decades and centuries are years", () => {
 
   it("reads the ranges", () => {
     expect(yearRangeOf("1990'lar")).toEqual([1990, 1999]);
+    // The suffix harmonises with the stem: "lar" after a back vowel, "ler"
+    // after a front one. A 1978 building described as "1970'ler yapimi" was
+    // read as a block-level false claim until this was allowed.
+    expect(yearRangeOf("1970'ler")).toEqual([1970, 1979]);
+    expect(yearRangeOf("1970'ler yapımı")).toEqual([1970, 1979]);
+    expect(yearRangeOf("1960'lı yıllar")).toEqual([1960, 1969]);
     expect(yearRangeOf("1930’lı yıllar")).toEqual([1930, 1939]);
     expect(yearRangeOf("20. yüzyıl")).toEqual([1901, 2000]);
     expect(yearRangeOf("19. yy")).toEqual([1801, 1900]);

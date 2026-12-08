@@ -533,7 +533,11 @@ export function yearRangeOf(text: string): readonly [number, number] | null {
 
   // "1990'lar", "1990 lı yıllar", "1990lar" — the apostrophe is optional in
   // practice, and so is the space.
-  const decade = folded.match(/(1[5-9]|20)(\d)0\s*'?\s*l[ia]/);
+  // The suffix harmonises with the stem's last vowel, so a decade is "1990'lar"
+  // but "1970'ler" — and both are written with "lı/li" as often as not. Reading
+  // only "l[ia]" matched the first and missed the second, which made a true
+  // sentence ("1970'ler yapımı" on a 1978 building) a block-level finding.
+  const decade = folded.match(/(1[5-9]|20)(\d)0\s*'?\s*l[iae]/);
   if (decade?.[1] && decade[2]) {
     const start = Number(`${decade[1]}${decade[2]}0`);
     return [start, start + 9];
@@ -800,7 +804,23 @@ function enumMatches(recorded: string, asserted: string): boolean {
     const leftover = stated.filter(
       (said) => !expected.some((word) => sameWord(said, word)),
     );
-    return everyExpectedStated && leftover.every((word) => isOneOf(word, OPTION_FILLER));
+    if (everyExpectedStated && leftover.every((word) => isOneOf(word, OPTION_FILLER))) {
+      return true;
+    }
+
+    // Saying less than the label is not saying something else. The option
+    // "double" renders as "Çift cam", and copy that says "çift cam" has the
+    // extractor record the value as "çift" alone — the noun sits in the
+    // feature's own name. Requiring every word of the label produced
+    // "Cam Çift cam olarak kayıtlı, çift değil", which contradicts itself.
+    //
+    // So a stated subset passes, as long as it states at least one word of the
+    // label and adds nothing beyond filler. "üçlü" still fails: it is not one
+    // of the label's words.
+    const statedSomething = stated.some((said) =>
+      expected.some((word) => sameWord(said, word)),
+    );
+    return statedSomething && leftover.every((word) => isOneOf(word, OPTION_FILLER));
   });
 }
 

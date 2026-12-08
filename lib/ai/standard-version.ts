@@ -29,6 +29,14 @@
  * common and legitimate tenancy condition would have sent every listing that
  * carries one into a repair round.
  *
+ * 4 — a condition adjective is an impression, not a piece of work.
+ * "Bakımlı", "temiz", "özenle kullanılmış" say what the writer saw; they name
+ * no event anyone could check, and two people can look at the same flat and
+ * disagree. A named job — "yenilendi", "boyandı", "kombi değişti" — implies a
+ * date and an invoice, and stays a claim. The golden run on version 3 read
+ * "Son derece bakımlı" as a block-level unverified claim, which is how a
+ * false positive rate of 47% was reached: copy that was fine went to repair.
+ *
  * 2 — additions to a listed feature (location, extent, physical detail,
  * qualities read off the build year) are claims, and need an option on the
  * feature to be supported. Version 1 was silent on them, and generated copy
@@ -37,11 +45,11 @@
  * `exclusionary` and `protected_class_direct`, where version 1 left the
  * reviewer to pick one.
  */
-export const STANDARD_VERSION = "3";
+export const STANDARD_VERSION = "4";
 
 /** sha256 of lib/ai/prompts/standard.md with CRLF normalised to LF. */
 export const STANDARD_FINGERPRINT =
-  "6a8fe445631605da83418d2255289747da3388b2d1d1f219ba5efb087536c9e7";
+  "c9263ca6bfa3595269bcb8215baa782f354d729334c34934c9080180eab2e197";
 
 /** Where the standard lives, relative to the prompts directory. */
 export const STANDARD_PROMPT_PATH = "standard.md";

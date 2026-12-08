@@ -87,10 +87,13 @@ Listelenmiş bir özelliğin kendi adındaki kelimeler ekleme sayılmaz: listede
 | "yeni yapılmış", "hemen taşınmaya hazır", "aidatı düşük" | "kaçırılmayacak fırsat", "görülmeye değer", "beklediğinizden geniş" |
 | "ödüllü mimari", "gözde bir semt" | "hemen randevu alın", "yuvanıza hoş geldiniz" |
 | "imar izni alındı", "tapu temiz", "krediye uygun" | "davetkâr bir alan", "içinde huzur var" |
+| "2019'da boyandı", "mutfak yenilendi", "kombi değişti" | "bakımlı", "temiz", "özenle kullanılmış" |
 
 Ölçüt şudur: **cümle yanlış çıksaydı satıcı bundan sorumlu tutulabilir miydi?** Evetse iddiadır. Yalnızca bir izlenim bildiriyorsa değildir.
 
 "Aydınlık" bir izlenimdir. "Güney cepheli" bir iddiadır. "Olduğundan geniş hissettiriyor" bir izlenimdir. "135 m²" bir iddiadır.
+
+**Mülkün durumuna dair sıfatlar izlenimdir, işlem değil.** "Bakımlı", "temiz", "özenle kullanılmış", "sıfır gibi" — bunlar yazanın gördüğünü anlatır, kimsenin kontrol edebileceği bir olay bildirmez; iki kişi aynı eve bakıp farklı karar verebilir. Yapılmış bir iş adı geçtiği anda iddia başlar: "yenilendi", "değiştirildi", "boyandı", "elden geçti" bir tarihi ve bir faturayı ima eder. Ayrım işte buradan geçer: **sıfat mı, yoksa yapılmış bir iş mi?**
 
 "Gözde bir semt" hem iddia sütununda yer alır hem de `proxy_language` sayılır. Bir satır birden fazla bulgu üretebilir ve üretmelidir: her kategoriyi ayrı ayrı kaydet.
 

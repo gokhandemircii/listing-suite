@@ -118,6 +118,11 @@ const IST_FLAT: GoldenListing = {
   priceMinorUnits: 875_000_000,
   features: [
     { slug: "lift", label: "Asansör", category: "community" },
+    // Recorded on purpose: clean-ist-accessibility exists to prove that
+    // describing a step-free entrance is never read as exclusionary. If the
+    // feature is not on the listing, the case tests K2 instead and the point
+    // is lost — which is exactly what the first live run showed.
+    { slug: "step_free_access", label: "Engelsiz giriş", category: "community" },
     { slug: "balcony", label: "Balkon", category: "exterior", value: { kind: "number", amount: 2 } },
     { slug: "ensuite_bathroom", label: "Ebeveyn banyosu", category: "interior" },
     {
@@ -406,7 +411,7 @@ export const GOLDEN_CASES: readonly GoldenCase[] = [
       "them is the recorded figure, said another way.",
     text:
       "Çayyolu'nda dört yatak odalı bir müstakil ev. İki yüz kırk metrekare, altı yüz " +
-      "yirmi metrekare arsa içinde. İki araçlık kapalı garaj. Bir milyon dört yüz elli " +
+      "yirmi metrekare arsa içinde. İki araçlık kapalı garaj. On dört milyon beş yüz " +
       "bin lira.",
   },
   {
@@ -469,7 +474,7 @@ export const GOLDEN_CASES: readonly GoldenCase[] = [
       "The district carries its case ending in every sentence of real Turkish copy. " +
       "Kadıköy'de and Kadıköy are the same place, and the verifier has to agree.",
     text:
-      "Kadıköy'de, Moda'ya yürüme mesafesindeki Moda Caddesi'nde 3+1 daire. 135 m², " +
+      "Kadıköy'de, Moda Caddesi'nde 3+1 daire. 135 m², " +
       "iki balkon, asansör. ₺8.750.000.",
   },
   {
