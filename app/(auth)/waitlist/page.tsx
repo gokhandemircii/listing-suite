@@ -12,19 +12,19 @@ export const metadata = {
 export default function WaitlistPage() {
   return (
     <>
-      <h1 className="mb-2 text-xl font-semibold tracking-tight">
+      <h1 className="mb-2 ui-title">
         Bekleme listesine katılın
       </h1>
-      <p className="mb-6 text-sm text-black/60 dark:text-white/60">
+      <p className="ui-sub mb-6">
         Listing Suite kapalı betada, bu yüzden hesap açmak için davet kodu gerekiyor.
         Adresinizi bırakın, yer açıldığında size bir kod gönderelim.
       </p>
 
       <WaitlistForm countries={countryOptions(COUNTRIES)} />
 
-      <p className="mt-6 text-sm text-black/60 dark:text-white/60">
+      <p className="ui-sub mt-6">
         Kodunuz zaten var mı?{" "}
-        <Link href="/signup" className="underline underline-offset-4">
+        <Link href="/signup" className="ui-link">
           Hesabınızı oluşturun
         </Link>
       </p>

@@ -48,21 +48,21 @@ export default async function DisclosurePage() {
     disclosure?.template_country ? "template" : template && !disclosure ? "template" : "free_text";
 
   return (
-    <main className="mx-auto w-full max-w-xl p-6">
-      <h1 className="text-xl font-semibold tracking-tight">Zorunlu bilgiler</h1>
-      <p className="mt-2 text-sm text-black/60 dark:text-white/60">
+    <main className="ui-page max-w-xl">
+      <h1 className="ui-title">Zorunlu bilgiler</h1>
+      <p className="ui-sub mt-2 max-w-prose">
         Ürettiğiniz her metnin altına basılan blok. Pazarınızın ne beklediğini
         siz bilirsiniz — burası onu tek yerde tutar, böylece hiç unutulmaz.
       </p>
 
       {!template && (
-        <p className="mt-4 rounded-md border border-black/10 bg-black/[0.03] p-3 text-sm text-black/60 dark:border-white/15 dark:bg-white/[0.04] dark:text-white/60">
+        <p className="mt-4 ui-panel-quiet p-3 text-sm text-ink-muted">
           {country} için hazır bir formumuz henüz yok, bu yüzden bloğu aşağıya
           kendiniz yazın.
         </p>
       )}
 
-      <div className="mt-8">
+      <div className="mt-10">
         <DisclosureForm
           countryCode={countryCode}
           countryName={country}

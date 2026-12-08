@@ -1,26 +1,524 @@
 @import "tailwindcss";
 
+/**
+ * One system, shared by the shop window and the workbench.
+ *
+ * The landing page set the world first: a near-black ground, warm off-white
+ * ink, one amber accent, hairline rules and a serif display face. Everything
+ * behind the sign-in used to be stock Tailwind black-on-white with a
+ * prefers-color-scheme fork, so the two halves of the product looked like two
+ * products. These tokens are that world, extended with the extra steps an
+ * application needs and the landing page never did: a second surface for
+ * panels, a third for controls, and a full set of interaction states.
+ *
+ * The theme fork is gone on purpose. A single ground is what makes the app
+ * feel like one place, and the brief asked for the landing page's tones
+ * rather than a second palette that happens to agree with them.
+ *
+ * Where the two halves differ is register, not vocabulary. The landing page
+ * persuades: serif at display sizes, fluid headings, letterspaced labels. The
+ * app is a tool and disappears into the task: one sans carries every label,
+ * button and figure, the scale is fixed rather than fluid, and the serif
+ * appears only on a screen's own title and the wordmark — a signature, not a
+ * typeface for interface text.
+ */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Ground up: page, panel, control. Three steps is enough to separate a card
+     from its page and an input from its card without reaching for shadow. */
+  --ground: #0c0c0d;
+  --surface: #141416;
+  --surface-raised: #1b1b1e;
+
+  /* Warm off-white rather than pure white: #fff on near-black glares, and the
+     landing page's ink is what the product already looks like. */
+  --ink: #f2efe9;
+  --ink-muted: rgb(242 239 233 / 0.64); /* ~7:1 on ground */
+  --ink-faint: rgb(242 239 233 / 0.52); /* ~5:1 on ground — the text floor */
+  --ink-ghost: rgb(242 239 233 / 0.3); /* decoration only, never text */
+
+  --line: rgb(242 239 233 / 0.12);
+  --line-strong: rgb(242 239 233 / 0.24);
+
+  /* One accent, spent on primary actions, the current selection and state —
+     never on decoration. */
+  --accent: #e0813f;
+  --accent-soft: rgb(224 129 63 / 0.14);
+  --accent-line: rgb(224 129 63 / 0.4);
+  --on-accent: #0c0c0d;
+
+  --danger: #e8705f;
+  --danger-soft: rgb(232 112 95 / 0.12);
+  --danger-line: rgb(232 112 95 / 0.38);
+
+  --radius: 12px;
+  --radius-sm: 8px;
+
+  /* In a task, motion reports a state change and gets out of the way. */
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --fast: 160ms;
+
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+
+  --background: var(--ground);
+  --foreground: var(--ink);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-faint: var(--ink-faint);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-danger: var(--danger);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-serif: var(--serif);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--ground);
+  /* The scrollbar is part of the page. Left alone it ships a light grey
+     trough down the side of a near-black app. */
+  color-scheme: dark;
+  scrollbar-color: var(--line-strong) transparent;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--ground);
+  color: var(--ink);
   font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Browser surfaces nobody draws and everybody notices: the caret, the focus
+   ring, the underline sitting on the baseline. */
+input,
+textarea {
+  caret-color: var(--accent);
+}
+
+/* The platform draws these, and left alone it draws them in its own blue. */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+a {
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+
+/* Figures line up column to column: prices, areas, versions, counts. */
+.tnum,
+td,
+th {
+  font-variant-numeric: tabular-nums;
+}
+
+@layer components {
+  /* ---------------------------------------------------------------- page */
+
+  .ui-page {
+    width: 100%;
+    margin-inline: auto;
+    padding: 2.5rem 1.5rem 4rem;
+  }
+
+  .ui-title {
+    font-family: var(--serif);
+    font-size: 1.75rem;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    font-weight: 400;
+  }
+
+  .ui-section-title {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+  }
+
+  .ui-sub {
+    font-size: 0.8125rem;
+    line-height: 1.6;
+    color: var(--ink-muted);
+  }
+
+  .ui-hint {
+    font-size: 0.75rem;
+    line-height: 1.6;
+    color: var(--ink-faint);
+  }
+
+  .ui-rule {
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  /* -------------------------------------------------------------- panels */
+
+  /* Elevation is declared once, as a border. A hairline under a soft shadow
+     is the ghost card, and on a near-black ground a shadow does nothing. */
+  .ui-panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+  }
+
+  .ui-panel-quiet {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+  }
+
+  /* ------------------------------------------------------------- notices */
+
+  .ui-notice {
+    border: 1px solid var(--accent-line);
+    background: var(--accent-soft);
+    border-radius: var(--radius);
+    padding: 0.875rem 1rem;
+    font-size: 0.875rem;
+    line-height: 1.6;
+  }
+
+  .ui-notice-danger {
+    border: 1px solid var(--danger-line);
+    background: var(--danger-soft);
+    border-radius: var(--radius);
+    padding: 0.875rem 1rem;
+    font-size: 0.875rem;
+    line-height: 1.6;
+  }
+
+  .ui-error {
+    color: var(--danger);
+    font-size: 0.875rem;
+    line-height: 1.6;
+  }
+
+  /* ------------------------------------------------------------- buttons */
+
+  .btn,
+  .btn-primary,
+  .btn-quiet,
+  .btn-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1;
+    padding: 0.625rem 1.125rem;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color var(--fast) var(--ease),
+      border-color var(--fast) var(--ease),
+      color var(--fast) var(--ease),
+      opacity var(--fast) var(--ease);
+  }
+
+  .btn {
+    border: 1px solid var(--line-strong);
+    color: var(--ink);
+    background: transparent;
+  }
+
+  .btn:hover:not(:disabled) {
+    border-color: var(--ink);
+  }
+
+  .btn:active:not(:disabled) {
+    background: rgb(242 239 233 / 0.06);
+  }
+
+  .btn-primary {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: #eb9052;
+    border-color: #eb9052;
+  }
+
+  .btn-primary:active:not(:disabled) {
+    background: #d27534;
+    border-color: #d27534;
+  }
+
+  .btn-danger {
+    border: 1px solid var(--danger-line);
+    color: var(--danger);
+    background: transparent;
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background: var(--danger-soft);
+    border-color: var(--danger);
+  }
+
+  .btn-quiet {
+    border: 1px solid transparent;
+    color: var(--ink-muted);
+    padding-inline: 0.5rem;
+    background: transparent;
+  }
+
+  .btn-quiet:hover:not(:disabled) {
+    color: var(--ink);
+  }
+
+  .btn-sm {
+    font-size: 0.75rem;
+    padding: 0.4375rem 0.875rem;
+  }
+
+  .btn:disabled,
+  .btn-primary:disabled,
+  .btn-quiet:disabled,
+  .btn-danger:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  /* Reports that the action is running rather than that it is unavailable:
+     a disabled button and a working one should not look identical. */
+  .is-busy {
+    position: relative;
+    color: transparent !important;
+  }
+
+  .is-busy::after {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: 0.875em;
+    height: 0.875em;
+    margin: -0.4375em 0 0 -0.4375em;
+    border: 1.5px solid currentcolor;
+    border-top-color: transparent;
+    border-radius: 50%;
+    color: var(--ink);
+    animation: ui-spin 620ms linear infinite;
+  }
+
+  .btn-primary.is-busy::after {
+    color: var(--on-accent);
+  }
+
+  @keyframes ui-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .ui-link {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    transition: text-decoration-color var(--fast) var(--ease);
+  }
+
+  .ui-link:hover {
+    text-decoration-color: var(--accent);
+  }
+
+  /* --------------------------------------------------------------- forms */
+
+  .ui-label {
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 0.375rem;
+  }
+
+  .ui-optional {
+    color: var(--ink-faint);
+    font-weight: 400;
+  }
+
+  .ui-field {
+    width: 100%;
+    background: var(--surface-raised);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    padding: 0.625rem 0.75rem;
+    font-size: 0.875rem;
+    color: var(--ink);
+    transition:
+      border-color var(--fast) var(--ease),
+      background-color var(--fast) var(--ease);
+  }
+
+  .ui-field::placeholder {
+    color: var(--ink-faint);
+  }
+
+  .ui-field:hover:not(:disabled):not(:focus) {
+    border-color: var(--line-strong);
+  }
+
+  .ui-field:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .ui-field:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .ui-field[aria-invalid="true"] {
+    border-color: var(--danger);
+  }
+
+  select.ui-field {
+    appearance: none;
+    padding-right: 2rem;
+    /* Drawn, not a glyph: a "▾" in the text stream inherits the font and
+       never lines up. */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5 6 6.5l5-5' stroke='%23f2efe9' stroke-opacity='.52' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+  }
+
+  /* The options list is the operating system's, and on a near-black field it
+     opens white unless it is told otherwise. */
+  select.ui-field option {
+    background: var(--surface-raised);
+    color: var(--ink);
+  }
+
+  textarea.ui-field {
+    line-height: 1.6;
+    resize: vertical;
+  }
+
+  /* The browser's own file button is a grey Windows control in the middle of
+     a near-black page. It is the same pill as every other secondary action. */
+  .ui-file {
+    font-size: 0.8125rem;
+    color: var(--ink-faint);
+  }
+
+  .ui-file::file-selector-button {
+    margin-right: 0.75rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink);
+    padding: 0.4375rem 0.875rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    transition: border-color var(--fast) var(--ease);
+  }
+
+  .ui-file::file-selector-button:hover {
+    border-color: var(--ink);
+  }
+
+  /* A segmented choice: one of these is the current selection, and the accent
+     is what says so. */
+  .ui-choice {
+    cursor: pointer;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    padding: 0.4375rem 1rem;
+    font-size: 0.8125rem;
+    transition:
+      border-color var(--fast) var(--ease),
+      color var(--fast) var(--ease),
+      background-color var(--fast) var(--ease);
+  }
+
+  .ui-choice:hover {
+    border-color: var(--ink);
+  }
+
+  .ui-choice-on {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .ui-choice-on:hover {
+    border-color: var(--accent);
+  }
+
+  .ui-check {
+    accent-color: var(--accent);
+    width: 1rem;
+    height: 1rem;
+  }
+
+  /* --------------------------------------------------------------- chips */
+
+  .ui-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 0.25rem 0.625rem;
+    font-size: 0.75rem;
+    color: var(--ink-muted);
+    white-space: nowrap;
+  }
+
+  /* Outlined, not filled. A filled accent pill is what the primary button
+     looks like, and a status badge is a readout, not something to press. */
+  .ui-chip-accent {
+    border-color: var(--accent-line);
+    color: var(--accent);
+  }
+
+  /* ------------------------------------------------------------ readouts */
+
+  /* Generated copy, shown as the agent will publish it. */
+  .ui-readout {
+    background: var(--ground);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    padding: 0.875rem;
+    font-size: 0.875rem;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    font-family: inherit;
+  }
+
+  .ui-mark {
+    background: var(--accent-soft);
+    border-bottom: 1px solid var(--accent-line);
+    color: var(--ink);
+    border-radius: 2px;
+    padding: 0 0.1em;
+  }
 }

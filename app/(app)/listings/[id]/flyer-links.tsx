@@ -22,8 +22,8 @@ export function FlyerLinks({ listingId }: { listingId: string }) {
   return (
     <section className="flex flex-col gap-4">
       <div>
-        <h2 className="text-sm font-semibold">Broşür</h2>
-        <p className="mt-1 text-xs text-black/60 dark:text-white/50">
+        <h2 className="ui-section-title">Broşür</h2>
+        <p className="ui-sub mt-1.5 max-w-prose">
           A4 boyutunda PDF, marka renkleriniz ve yazı tipinizle.
         </p>
       </div>
@@ -32,15 +32,15 @@ export function FlyerLinks({ listingId }: { listingId: string }) {
         {templates.map((template) => (
           <div
             key={template.id}
-            className="flex flex-col gap-2 rounded-md border border-black/10 p-4 dark:border-white/15"
+            className="ui-panel flex flex-col gap-2"
           >
             <h3 className="text-sm font-medium">{template.title}</h3>
-            <p className="text-xs text-black/60 dark:text-white/50">
+            <p className="text-xs text-ink-faint">
               {template.hint}
             </p>
             <a
               href={`/api/export/flyer?listing=${listingId}&template=${template.id}`}
-              className="mt-1 self-start rounded-md border border-black/15 px-3 py-1.5 text-xs hover:border-black/40 dark:border-white/20 dark:hover:border-white/50"
+              className="btn btn-sm mt-2 self-start"
             >
               PDF indir
             </a>

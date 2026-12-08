@@ -20,7 +20,7 @@ export function DeleteListing({ listingId, address }: { listingId: string; addre
       <input type="hidden" name="listingId" value={listingId} />
       <button
         type="submit"
-        className="text-sm text-red-600 underline underline-offset-4 dark:text-red-400"
+        className="ui-error ui-link text-danger"
       >
         Bu ilanı sil
       </button>

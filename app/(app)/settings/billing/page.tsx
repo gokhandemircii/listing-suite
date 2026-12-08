@@ -42,14 +42,14 @@ export default async function BillingPage() {
   const checkoutUrl = process.env.NEXT_PUBLIC_PADDLE_CHECKOUT_URL;
 
   return (
-    <main className="mx-auto w-full max-w-xl p-6">
-      <h1 className="text-xl font-semibold tracking-tight">Abonelik</h1>
-      <p className="mt-2 text-sm text-black/60 dark:text-white/60">
+    <main className="ui-page max-w-xl">
+      <h1 className="ui-title">Abonelik</h1>
+      <p className="ui-sub mt-2 max-w-prose">
         Aboneliğiniz Paddle üzerinden yürüyor; faturanızı onlar kesiyor ve
         bulunduğunuz ülkedeki satış vergisini onlar hallediyor.
       </p>
 
-      <div className="mt-8 rounded-md border border-black/10 p-4 dark:border-white/15">
+      <div className="mt-8 ui-panel">
         {subscription && status ? (
           <>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -60,8 +60,8 @@ export default async function BillingPage() {
               <span
                 className={`rounded px-2 py-0.5 text-xs ${
                   isPaying(status)
-                    ? "bg-green-600/10 text-green-700 dark:text-green-400"
-                    : "bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                    ? "bg-green-600/10 text-ink-muted"
+                    : "bg-amber-500/10 text-accent"
                 }`}
               >
                 {STATUS_LABEL[status]}
@@ -69,7 +69,7 @@ export default async function BillingPage() {
             </div>
 
             {subscription.current_period_end && (
-              <p className="mt-2 text-xs text-black/60 dark:text-white/60">
+              <p className="mt-2 text-xs text-ink-muted">
                 {status === "canceled" ? "Şu tarihe kadar erişim: " : "Yenilenme tarihi: "}
                 {new Date(subscription.current_period_end).toLocaleDateString(
                   "tr-TR",
@@ -80,7 +80,7 @@ export default async function BillingPage() {
             )}
 
             {status === "past_due" && (
-              <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">
+              <p className="mt-2 text-xs text-accent">
                 Paddle son ödemeyi alamadı. Kartınızı, size e-postayla gönderdiği
                 makbuz üzerinden güncelleyin.
               </p>
@@ -89,7 +89,7 @@ export default async function BillingPage() {
         ) : (
           <>
             <p className="text-sm font-medium">Henüz abonelik yok</p>
-            <p className="mt-1 text-xs text-black/60 dark:text-white/60">
+            <p className="mt-1 text-xs text-ink-muted">
               Listing Suite kapalı betada ve beta hesaplarında ödeme açık değil.
             </p>
           </>
@@ -99,16 +99,16 @@ export default async function BillingPage() {
       {checkoutUrl && !subscription && (
         <a
           href={checkoutUrl}
-          className="mt-4 inline-block rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background"
+          className="mt-4 inline-block btn-primary"
         >
           Abone ol
         </a>
       )}
 
-      <p className="mt-8 text-xs text-black/60 dark:text-white/50">
+      <p className="mt-8 text-xs text-ink-faint">
         Faturalar, kart bilgileri ve iptal işlemi, Paddle’ın size gönderdiği
         makbuz e-postalarında.{" "}
-        <Link href="/terms" className="underline underline-offset-4">
+        <Link href="/terms" className="ui-link">
           Kullanım şartları
         </Link>
       </p>

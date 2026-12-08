@@ -53,3 +53,8 @@ tests/golden/comparison.out.md
 
 # Report figures, generated for the final report only
 /public/_fig
+
+# Vendored design skills (installed tooling, not project code)
+/.agents/
+/.claude/skills/
+/skills-lock.json

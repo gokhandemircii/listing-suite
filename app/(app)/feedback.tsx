@@ -23,7 +23,7 @@ export function Feedback() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-4 right-4 rounded-full border border-black/15 bg-background px-4 py-2 text-xs shadow-sm hover:border-black/40 dark:border-white/20 dark:hover:border-white/50"
+        className="btn btn-sm fixed right-4 bottom-20 z-30 bg-surface sm:right-5 sm:bottom-5"
       >
         Geri bildirim gönder
       </button>
@@ -31,13 +31,13 @@ export function Feedback() {
   }
 
   return (
-    <div className="fixed bottom-4 right-4 w-80 rounded-md border border-black/15 bg-background p-4 shadow-lg dark:border-white/20">
+    <div className="ui-panel fixed right-4 bottom-20 z-30 w-[calc(100vw-2rem)] max-w-80 bg-surface sm:right-5 sm:bottom-5">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-sm font-medium">Geri bildirim gönder</p>
+        <p className="ui-section-title">Geri bildirim gönder</p>
         <button
           type="button"
           onClick={() => setOpen(false)}
-          className="text-xs text-black/60 underline underline-offset-4 dark:text-white/50"
+          className="btn-quiet text-xs"
         >
           Kapat
         </button>
@@ -56,11 +56,11 @@ export function Feedback() {
             maxLength={4000}
             required
             placeholder="Ne ters gitti, ne eksik, sizi ne şaşırttı."
-            className="w-full rounded-md border border-black/15 bg-transparent px-3 py-2 text-sm outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50"
+            className="ui-field"
           />
 
           {state.error && (
-            <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+            <p role="alert" className="ui-error">
               {state.error}
             </p>
           )}
@@ -68,9 +68,9 @@ export function Feedback() {
           <button
             type="submit"
             disabled={pending}
-            className="self-start rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background disabled:opacity-50"
+            className={`btn-primary btn-sm self-start${pending ? " is-busy" : ""}`}
           >
-            {pending ? "Gönderiliyor…" : "Gönder"}
+            Gönder
           </button>
         </form>
       )}

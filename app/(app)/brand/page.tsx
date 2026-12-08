@@ -60,14 +60,14 @@ export default async function BrandPage() {
     : DEFAULT_BRAND_FONT;
 
   return (
-    <main className="mx-auto w-full max-w-xl p-6">
-      <h1 className="text-xl font-semibold tracking-tight">Marka</h1>
-      <p className="mt-2 text-sm text-black/60 dark:text-white/60">
+    <main className="ui-page max-w-xl">
+      <h1 className="ui-title">Marka</h1>
+      <p className="ui-sub mt-2 max-w-prose">
         Logonuz, vesikalık fotoğrafınız ve renkleriniz. Bunlar broşürde, mülk
         sayfasında ve pazarlama foto setinde kullanılır — portal setinde asla.
       </p>
 
-      <div className="mt-8">
+      <div className="mt-10">
         <BrandForm
           agentName={agent.full_name}
           initialPrimaryColor={kit?.primary_color ?? ""}

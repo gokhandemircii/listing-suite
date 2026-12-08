@@ -13,9 +13,7 @@ import { saveBrandKit, type BrandState } from "./actions";
 
 const initialState: BrandState = { error: null, saved: false };
 
-const fieldClass =
-  "w-full rounded-md border border-black/15 bg-transparent px-3 py-2 text-sm " +
-  "outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50";
+const fieldClass = "ui-field";
 
 const FONT_CLASS: Readonly<Record<BrandFont, string>> = {
   sans: "font-sans",
@@ -56,7 +54,7 @@ export function BrandForm({
 
   return (
     <form action={formAction} className="flex flex-col gap-8">
-      <section className="grid gap-4 sm:grid-cols-2">
+      <section className="ui-panel grid gap-6 p-5 sm:grid-cols-2 sm:p-6">
         <AssetField
           kind="logo"
           label="Logo"
@@ -71,7 +69,7 @@ export function BrandForm({
         />
       </section>
 
-      <section className="grid gap-4 sm:grid-cols-2">
+      <section className="ui-panel grid gap-5 p-5 sm:grid-cols-2 sm:p-6">
         <ColorField
           name="primaryColor"
           label="Ana renk"
@@ -86,16 +84,16 @@ export function BrandForm({
         />
       </section>
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-sm font-medium">Yazı tipi</legend>
+      <fieldset className="ui-panel flex flex-col gap-3 p-5 sm:p-6">
+        <legend className="ui-section-title float-left mb-4 w-full">
+          Yazı tipi
+        </legend>
         <div className="flex flex-wrap gap-2">
           {BRAND_FONTS.map((option) => (
             <label
               key={option}
-              className={`cursor-pointer rounded-md border px-3 py-2 text-sm ${FONT_CLASS[option]} ${
-                font === option
-                  ? "border-black/60 dark:border-white/60"
-                  : "border-black/15 dark:border-white/20"
+              className={`ui-choice ${FONT_CLASS[option]} ${
+                font === option ? "ui-choice-on" : ""
               }`}
             >
               <input
@@ -110,7 +108,7 @@ export function BrandForm({
             </label>
           ))}
         </div>
-        <p className="text-xs text-black/60 dark:text-white/50">
+        <p className="text-xs text-ink-faint">
           Yazı tipi adı değil, aile seçiyorsunuz; böylece aynı seçim hem sayfada
           hem PDF’te çalışır.
         </p>
@@ -125,12 +123,12 @@ export function BrandForm({
       />
 
       {state.error && (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="ui-error">
           {state.error}
         </p>
       )}
       {state.saved && !state.error && (
-        <p role="status" className="text-sm text-green-700 dark:text-green-400">
+        <p role="status" className="text-sm text-ink-muted">
           Kaydedildi.
         </p>
       )}
@@ -138,9 +136,9 @@ export function BrandForm({
       <button
         type="submit"
         disabled={pending}
-        className="self-start rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
+        className={`btn-primary self-start${pending ? " is-busy" : ""}`}
       >
-        {pending ? "Kaydediliyor…" : "Kaydet"}
+        Kaydet
       </button>
     </form>
   );
@@ -185,12 +183,12 @@ function AssetField({
   const shown = previewUrl ?? currentUrl;
 
   return (
-    <div className="flex flex-col gap-2">
-      <label htmlFor={kind} className="text-sm font-medium">
+    <div className="flex flex-col gap-2.5">
+      <label htmlFor={kind} className="ui-label !mb-0">
         {label}
       </label>
 
-      <div className="flex h-28 items-center justify-center rounded-md border border-black/10 bg-black/[0.03] p-2 dark:border-white/15 dark:bg-white/[0.04]">
+      <div className="flex h-28 items-center justify-center rounded-lg border border-dashed border-line bg-ground p-2">
         {shown ? (
           // Signed URLs are short-lived and change on every render, so the
           // image optimiser would cache a key that is stale before it is used.
@@ -201,7 +199,7 @@ function AssetField({
             className="max-h-full max-w-full object-contain"
           />
         ) : (
-          <span className="text-xs text-black/60 dark:text-white/60">
+          <span className="text-xs text-ink-muted">
             Henüz yok
           </span>
         )}
@@ -213,9 +211,9 @@ function AssetField({
         type="file"
         accept={ACCEPTED_BRAND_UPLOAD_TYPES.join(",")}
         onChange={(event) => pick(event.target.files?.[0] ?? null)}
-        className="text-sm file:mr-3 file:rounded-md file:border file:border-black/15 file:bg-transparent file:px-3 file:py-1.5 file:text-sm dark:file:border-white/20 dark:file:text-white"
+        className="ui-file"
       />
-      <p className="text-xs text-black/60 dark:text-white/50">
+      <p className="text-xs text-ink-faint">
         {hint} En fazla {MAX_BRAND_UPLOAD_MB} MB.
       </p>
     </div>
@@ -237,8 +235,8 @@ function ColorField({
   const unreadable = value.trim().length > 0 && normalized === null;
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={name} className="text-sm font-medium">
+    <div>
+      <label htmlFor={name} className="ui-label">
         {label}
       </label>
       <div className="flex items-center gap-2">
@@ -247,7 +245,7 @@ function ColorField({
           aria-label={`${label} seçici`}
           value={normalized ?? "#000000"}
           onChange={(event) => onChange(event.target.value)}
-          className="h-9 w-12 shrink-0 cursor-pointer rounded-md border border-black/15 bg-transparent dark:border-white/20"
+          className="h-9 w-11 shrink-0 cursor-pointer rounded-lg border border-line bg-surface-raised p-1"
         />
         <input
           id={name}
@@ -262,7 +260,7 @@ function ColorField({
         />
       </div>
       {unreadable && (
-        <p className="text-xs text-red-600 dark:text-red-400">
+        <p className="text-xs text-danger">
           Onaltılık renk kodu olmalı, örneğin #1f4ed8.
         </p>
       )}
@@ -284,9 +282,9 @@ function Preview({
   logoUrl: string | null;
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-sm font-medium">Preview</span>
-      <div className="overflow-hidden rounded-md border border-black/10 dark:border-white/15">
+    <div className="flex flex-col gap-2">
+      <span className="ui-hint">Önizleme</span>
+      <div className="overflow-hidden rounded-xl border border-line bg-surface">
         <div
           className="h-2"
           style={{ backgroundColor: primaryColor ?? "transparent" }}
@@ -306,13 +304,13 @@ function Preview({
               className="truncate text-xs"
               style={{ color: secondaryColor ?? undefined }}
             >
-              Just listed
+              Yeni ilan
             </p>
           </div>
         </div>
       </div>
-      <p className="text-xs text-black/60 dark:text-white/50">
-        These are the colours and the typeface your flyer and property page use.
+      <p className="text-xs text-ink-faint">
+        Broşürünüzün ve mülk sayfanızın kullandığı renkler ve yazı tipi.
       </p>
     </div>
   );

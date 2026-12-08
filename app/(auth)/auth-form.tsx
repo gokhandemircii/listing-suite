@@ -18,9 +18,7 @@ type Props = {
 
 const initialState: AuthFormState = { error: null };
 
-const fieldClass =
-  "w-full rounded-md border border-black/15 bg-transparent px-3 py-2 text-sm " +
-  "outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50";
+const fieldClass = "ui-field";
 
 export function AuthForm({
   action,
@@ -32,8 +30,8 @@ export function AuthForm({
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="email" className="text-sm font-medium">
+      <div>
+        <label htmlFor="email" className="ui-label">
           E-posta
         </label>
         <input
@@ -46,8 +44,8 @@ export function AuthForm({
         />
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="password" className="text-sm font-medium">
+      <div>
+        <label htmlFor="password" className="ui-label">
           Şifre
         </label>
         <input
@@ -62,8 +60,8 @@ export function AuthForm({
       </div>
 
       {withPasswordConfirmation && (
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="confirmPassword" className="text-sm font-medium">
+        <div>
+          <label htmlFor="confirmPassword" className="ui-label">
             Şifreyi tekrar girin
           </label>
           <input
@@ -79,8 +77,8 @@ export function AuthForm({
       )}
 
       {withInviteCode && (
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="inviteCode" className="text-sm font-medium">
+        <div>
+          <label htmlFor="inviteCode" className="ui-label">
             Davet kodu
           </label>
           <input
@@ -97,7 +95,7 @@ export function AuthForm({
       )}
 
       {state.error && (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="ui-error">
           {state.error}
         </p>
       )}
@@ -105,9 +103,9 @@ export function AuthForm({
       <button
         type="submit"
         disabled={pending}
-        className="rounded-md bg-foreground px-3 py-2 text-sm font-medium text-background disabled:opacity-50"
+        className={`btn-primary mt-1 w-full${pending ? " is-busy" : ""}`}
       >
-        {pending ? "Gönderiliyor…" : submitLabel}
+        {submitLabel}
       </button>
     </form>
   );

@@ -21,22 +21,19 @@ export default function ErrorPage({
   }, [error]);
 
   return (
-    <main className="mx-auto flex min-h-[60vh] w-full max-w-md flex-col justify-center p-6">
-      <h1 className="text-xl font-semibold tracking-tight">Bir şeyler ters gitti</h1>
-      <p className="mt-2 text-sm text-black/60 dark:text-white/60">
+    <main className="mx-auto flex min-h-[70vh] w-full max-w-md flex-col items-center justify-center gap-5 p-6 text-center">
+      <span className="font-serif text-lg tracking-tight text-ink">
+        Listing&nbsp;Suite
+      </span>
+      <h1 className="font-serif text-3xl leading-tight">Bir şeyler ters gitti</h1>
+      <p className="ui-sub">
         Tekrar deneyin. Sorun sürerse, ne yapmaya çalıştığınızı Geri bildirim
         gönder ile bize yazın.
       </p>
       {error.digest && (
-        <p className="mt-2 text-xs text-black/60 dark:text-white/60">
-          Referans: {error.digest}
-        </p>
+        <p className="tnum ui-hint">Referans: {error.digest}</p>
       )}
-      <button
-        type="button"
-        onClick={reset}
-        className="mt-6 self-start rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background"
-      >
+      <button type="button" onClick={reset} className="btn-primary mt-2">
         Tekrar dene
       </button>
     </main>

@@ -10,8 +10,7 @@ import { completeOnboarding, type OnboardingState } from "./actions";
 const initialState: OnboardingState = { error: null };
 
 const fieldClass =
-  "w-full rounded-md border border-black/15 bg-transparent px-3 py-2 text-sm " +
-  "outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50";
+  "ui-field";
 
 type Props = {
   countries: readonly Country[];
@@ -26,8 +25,8 @@ export function OnboardingForm({ countries, currencies }: Props) {
 
   return (
     <form action={formAction} className="flex flex-col gap-5">
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="fullName" className="text-sm font-medium">
+      <div>
+        <label htmlFor="fullName" className="ui-label">
           Adınız soyadınız
         </label>
         <input
@@ -39,13 +38,13 @@ export function OnboardingForm({ countries, currencies }: Props) {
           maxLength={120}
           className={fieldClass}
         />
-        <p className="text-xs text-black/60 dark:text-white/50">
+        <p className="mt-1.5 text-xs text-ink-faint">
           Müşterilerinize verdiğiniz belgelerde görünür.
         </p>
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="countryCode" className="text-sm font-medium">
+      <div>
+        <label htmlFor="countryCode" className="ui-label">
           Çalıştığınız ülke
         </label>
         <select
@@ -64,13 +63,13 @@ export function OnboardingForm({ countries, currencies }: Props) {
             </option>
           ))}
         </select>
-        <p className="text-xs text-black/60 dark:text-white/50">
+        <p className="mt-1.5 text-xs text-ink-faint">
           Yeni ilanlar için varsayılanı belirler. Dilediğiniz ülkede ilan girebilirsiniz.
         </p>
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="currencyCode" className="text-sm font-medium">
+      <div>
+        <label htmlFor="currencyCode" className="ui-label">
           Para birimi
         </label>
         <select
@@ -91,10 +90,11 @@ export function OnboardingForm({ countries, currencies }: Props) {
         </select>
       </div>
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-sm font-medium">Ölçü birimi</legend>
-        <label className="flex items-center gap-2 text-sm">
+      <fieldset className="flex flex-col gap-2.5">
+        <legend className="ui-section-title mb-2">Ölçü birimi</legend>
+        <label className="flex cursor-pointer items-center gap-2.5 text-sm">
           <input
+            className="ui-check"
             type="radio"
             name="unitPreference"
             value="metric"
@@ -102,19 +102,24 @@ export function OnboardingForm({ countries, currencies }: Props) {
           />
           Metrik — metrekare (m²)
         </label>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="radio" name="unitPreference" value="imperial" />
+        <label className="flex cursor-pointer items-center gap-2.5 text-sm">
+          <input
+            className="ui-check"
+            type="radio"
+            name="unitPreference"
+            value="imperial"
+          />
           Emperyal — square feet (ft²)
         </label>
-        <p className="text-xs text-black/60 dark:text-white/50">
+        <p className="mt-1.5 text-xs text-ink-faint">
           Alanları nasıl girip okuduğunuz. Sonradan değiştirmek yalnız gördüğünüz
           biçimi etkiler, hiçbir ilanı değiştirmez.
         </p>
       </fieldset>
 
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="phone" className="text-sm font-medium">
-          Telefon <span className="font-normal text-black/60 dark:text-white/50">(isteğe bağlı)</span>
+      <div>
+        <label htmlFor="phone" className="ui-label">
+          Telefon <span className="ui-optional">(isteğe bağlı)</span>
         </label>
         <input
           id="phone"
@@ -127,7 +132,7 @@ export function OnboardingForm({ countries, currencies }: Props) {
       </div>
 
       {state.error && (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="ui-error">
           {state.error}
         </p>
       )}
@@ -135,9 +140,9 @@ export function OnboardingForm({ countries, currencies }: Props) {
       <button
         type="submit"
         disabled={pending}
-        className="rounded-md bg-foreground px-3 py-2 text-sm font-medium text-background disabled:opacity-50"
+        className={`btn-primary mt-1 w-full${pending ? " is-busy" : ""}`}
       >
-        {pending ? "Kaydediliyor…" : "Devam et"}
+        Devam et
       </button>
     </form>
   );

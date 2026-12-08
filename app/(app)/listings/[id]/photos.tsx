@@ -33,12 +33,9 @@ type Pending = {
 };
 
 const fieldClass =
-  "w-full rounded-md border border-black/15 bg-transparent px-3 py-2 text-sm " +
-  "outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50";
+  "ui-field";
 
-const iconButtonClass =
-  "rounded border border-black/15 px-2 py-1 text-xs hover:border-black/40 " +
-  "disabled:opacity-40 dark:border-white/20 dark:hover:border-white/50";
+const iconButtonClass = "btn btn-sm px-2.5 py-1 text-[11px]";
 
 export function Photos({
   listingId,
@@ -202,8 +199,8 @@ export function Photos({
   return (
     <section className="flex flex-col gap-6">
       <div>
-        <h2 className="text-sm font-semibold">Fotoğraflar</h2>
-        <p className="mt-1 text-xs text-black/60 dark:text-white/50">
+        <h2 className="ui-section-title">Fotoğraflar</h2>
+        <p className="ui-sub mt-1.5 max-w-prose">
           Olduğu gibi yüklenir. Fotoğraflar yalnızca boyutlandırılır, içeriğine
           asla dokunulmaz.
         </p>
@@ -214,9 +211,9 @@ export function Photos({
           {photos.map((photo, index) => (
             <li
               key={photo.id}
-              className="flex flex-col gap-2 rounded-md border border-black/10 p-2 dark:border-white/15"
+              className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-2.5"
             >
-              <div className="flex h-32 items-center justify-center overflow-hidden rounded bg-black/[0.03] dark:bg-white/[0.04]">
+              <div className="flex h-32 items-center justify-center overflow-hidden rounded-lg bg-ground">
                 {photo.url ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -242,7 +239,7 @@ export function Photos({
                     }}
                   />
                 ) : (
-                  <span className="text-xs text-black/60 dark:text-white/60">
+                  <span className="text-xs text-ink-muted">
                     Görüntülenemiyor
                   </span>
                 )}
@@ -252,7 +249,7 @@ export function Photos({
                 const size = storedPixels[photo.id];
                 if (!size || !isPrintTooSmall(size.width, size.height)) return null;
                 return (
-                  <p className="text-xs text-amber-700 dark:text-amber-400">
+                  <p className="text-xs text-accent">
                     {size.width}×{size.height} piksel — broşürde bulanık çıkar.
                   </p>
                 );
@@ -260,19 +257,19 @@ export function Photos({
 
               <div className="flex flex-wrap gap-1">
                 {photo.isFrontExterior && (
-                  <span className="rounded bg-black/[0.06] px-1.5 py-0.5 text-[11px] dark:bg-white/10">
+                  <span className="ui-chip">
                     Ön cephe
                   </span>
                 )}
                 {photo.isVirtuallyStaged && (
-                  <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] text-amber-800 dark:text-amber-300">
+                  <span className="ui-chip ui-chip-accent">
                     Sanal döşenmiş
                   </span>
                 )}
               </div>
 
               {photo.roomLabel && (
-                <span className="truncate text-xs text-black/60 dark:text-white/60">
+                <span className="truncate text-xs text-ink-muted">
                   {photo.roomLabel}
                 </span>
               )}
@@ -311,7 +308,7 @@ export function Photos({
                 <PhotoAction action={deletePhoto} listingId={listingId} photoId={photo.id}>
                   <button
                     type="submit"
-                    className={`${iconButtonClass} text-red-600 dark:text-red-400`}
+                    className="btn-danger btn-sm px-2.5 py-1 text-[11px]"
                   >
                     Sil
                   </button>
@@ -323,13 +320,13 @@ export function Photos({
       )}
 
       {photos.length > 0 && !photos.some((photo) => photo.isFrontExterior) && (
-        <p className="rounded-md border border-black/10 bg-black/[0.03] p-3 text-xs dark:border-white/15 dark:bg-white/[0.04]">
+        <p className="ui-panel-quiet p-3 text-xs">
           Mülkün ön cephesini gösteren fotoğrafı işaretleyin. Portala giden
           setin ilk fotoğrafı o olur.
         </p>
       )}
 
-      <div className="flex flex-col gap-4 rounded-md border border-black/10 p-4 dark:border-white/15">
+      <div className="ui-panel flex flex-col gap-4">
         <input
           ref={inputRef}
           type="file"
@@ -337,9 +334,9 @@ export function Photos({
           aria-label="Fotoğraf ekle"
           accept={ACCEPTED_PHOTO_UPLOAD_TYPES.join(",")}
           onChange={(event) => addFiles(event.target.files)}
-          className="text-sm file:mr-3 file:rounded-md file:border file:border-black/15 file:bg-transparent file:px-3 file:py-1.5 file:text-sm dark:file:border-white/20 dark:file:text-white"
+          className="ui-file"
         />
-        <p className="text-xs text-black/60 dark:text-white/50">
+        <p className="text-xs text-ink-faint">
           Fotoğraf başına en fazla {MAX_PHOTO_UPLOAD_MB} MB.
         </p>
 
@@ -348,9 +345,9 @@ export function Photos({
             {pending.map((item) => (
               <li
                 key={item.key}
-                className="flex gap-3 border-t border-black/10 pt-4 dark:border-white/15"
+                className="flex gap-3 border-t border-line pt-4"
               >
-                <div className="h-20 w-20 shrink-0 overflow-hidden rounded bg-black/[0.03] dark:bg-white/[0.04]">
+                <div className="h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-ground">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={item.previewUrl}
@@ -369,13 +366,13 @@ export function Photos({
                 </div>
 
                 <div className="flex min-w-0 flex-1 flex-col gap-2">
-                  <span className="truncate text-xs text-black/60 dark:text-white/60">
+                  <span className="truncate text-xs text-ink-muted">
                     {item.file.name}
                   </span>
 
                   {item.pixels &&
                     isPrintTooSmall(item.pixels.width, item.pixels.height) && (
-                      <p className="text-xs text-amber-700 dark:text-amber-400">
+                      <p className="text-xs text-accent">
                         Bu fotoğraf {item.pixels.width}×{item.pixels.height}{" "}
                         piksel. Broşürde ve portal setinde bulanık çıkar —
                         uzun kenarı en az {PHOTO_MIN_EDGE} piksel olan
@@ -390,8 +387,9 @@ export function Photos({
                     <span className="text-xs font-medium">
                       Sanal döşeme?
                     </span>
-                    <label className="flex items-center gap-1 text-xs">
+                    <label className="flex cursor-pointer items-center gap-1.5 text-xs">
                       <input
+                        className="ui-check h-3.5 w-3.5"
                         type="radio"
                         name={`staged-${item.key}`}
                         checked={item.staged === "no"}
@@ -399,8 +397,9 @@ export function Photos({
                       />
                       Hayır
                     </label>
-                    <label className="flex items-center gap-1 text-xs">
+                    <label className="flex cursor-pointer items-center gap-1.5 text-xs">
                       <input
+                        className="ui-check h-3.5 w-3.5"
                         type="radio"
                         name={`staged-${item.key}`}
                         checked={item.staged === "yes"}
@@ -409,7 +408,7 @@ export function Photos({
                       Evet
                     </label>
                     {item.staged === null && (
-                      <span className="text-xs text-black/60 dark:text-white/50">
+                      <span className="text-xs text-ink-faint">
                         Yüklemeden önce gerekli
                       </span>
                     )}
@@ -446,33 +445,33 @@ export function Photos({
               type="button"
               onClick={upload}
               disabled={busy || unanswered > 0}
-              className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
+              className="btn-primary"
             >
               {busy ? "Yükleniyor…" : `${pending.length} fotoğrafı yükle`}
             </button>
             {unanswered > 0 && (
-              <span className="text-xs text-black/60 dark:text-white/60">
+              <span className="text-xs text-ink-muted">
                 {/* K6: no plural branch needed — Turkish does not inflect a
                     noun after a number. */}
                 {unanswered} fotoğraf için sanal döşeme sorusu yanıtlanmadı.
               </span>
             )}
             {progress && (
-              <span className="text-xs text-black/60 dark:text-white/60">
+              <span className="text-xs text-ink-muted">
                 {progress}
               </span>
             )}
           </div>
         )}
 
-        <p className="text-xs text-black/60 dark:text-white/50">
+        <p className="text-xs text-ink-faint">
           Bir fotoğrafı üçüncü bir taraf sanal olarak döşediyse bunu belirtin.
           Döşenmiş fotoğraflar pazarlama çıktılarının hepsinde etiketlenir ve
           ilan metnine bir satır eklenir.
         </p>
 
         {error && (
-          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+          <p role="alert" className="ui-error">
             {error}
           </p>
         )}

@@ -7,15 +7,23 @@ export default function AuthLayout({
 }) {
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-8 p-6">
-      <div className="w-full max-w-sm">{children}</div>
+      {/* The wordmark is the one place the shop window's face appears before
+          sign-in, so the two sides of the door match. */}
+      <Link
+        href="/"
+        className="font-serif text-lg tracking-tight text-ink transition-opacity duration-150 hover:opacity-80"
+      >
+        Listing&nbsp;Suite
+      </Link>
+      <div className="ui-panel w-full max-w-sm p-6 sm:p-7">{children}</div>
 
       {/* Reachable before signing up, which is when someone actually wants to
           read them. */}
-      <nav className="flex gap-4 text-xs text-black/60 dark:text-white/50">
-        <Link href="/terms" className="underline underline-offset-4">
+      <nav className="flex gap-5 text-xs text-ink-faint">
+        <Link href="/terms" className="ui-link">
           Kullanım şartları
         </Link>
-        <Link href="/privacy" className="underline underline-offset-4">
+        <Link href="/privacy" className="ui-link">
           Gizlilik
         </Link>
       </nav>

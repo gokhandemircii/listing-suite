@@ -18,6 +18,18 @@ import { createClient } from "@/lib/supabase/server";
  * exist, so letting someone reach the listing form without them only moves the
  * failure somewhere harder to explain.
  */
+/** Nav items share one shape, so no screen's link looks like a different control. */
+function NavLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Link
+      href={href}
+      className="shrink-0 text-[13px] whitespace-nowrap text-ink-muted transition-colors duration-150 hover:text-ink"
+    >
+      {children}
+    </Link>
+  );
+}
+
 export default async function AppLayout({
   children,
 }: {
@@ -40,43 +52,47 @@ export default async function AppLayout({
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
-      {/* Wraps on a phone. On one line it ran off a 375px screen and took
-          Sign out with it — there was no way to sign out on mobile. */}
-      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-black/10 px-4 py-3 sm:px-6 dark:border-white/15">
-        <nav className="flex flex-wrap items-center gap-x-4 gap-y-1 sm:gap-x-6">
-          <Link href="/listings" className="text-sm font-semibold tracking-tight">
-            Listing Suite
-          </Link>
-          <Link
-            href="/brand"
-            className="text-sm text-black/60 hover:text-black dark:text-white/60 dark:hover:text-white"
-          >
-            Marka
-          </Link>
-          <Link
-            href="/settings/billing"
-            className="text-sm text-black/60 hover:text-black dark:text-white/60 dark:hover:text-white"
-          >
-            Abonelik
-          </Link>
-          <Link
-            href="/settings/disclosure"
-            className="text-sm text-black/60 hover:text-black dark:text-white/60 dark:hover:text-white"
-          >
-            Zorunlu bilgiler
-          </Link>
-        </nav>
-        <div className="flex min-w-0 items-center gap-4">
-          {typeof email === "string" && (
-            <span className="hidden max-w-[16rem] truncate text-sm text-black/60 sm:inline dark:text-white/60">
-              {email}
-            </span>
-          )}
-          <form action={signOut}>
-            <button type="submit" className="text-sm underline underline-offset-4">
-              Çıkış yap
-            </button>
-          </form>
+      {/* Two rows on a phone, one on a desktop. Wrapping the links into the
+          same row as Sign out used to push it off a 375px screen, leaving no
+          way to sign out on mobile; here the identity row is never crowded
+          and the links scroll sideways instead of stacking. */}
+      <header className="sticky top-0 z-20 border-b border-line bg-ground/85 backdrop-blur-sm">
+        <div className="mx-auto w-full max-w-5xl px-6">
+          <div className="flex items-center justify-between gap-4 py-3.5">
+            <Link
+              href="/listings"
+              className="font-serif text-[15px] tracking-tight text-ink"
+            >
+              Listing&nbsp;Suite
+            </Link>
+
+            <nav className="hidden items-center gap-7 sm:flex">
+              <NavLink href="/listings">İlanlar</NavLink>
+              <NavLink href="/brand">Marka</NavLink>
+              <NavLink href="/settings/billing">Abonelik</NavLink>
+              <NavLink href="/settings/disclosure">Zorunlu bilgiler</NavLink>
+            </nav>
+
+            <div className="flex min-w-0 items-center gap-4">
+              {typeof email === "string" && (
+                <span className="hidden max-w-[16rem] truncate text-[13px] text-ink-faint lg:inline">
+                  {email}
+                </span>
+              )}
+              <form action={signOut}>
+                <button type="submit" className="btn-quiet text-[13px]">
+                  Çıkış yap
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <nav className="-mx-6 flex items-center gap-6 overflow-x-auto px-6 pb-3 sm:hidden [&::-webkit-scrollbar]:hidden">
+            <NavLink href="/listings">İlanlar</NavLink>
+            <NavLink href="/brand">Marka</NavLink>
+            <NavLink href="/settings/billing">Abonelik</NavLink>
+            <NavLink href="/settings/disclosure">Zorunlu bilgiler</NavLink>
+          </nav>
         </div>
       </header>
       <div className="flex flex-1 flex-col">{children}</div>

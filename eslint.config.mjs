@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Agent skill packages vendored into the repo by `npx skills add`. Their
+    // JavaScript is not ours and not shipped; linting it only buries our own
+    // findings under a few hundred of theirs.
+    ".agents/**",
+    ".claude/skills/**",
   ]),
 ]);
 

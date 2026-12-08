@@ -10,8 +10,7 @@ import { saveDisclosure, type DisclosureState } from "./actions";
 const initialState: DisclosureState = { error: null, saved: false };
 
 const fieldClass =
-  "w-full rounded-md border border-black/15 bg-transparent px-3 py-2 text-sm " +
-  "outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50";
+  "ui-field";
 
 type Props = {
   countryCode: string;
@@ -57,18 +56,22 @@ export function DisclosureForm({
       <input type="hidden" name="countryCode" value={countryCode} />
 
       {templateFields && (
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm font-medium">Nasıl dolduracaksınız</legend>
-          <label className="flex items-center gap-2 text-sm">
+        <fieldset className="ui-panel flex flex-col gap-2.5 p-5 sm:p-6">
+          <legend className="ui-section-title float-left mb-4 w-full">
+            Nasıl dolduracaksınız
+          </legend>
+          <label className="flex cursor-pointer items-center gap-2.5 text-sm">
             <input
+              className="ui-check"
               type="radio"
               checked={mode === "template"}
               onChange={() => setMode("template")}
             />
             {countryName} formunu kullan
           </label>
-          <label className="flex items-center gap-2 text-sm">
+          <label className="flex cursor-pointer items-center gap-2.5 text-sm">
             <input
+              className="ui-check"
               type="radio"
               checked={mode === "free_text"}
               onChange={() => setMode("free_text")}
@@ -79,13 +82,13 @@ export function DisclosureForm({
       )}
 
       {mode === "template" && templateFields ? (
-        <div className="flex flex-col gap-4">
+        <div className="ui-panel flex flex-col gap-5 p-5 sm:p-6">
           {templateFields.map((field) => (
-            <div key={field.key} className="flex flex-col gap-1.5">
-              <label htmlFor={field.key} className="text-sm font-medium">
+            <div key={field.key}>
+              <label htmlFor={field.key} className="ui-label">
                 {field.label}
                 {!field.required && (
-                  <span className="font-normal text-black/60 dark:text-white/50">
+                  <span className="ui-optional">
                     {" "}
                     (isteğe bağlı)
                   </span>
@@ -106,7 +109,7 @@ export function DisclosureForm({
                 className={fieldClass}
               />
               {field.hint && (
-                <p className="text-xs text-black/60 dark:text-white/50">
+                <p className="mt-1.5 text-xs text-ink-faint">
                   {field.hint}
                 </p>
               )}
@@ -114,8 +117,8 @@ export function DisclosureForm({
           ))}
         </div>
       ) : (
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="freeText" className="text-sm font-medium">
+        <div className="ui-panel p-5 sm:p-6">
+          <label htmlFor="freeText" className="ui-label">
             Zorunlu bilgi bloğunuz
           </label>
           <textarea
@@ -127,30 +130,30 @@ export function DisclosureForm({
             onChange={(event) => setFreeText(event.target.value)}
             className={`${fieldClass} font-mono`}
           />
-          <p className="text-xs text-black/60 dark:text-white/50">
+          <p className="mt-2 text-xs text-ink-faint">
             Pazarınızın yayımlamanızı beklediği her şey — firma adı, yetki belgesi
             veya sicil numaraları, aklınıza gelen diğer bilgiler. Her satıra bir madde.
           </p>
         </div>
       )}
 
-      <div className="flex flex-col gap-1.5">
-        <span className="text-sm font-medium">Önizleme</span>
-        <pre className="min-h-24 whitespace-pre-wrap rounded-md border border-black/10 bg-black/[0.03] p-3 text-sm dark:border-white/15 dark:bg-white/[0.04]">
+      <div className="flex flex-col gap-2">
+        <span className="ui-hint">Önizleme</span>
+        <pre className="ui-readout min-h-24">
           {preview || "Henüz bir şey yok."}
         </pre>
-        <p className="text-xs text-black/60 dark:text-white/50">
+        <p className="text-xs text-ink-faint">
           Her çıktının altına, burada göründüğü hâliyle birebir basılır.
         </p>
       </div>
 
       {state.error && (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="ui-error">
           {state.error}
         </p>
       )}
       {state.saved && !state.error && (
-        <p role="status" className="text-sm text-green-700 dark:text-green-400">
+        <p role="status" className="text-sm text-ink-muted">
           Kaydedildi.
         </p>
       )}
@@ -158,9 +161,9 @@ export function DisclosureForm({
       <button
         type="submit"
         disabled={pending}
-        className="self-start rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
+        className={`btn-primary self-start${pending ? " is-busy" : ""}`}
       >
-        {pending ? "Kaydediliyor…" : "Kaydet"}
+        Kaydet
       </button>
     </form>
   );

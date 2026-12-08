@@ -9,10 +9,10 @@ export const metadata = { title: "Hesabınızı kurun" };
 export default function OnboardingPage() {
   return (
     <>
-      <h1 className="mb-2 text-xl font-semibold tracking-tight">
+      <h1 className="mb-2 ui-title">
         Hesabınızı kurun
       </h1>
-      <p className="mb-6 text-sm text-black/60 dark:text-white/60">
+      <p className="ui-sub mb-6">
         İlan oluşturmaya başlamadan önce birkaç bilgiye ihtiyacımız var.
       </p>
       {/* Named and ordered in Turkish at render time; the generated lists stay

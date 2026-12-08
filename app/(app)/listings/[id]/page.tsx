@@ -1,6 +1,11 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { COUNTRIES } from "@/lib/geo/countries";
+import {
+  LISTING_STATUS_LABELS,
+  type ListingStatus,
+} from "@/lib/listings/form";
 import { countryOptions, currencyOptions } from "@/lib/geo/display";
 import { CURRENCIES } from "@/lib/money/currencies";
 import { systemLines } from "@/lib/ai/system-lines";
@@ -97,15 +102,42 @@ export default async function ListingPage({
   });
 
   return (
-    <main className="mx-auto w-full max-w-3xl p-6">
-      <h1 className="text-xl font-semibold tracking-tight">
-        {listing.address_line}
-      </h1>
-      <p className="mt-2 text-sm text-black/60 dark:text-white/60">
-        {listing.locality}
-      </p>
+    <main className="ui-page max-w-3xl">
+      <Link
+        href="/listings"
+        className="text-[13px] text-ink-faint transition-colors duration-150 hover:text-ink"
+      >
+        ← İlanlar
+      </Link>
 
-      <div className="mt-8">
+      <div className="mt-5 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+        <div>
+          <h1 className="ui-title">{listing.address_line}</h1>
+          <p className="ui-sub mt-1.5">{listing.locality}</p>
+        </div>
+        <div className="flex items-center gap-3">
+          <span
+            className={
+              listing.status === "active"
+                ? "ui-chip ui-chip-accent"
+                : "ui-chip"
+            }
+          >
+            {LISTING_STATUS_LABELS[listing.status as ListingStatus] ??
+              listing.status}
+          </span>
+          {listing.status !== "draft" && (
+            <a
+              href={`/p/${listing.slug}`}
+              className="ui-link text-[13px] text-ink-muted"
+            >
+              Mülk sayfası
+            </a>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-10">
         <ListingForm
           mode="edit"
           listingId={listing.id}
@@ -118,15 +150,19 @@ export default async function ListingPage({
         />
       </div>
 
-      <div className="mt-12 border-t border-black/10 pt-10 dark:border-white/15">
+      <div className="mt-14 border-t border-line pt-12">
         <Photos listingId={listing.id} photos={photos} />
       </div>
 
-      <div className="mt-12 border-t border-black/10 pt-10 dark:border-white/15">
-        <PhotoSets listingId={listing.id} photos={photos} />
-      </div>
+      {/* The section draws nothing without photographs, and an empty band
+          between two rules reads as something that failed to load. */}
+      {photos.length > 0 && (
+        <div className="mt-14 border-t border-line pt-12">
+          <PhotoSets listingId={listing.id} photos={photos} />
+        </div>
+      )}
 
-      <div className="mt-12 border-t border-black/10 pt-10 dark:border-white/15">
+      <div className="mt-14 border-t border-line pt-12">
         <Outputs
           listingId={listing.id}
           saved={savedOutputs}
@@ -135,7 +171,7 @@ export default async function ListingPage({
         />
       </div>
 
-      <div className="mt-12 border-t border-black/10 pt-10 dark:border-white/15">
+      <div className="mt-14 border-t border-line pt-12">
         <EnglishOutputs
           listingId={listing.id}
           turkish={savedOutputs}
@@ -144,13 +180,13 @@ export default async function ListingPage({
         />
       </div>
 
-      <div className="mt-12 border-t border-black/10 pt-10 dark:border-white/15">
+      <div className="mt-14 border-t border-line pt-12">
         <FlyerLinks listingId={listing.id} />
       </div>
 
-      <div className="mt-12 border-t border-black/10 pt-6 dark:border-white/15">
+      <div className="mt-14 border-t border-line pt-10">
         <DeleteListing listingId={listing.id} address={listing.address_line} />
-        <p className="mt-2 text-xs text-black/60 dark:text-white/50">
+        <p className="mt-2 text-xs text-ink-faint">
           İlanı ve ondan üretilen her şeyi siler.
         </p>
       </div>

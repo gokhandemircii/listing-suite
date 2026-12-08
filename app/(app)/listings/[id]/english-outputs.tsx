@@ -18,9 +18,7 @@ const EMPTY_OUTPUTS_STATE: OutputsState = {
   previewReason: null,
 };
 
-const smallButton =
-  "rounded-md border border-black/15 px-3 py-1.5 text-xs hover:border-black/40 " +
-  "disabled:opacity-40 dark:border-white/20 dark:hover:border-white/50";
+const smallButton = "btn btn-sm";
 
 /**
  * The English half of the outputs (A16.13).
@@ -60,8 +58,8 @@ export function EnglishOutputs({
     <section className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold">İngilizce çıktılar</h2>
-          <p className="mt-1 text-xs text-black/60 dark:text-white/50">
+          <h2 className="ui-section-title">İngilizce çıktılar</h2>
+          <p className="ui-sub mt-1.5 max-w-prose">
             Türkçe metinden çevrilir, onun söylemediğini söyleyemez. Türkiye’de
             Türkçe okumayan alıcı ve kiracılar için.
           </p>
@@ -84,20 +82,20 @@ export function EnglishOutputs({
       </div>
 
       {translatable.length === 0 && (
-        <p className="text-sm text-black/60 dark:text-white/60">
+        <p className="text-sm text-ink-muted">
           Önce Türkçe çıktıları üretin; İngilizce onlardan çevrilir.
         </p>
       )}
 
       {state.error && (
         <div className="flex flex-col gap-2">
-          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+          <p role="alert" className="ui-error">
             {state.error}
           </p>
           {state.needsDisclosure && (
             <Link
               href="/settings/disclosure"
-              className="self-start text-sm underline underline-offset-4"
+              className="ui-link self-start text-sm"
             >
               Zorunlu bilgi bloğunuzu tanımlayın
             </Link>
@@ -106,7 +104,7 @@ export function EnglishOutputs({
       )}
 
       {state.failures.length > 0 && (
-        <div className="rounded-md border border-amber-500/40 bg-amber-500/[0.06] p-3 text-sm">
+        <div className="ui-notice">
           <p className="font-medium">Bunlar çevrilemedi:</p>
           <ul className="mt-1 list-disc pl-5">
             {state.failures.map((entry) => (
@@ -115,7 +113,7 @@ export function EnglishOutputs({
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-xs text-black/60 dark:text-white/60">
+          <p className="mt-2 text-xs text-ink-muted">
             Türkçe metinler olduğu gibi duruyor. Bunları tek tek yeniden deneyin.
           </p>
         </div>
@@ -173,16 +171,16 @@ function EnglishCard({
   }
 
   return (
-    <div className="rounded-md border border-black/10 p-4 dark:border-white/15">
+    <div className="ui-panel">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-sm font-medium">{spec.label}</h3>
-        <span className="text-xs text-black/60 dark:text-white/50">
+        <span className="text-xs text-ink-faint">
           {saved ? `Sürüm ${saved.version}` : "Henüz çevrilmedi"}
         </span>
       </div>
 
       {state.error && (
-        <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="mt-3 ui-error">
           {state.error}
         </p>
       )}
@@ -192,8 +190,8 @@ function EnglishCard({
           <EnglishBody saved={saved} />
 
           {suffix !== "" && (
-            <div className="rounded-md border border-dashed border-black/15 p-3 dark:border-white/20">
-              <p className="text-xs text-black/60 dark:text-white/50">
+            <div className="rounded-lg border border-dashed border-line bg-ground/60 p-3">
+              <p className="text-xs text-ink-faint">
                 Her çıktının altına eklenir, kopyaladığınızda da dahil olur:
               </p>
               <pre className="mt-1 whitespace-pre-wrap text-xs">{suffix}</pre>
@@ -201,7 +199,7 @@ function EnglishCard({
           )}
 
           {saved.needsAttention && saved.attentionNote !== null && (
-            <p className="rounded-md border border-amber-500/40 bg-amber-500/[0.06] p-3 text-sm">
+            <p className="ui-notice">
               {saved.attentionNote}
             </p>
           )}
@@ -227,9 +225,7 @@ function EnglishCard({
 function EnglishBody({ saved }: { saved: SavedOutput }) {
   const { content } = saved;
 
-  const frame =
-    "whitespace-pre-wrap rounded-md border border-black/10 bg-black/[0.03] p-3 " +
-    "text-sm dark:border-white/15 dark:bg-white/[0.04]";
+  const frame = "ui-readout";
 
   if (content.variants) {
     return (
@@ -249,13 +245,13 @@ function EnglishBody({ saved }: { saved: SavedOutput }) {
         {content.beats.map((beat, index) => (
           <li
             key={index}
-            className="rounded-md border border-black/10 p-3 text-sm dark:border-white/15"
+            className="rounded-lg border border-line p-3 text-sm"
           >
-            <p className="text-xs uppercase tracking-wide text-black/60 dark:text-white/60">
+            <p className="text-[11px] font-medium tracking-[0.12em] text-ink-faint uppercase">
               Shot
             </p>
             <p>{beat.shot}</p>
-            <p className="mt-2 text-xs uppercase tracking-wide text-black/60 dark:text-white/60">
+            <p className="mt-2.5 text-[11px] font-medium tracking-[0.12em] text-ink-faint uppercase">
               Say
             </p>
             <p>{beat.say}</p>
@@ -269,7 +265,7 @@ function EnglishBody({ saved }: { saved: SavedOutput }) {
     <div className="flex flex-col gap-2">
       {content.subject && (
         <p className="text-sm">
-          <span className="text-black/60 dark:text-white/50">Subject: </span>
+          <span className="text-ink-faint">Subject: </span>
           {content.subject}
         </p>
       )}

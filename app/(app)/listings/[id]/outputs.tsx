@@ -34,9 +34,7 @@ const EMPTY_OUTPUTS_STATE: OutputsState = {
   previewReason: null,
 };
 
-const smallButton =
-  "rounded-md border border-black/15 px-3 py-1.5 text-xs hover:border-black/40 " +
-  "disabled:opacity-40 dark:border-white/20 dark:hover:border-white/50";
+const smallButton = "btn btn-sm";
 
 export function Outputs({
   listingId,
@@ -62,8 +60,8 @@ export function Outputs({
     <section className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold">Çıktılar</h2>
-          <p className="mt-1 text-xs text-black/60 dark:text-white/50">
+          <h2 className="ui-section-title">Çıktılar</h2>
+          <p className="ui-sub mt-1.5 max-w-prose">
             Yalnızca yukarıdaki bilgilerden yazıldı, başka hiçbir şeyden değil.
             Yayımlamadan önce gözden geçirin.
           </p>
@@ -74,7 +72,7 @@ export function Outputs({
           <button
             type="submit"
             disabled={generating}
-            className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
+            className="btn-primary"
           >
             {generating
               ? "Yazılıyor…"
@@ -87,13 +85,13 @@ export function Outputs({
 
       {state.error && (
         <div className="flex flex-col gap-2">
-          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+          <p role="alert" className="ui-error">
             {state.error}
           </p>
           {state.needsDisclosure && (
             <Link
               href="/settings/disclosure"
-              className="self-start text-sm underline underline-offset-4"
+              className="ui-link self-start text-sm"
             >
               Zorunlu bilgi bloğunuzu tanımlayın
             </Link>
@@ -102,7 +100,7 @@ export function Outputs({
       )}
 
       {state.failures.length > 0 && (
-        <div className="rounded-md border border-amber-500/40 bg-amber-500/[0.06] p-3 text-sm">
+        <div className="ui-notice">
           <p className="font-medium">Bunlar üretilemedi:</p>
           <ul className="mt-1 list-disc pl-5">
             {state.failures.map((entry) => (
@@ -111,7 +109,7 @@ export function Outputs({
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-xs text-black/60 dark:text-white/60">
+          <p className="mt-2 text-xs text-ink-muted">
             {state.previewReason === "unreachable"
               ? "Hiçbiri yazılamadı. Birazdan tekrar deneyin."
               : "Diğerleri yazıldı. Bunları tek tek yeniden deneyin."}
@@ -120,16 +118,16 @@ export function Outputs({
       )}
 
       {state.preview.length > 0 && (
-        <div className="flex flex-col gap-4 rounded-md border border-black/15 p-4 dark:border-white/20">
-          <p className="text-xs text-black/60 dark:text-white/50">
+        <div className="ui-panel flex flex-col gap-4">
+          <p className="text-xs text-ink-faint">
             {state.previewReason === "unreachable"
               ? TEMPLATE_FALLBACK_NOTICE
               : TEMPLATE_MODE_NOTICE}
           </p>
           {state.preview.map((entry) => (
             <div key={entry.type} className="flex flex-col gap-1">
-              <h3 className="text-sm font-semibold">{entry.label}</h3>
-              <pre className="whitespace-pre-wrap font-sans text-sm text-black/80 dark:text-white/80">
+              <h3 className="ui-section-title">{entry.label}</h3>
+              <pre className="ui-readout">
                 {entry.body}
               </pre>
             </div>
@@ -217,14 +215,14 @@ function OutputCard({
   }
 
   return (
-    <div className="rounded-md border border-black/10 p-4 dark:border-white/15">
+    <div className="ui-panel">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-sm font-medium">{spec.label}</h3>
-        <span className="text-xs text-black/60 dark:text-white/50">
+        <span className="text-xs text-ink-faint">
           {saved ? `Sürüm ${saved.version}` : "Henüz yazılmadı"}
         </span>
       </div>
-      <p className="mt-1 text-xs text-black/60 dark:text-white/50">{spec.hint}</p>
+      <p className="ui-sub mt-1.5 max-w-prose">{spec.hint}</p>
 
       {!saved && (
         <form action={regenerateAction} className="mt-3">
@@ -238,13 +236,13 @@ function OutputCard({
 
       {regenerateState.error && (
         <div className="mt-3 flex flex-col gap-2">
-          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+          <p role="alert" className="ui-error">
             {regenerateState.error}
           </p>
           {regenerateState.needsDisclosure && (
             <Link
               href="/settings/disclosure"
-              className="self-start text-sm underline underline-offset-4"
+              className="ui-link self-start text-sm"
             >
               Zorunlu bilgi bloğunuzu tanımlayın
             </Link>
@@ -257,8 +255,8 @@ function OutputCard({
           <OutputBody saved={saved} marked={marked} />
 
           {suffix !== "" && (
-            <div className="rounded-md border border-dashed border-black/15 p-3 dark:border-white/20">
-              <p className="text-xs text-black/60 dark:text-white/50">
+            <div className="rounded-lg border border-dashed border-line bg-ground/60 p-3">
+              <p className="text-xs text-ink-faint">
                 Her çıktının altına eklenir, kopyaladığınızda da dahil olur:
               </p>
               <pre className="mt-1 whitespace-pre-wrap text-xs">{suffix}</pre>
@@ -266,7 +264,7 @@ function OutputCard({
           )}
 
           {marked && (
-            <div className="flex flex-col gap-2 rounded-md border border-amber-500/40 bg-amber-500/[0.06] p-3">
+            <div className="ui-notice flex flex-col gap-2">
               <p className="text-sm">{saved.attentionNote}</p>
               <div className="flex flex-wrap items-center gap-3">
                 <button
@@ -284,7 +282,7 @@ function OutputCard({
                   </button>
                 </form>
                 {saved.attentionPointsAtListing && (
-                  <span className="text-xs text-black/60 dark:text-white/60">
+                  <span className="text-xs text-ink-muted">
                     İlan bilgileri bu sayfanın üst kısmında.
                   </span>
                 )}
@@ -293,7 +291,7 @@ function OutputCard({
           )}
 
           {editState.error && (
-            <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+            <p role="alert" className="ui-error">
               {editState.error}
             </p>
           )}
@@ -322,11 +320,11 @@ function OutputCard({
                 {regenerating ? "Yazılıyor…" : "Yeniden yaz"}
               </button>
             </form>
-            <span className="text-xs text-black/60 dark:text-white/50">
+            <span className="text-xs text-ink-faint">
               Yayımlanan hâliyle {limit} karakterin {published} tanesi
             </span>
             {over > 0 && (
-              <span role="status" className="text-xs text-amber-700 dark:text-amber-400">
+              <span role="status" className="text-xs text-accent">
                 Yukarıdaki satırlarla birlikte sınırı {over} karakter aşıyor. Sığması için yeniden yazdırın.
               </span>
             )}
@@ -343,24 +341,24 @@ function OutputCard({
             rows={10}
             defaultValue={saved.content.body}
             maxLength={8000}
-            className="w-full rounded-md border border-black/15 bg-transparent p-3 text-sm outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50"
+            className="ui-field"
           />
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="submit"
               disabled={savingEdit}
-              className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
+              className="btn-primary"
             >
               {savingEdit ? "Kaydediliyor…" : "Kaydet"}
             </button>
             <button
               type="button"
               onClick={() => setEditing(false)}
-              className="text-sm underline underline-offset-4"
+              className="text-sm ui-link"
             >
               Vazgeç
             </button>
-            <span className="text-xs text-black/60 dark:text-white/50">
+            <span className="text-xs text-ink-faint">
               Kaydetmek önceki sürümü silmez.
             </span>
           </div>
@@ -385,7 +383,7 @@ function OutputBody({
         segment.flagged ? (
           <mark
             key={index}
-            className="rounded bg-amber-200/70 px-0.5 dark:bg-amber-400/30 dark:text-white"
+            className="ui-mark"
           >
             {segment.text}
           </mark>
@@ -397,9 +395,7 @@ function OutputBody({
       <>{value}</>
     );
 
-  const frame =
-    "whitespace-pre-wrap rounded-md border border-black/10 bg-black/[0.03] p-3 " +
-    "text-sm dark:border-white/15 dark:bg-white/[0.04]";
+  const frame = "ui-readout";
 
   if (content.variants) {
     return (
@@ -419,13 +415,13 @@ function OutputBody({
         {content.beats.map((beat, index) => (
           <li
             key={index}
-            className="rounded-md border border-black/10 p-3 text-sm dark:border-white/15"
+            className="rounded-lg border border-line p-3 text-sm"
           >
-            <p className="text-xs uppercase tracking-wide text-black/60 dark:text-white/60">
+            <p className="text-[11px] font-medium tracking-[0.12em] text-ink-faint uppercase">
               Shot
             </p>
             <p>{beat.shot}</p>
-            <p className="mt-2 text-xs uppercase tracking-wide text-black/60 dark:text-white/60">
+            <p className="mt-2.5 text-[11px] font-medium tracking-[0.12em] text-ink-faint uppercase">
               Say
             </p>
             <p>{text(beat.say)}</p>
@@ -439,7 +435,7 @@ function OutputBody({
     <div className="flex flex-col gap-2">
       {content.subject && (
         <p className="text-sm">
-          <span className="text-black/60 dark:text-white/50">Subject: </span>
+          <span className="text-ink-faint">Subject: </span>
           {text(content.subject)}
         </p>
       )}

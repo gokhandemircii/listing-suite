@@ -25,8 +25,8 @@ export function PhotoSets({
   return (
     <section className="flex flex-col gap-4">
       <div>
-        <h2 className="text-sm font-semibold">Foto setleri</h2>
-        <p className="mt-1 text-xs text-black/60 dark:text-white/50">
+        <h2 className="ui-section-title">Foto setleri</h2>
+        <p className="ui-sub mt-1.5 max-w-prose">
           Aynı fotoğraflar, iki ayrı şekilde hazırlanmış. Hiçbirine rötuş yapılmaz.
         </p>
       </div>
@@ -53,7 +53,7 @@ export function PhotoSets({
       </div>
 
       {staged > 0 && (
-        <p className="rounded-md border border-black/10 bg-black/[0.03] p-3 text-xs dark:border-white/15 dark:bg-white/[0.04]">
+        <p className="ui-panel-quiet p-3 text-xs">
           Sanal döşenmiş fotoğraflarla ilgili bir satır, bu ilanın her metninin
           altına basılır.
         </p>
@@ -76,14 +76,14 @@ function SetColumn({
   hint: string;
 }) {
   return (
-    <div className="rounded-md border border-black/10 p-4 dark:border-white/15">
+    <div className="ui-panel">
       <h3 className="text-sm font-medium">{title}</h3>
-      <p className="mt-1 text-xs text-black/60 dark:text-white/50">{hint}</p>
+      <p className="ui-sub mt-1.5 max-w-prose">{hint}</p>
 
       <ol className="mt-3 flex flex-col gap-1">
         {photos.map((photo, index) => (
           <li key={photo.id} className="flex items-center justify-between gap-2">
-            <span className="truncate text-xs text-black/60 dark:text-white/60">
+            <span className="truncate text-xs text-ink-muted">
               {photoFileName(set, index + 1, photo.roomLabel)}
               {photo.isFrontExterior && " · ön cephe"}
               {set === "marketing" && photo.isVirtuallyStaged && " · etiketli"}
@@ -91,7 +91,7 @@ function SetColumn({
             <a
               href={`/api/export/photo?listing=${listingId}&photo=${photo.id}&set=${set}`}
               download
-              className="shrink-0 text-xs underline underline-offset-4"
+              className="shrink-0 text-xs ui-link"
             >
               İndir
             </a>

@@ -9,8 +9,7 @@ import { joinWaitlist, type WaitlistState } from "./actions";
 const initialState: WaitlistState = { error: null, joined: false };
 
 const fieldClass =
-  "w-full rounded-md border border-black/15 bg-transparent px-3 py-2 text-sm " +
-  "outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50";
+  "ui-field";
 
 /** Country names come from the server; see the note in ListingForm. */
 export function WaitlistForm({ countries }: { countries: readonly NamedOption[] }) {
@@ -27,7 +26,7 @@ export function WaitlistForm({ countries }: { countries: readonly NamedOption[] 
   return (
     <form action={formAction} className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="email" className="text-sm font-medium">
+        <label htmlFor="email" className="ui-label">
           E-posta
         </label>
         <input
@@ -41,9 +40,9 @@ export function WaitlistForm({ countries }: { countries: readonly NamedOption[] 
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="countryCode" className="text-sm font-medium">
+        <label htmlFor="countryCode" className="ui-label">
           Çalıştığınız ülke{" "}
-          <span className="font-normal text-black/60 dark:text-white/50">
+          <span className="ui-optional">
             (isteğe bağlı)
           </span>
         </label>
@@ -58,9 +57,9 @@ export function WaitlistForm({ countries }: { countries: readonly NamedOption[] 
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="note" className="text-sm font-medium">
+        <label htmlFor="note" className="ui-label">
           Bilmemizi istediğiniz bir şey{" "}
-          <span className="font-normal text-black/60 dark:text-white/50">
+          <span className="ui-optional">
             (isteğe bağlı)
           </span>
         </label>
@@ -74,7 +73,7 @@ export function WaitlistForm({ countries }: { countries: readonly NamedOption[] 
       </div>
 
       {state.error && (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="ui-error">
           {state.error}
         </p>
       )}
@@ -82,7 +81,7 @@ export function WaitlistForm({ countries }: { countries: readonly NamedOption[] 
       <button
         type="submit"
         disabled={pending}
-        className="rounded-md bg-foreground px-3 py-2 text-sm font-medium text-background disabled:opacity-50"
+        className="btn-primary btn-sm"
       >
         {pending ? "Ekleniyor…" : "Bekleme listesine katıl"}
       </button>

@@ -32,14 +32,14 @@ export default async function NewListingPage() {
     agent.unit_preference === "imperial" ? "imperial" : "metric";
 
   return (
-    <main className="mx-auto w-full max-w-3xl p-6">
-      <h1 className="text-xl font-semibold tracking-tight">Yeni ilan</h1>
-      <p className="mt-2 text-sm text-black/60 dark:text-white/60">
+    <main className="ui-page max-w-3xl">
+      <h1 className="ui-title">Yeni ilan</h1>
+      <p className="ui-sub mt-2 max-w-prose">
         Bir kez girin. Yayımlayacağınız her şey buradakilerden yazılır; eksik
         bıraktığınız hiçbir şey metinde geçmez.
       </p>
 
-      <div className="mt-8">
+      <div className="mt-10">
         <ListingForm
           mode="create"
           catalog={catalog}

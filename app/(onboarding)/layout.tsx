@@ -29,8 +29,11 @@ export default async function OnboardingLayout({
   if (agent) redirect("/listings");
 
   return (
-    <main className="flex flex-1 items-center justify-center p-6">
-      <div className="w-full max-w-sm py-10">{children}</div>
+    <main className="flex flex-1 flex-col items-center justify-center gap-8 p-6">
+      <span className="font-serif text-lg tracking-tight text-ink">
+        Listing&nbsp;Suite
+      </span>
+      <div className="ui-panel w-full max-w-sm p-6 sm:p-7">{children}</div>
     </main>
   );
 }

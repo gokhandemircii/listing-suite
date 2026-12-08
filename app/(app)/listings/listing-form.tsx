@@ -40,15 +40,15 @@ const initialState: ListingFormState = { error: null, fieldErrors: {} };
 // Width is deliberately not part of the base. Tailwind resolves two width
 // utilities on one element by stylesheet order, not by the order they are
 // written, so "w-full w-24" rendered a one-digit box at full width.
-const fieldBase =
-  "rounded-md border border-black/15 bg-transparent px-3 py-2 text-sm " +
-  "outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50";
+const fieldBase = "ui-field";
 
-const fieldClass = `w-full ${fieldBase}`;
+const fieldClass = "ui-field";
 
-const sectionClass = "flex flex-col gap-4";
+/* A form this long needs its sections to read as sections: each one is its
+   own panel, so the eye finds "Fiyat" without counting fields. */
+const sectionClass = "ui-panel flex flex-col gap-4 p-5 sm:p-6";
 
-const legendClass = "mb-1 text-sm font-semibold";
+const legendClass = "ui-section-title float-left mb-4 w-full";
 
 type FeatureState = {
   checked: boolean;
@@ -186,7 +186,7 @@ export function ListingForm({
             </select>
           </Field>
         </div>
-        <p className="text-xs text-black/60 dark:text-white/50">
+        <p className="text-xs text-ink-faint">
           Mülkün bulunduğu ülke — her zaman sizin çalıştığınız ülke olmak
           zorunda değil.
         </p>
@@ -258,7 +258,7 @@ export function ListingForm({
             />
           </Field>
         </div>
-        <p className="text-xs text-black/60 dark:text-white/50">
+        <p className="text-xs text-ink-faint">
           Toplam oda, yatak odasının yanında duruyor: birçok pazar oda sayısını
           toplam olarak verir. Sizin pazarınızda hangisi kullanılıyorsa onu doldurun.
         </p>
@@ -393,11 +393,11 @@ export function ListingForm({
       <fieldset className={sectionClass}>
         <legend className={legendClass}>
           Özellikler{" "}
-          <span className="font-normal text-black/60 dark:text-white/50">
+          <span className="ui-optional">
             ({selectedCount} seçili)
           </span>
         </legend>
-        <p className="text-xs text-black/60 dark:text-white/50">
+        <p className="text-xs text-ink-faint">
           Bu mülk hakkında yazılan her şey, burada işaretlediklerinizden gelir.
           İşaretlemediğiniz hiçbir şey metinde geçmez. Bir özellik nerede olduğunu,
           nereye kadar yayıldığını veya hangi yöne baktığını soruyorsa bunlar isteğe
@@ -407,17 +407,33 @@ export function ListingForm({
         {groups.map((group) => (
           <details
             key={group.category}
-            className="rounded-md border border-black/10 dark:border-white/15"
+            className="group rounded-lg border border-line bg-ground transition-colors duration-150 hover:border-line-strong"
           >
-            <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
-              {group.label}
-              <span className="ml-2 font-normal text-black/60 dark:text-white/50">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
+              <span>{group.label}</span>
+              <span className="tnum flex items-center gap-2 ui-optional">
                 {group.features.filter((f) => features[f.id]?.checked).length} /{" "}
                 {group.features.length}
+                <svg
+                  width="10"
+                  height="7"
+                  viewBox="0 0 12 8"
+                  fill="none"
+                  aria-hidden
+                  className="transition-transform duration-150 group-open:rotate-180"
+                >
+                  <path
+                    d="M1 1.5 6 6.5l5-5"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
               </span>
             </summary>
 
-            <div className="grid gap-3 border-t border-black/10 p-4 sm:grid-cols-2 dark:border-white/15">
+            <div className="grid gap-3 border-t border-line p-4 sm:grid-cols-2">
               {group.features.map((feature) => {
                 const current = features[feature.id];
                 if (!current) return null;
@@ -435,7 +451,7 @@ export function ListingForm({
                             [feature.id]: { ...current, checked: event.target.checked },
                           }))
                         }
-                        className="mt-0.5"
+                        className="ui-check mt-0.5"
                       />
                       <span>{feature.label}</span>
                     </label>
@@ -453,10 +469,10 @@ export function ListingForm({
                               [feature.id]: { ...current, numberValue: event.target.value },
                             }))
                           }
-                          className={`${fieldBase} w-24 py-1`}
+                          className={`${fieldBase} w-24 py-1.5`}
                           aria-label={`${feature.label} değeri`}
                         />
-                        <span className="text-xs text-black/60 dark:text-white/50">
+                        <span className="text-xs text-ink-faint">
                           {unitLabel(feature.valueUnit) || "adet"}
                         </span>
                       </div>
@@ -488,7 +504,7 @@ export function ListingForm({
                         {feature.qualifiers.map((kind) => (
                           <label
                             key={kind}
-                            className="flex items-center gap-1.5 text-xs text-black/60 dark:text-white/60"
+                            className="flex items-center gap-1.5 text-xs text-ink-muted"
                           >
                             {QUALIFIER_KIND_LABELS[kind]}
                             <select
@@ -521,7 +537,7 @@ export function ListingForm({
                     )}
 
                     {error(`feature_${feature.id}`) && (
-                      <p className="ml-6 text-xs text-red-600 dark:text-red-400">
+                      <p className="ml-6 text-xs text-danger">
                         {error(`feature_${feature.id}`)}
                       </p>
                     )}
@@ -534,20 +550,22 @@ export function ListingForm({
       </fieldset>
 
       {state.error && (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="ui-error">
           {state.error}
         </p>
       )}
 
-      <div className="flex items-center gap-4">
+      {/* A form this tall puts the save control off-screen for most of the
+          time it is being filled in. It follows instead. */}
+      <div className="sticky bottom-0 z-10 -mx-6 -mb-8 flex items-center gap-2 border-t border-line bg-ground/92 px-6 py-4 backdrop-blur-sm">
         <button
           type="submit"
           disabled={pending}
-          className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
+          className={`btn-primary${pending ? " is-busy" : ""}`}
         >
-          {pending ? "Kaydediliyor…" : mode === "create" ? "İlanı oluştur" : "Değişiklikleri kaydet"}
+          {mode === "create" ? "İlanı oluştur" : "Değişiklikleri kaydet"}
         </button>
-        <Link href="/listings" className="text-sm underline underline-offset-4">
+        <Link href="/listings" className="btn-quiet">
           Vazgeç
         </Link>
       </div>
@@ -572,11 +590,11 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={name} className="text-sm font-medium">
+    <div>
+      <label htmlFor={name} className="ui-label">
         {label}
         {optional && (
-          <span className="font-normal text-black/60 dark:text-white/50">
+          <span className="ui-optional">
             {" "}
             (isteğe bağlı)
           </span>
@@ -584,10 +602,10 @@ function Field({
       </label>
       {children}
       {hint && (
-        <p className="text-xs text-black/60 dark:text-white/50">{hint}</p>
+        <p className="text-xs text-ink-faint">{hint}</p>
       )}
       {error && (
-        <p className="text-xs text-red-600 dark:text-red-400">{error}</p>
+        <p className="text-xs text-danger">{error}</p>
       )}
     </div>
   );
