@@ -69,6 +69,7 @@ export default async function AppLayout({
             <nav className="hidden items-center gap-7 sm:flex">
               <NavLink href="/listings">İlanlar</NavLink>
               <NavLink href="/brand">Marka</NavLink>
+              <NavLink href="/settings/profile">Profil</NavLink>
               <NavLink href="/settings/billing">Abonelik</NavLink>
               <NavLink href="/settings/disclosure">Zorunlu bilgiler</NavLink>
             <NavLink href="/settings/portal">İlan uzunluğu</NavLink>
@@ -91,6 +92,7 @@ export default async function AppLayout({
           <nav className="-mx-6 flex items-center gap-6 overflow-x-auto px-6 pb-3 sm:hidden [&::-webkit-scrollbar]:hidden">
             <NavLink href="/listings">İlanlar</NavLink>
             <NavLink href="/brand">Marka</NavLink>
+            <NavLink href="/settings/profile">Profil</NavLink>
             <NavLink href="/settings/billing">Abonelik</NavLink>
             <NavLink href="/settings/disclosure">Zorunlu bilgiler</NavLink>
             <NavLink href="/settings/portal">İlan uzunluğu</NavLink>

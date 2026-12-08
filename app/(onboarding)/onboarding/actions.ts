@@ -2,36 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { z } from "zod";
 
-import { COUNTRY_CODES } from "@/lib/geo/countries";
-import { CURRENCY_CODES } from "@/lib/money/currencies";
+import {
+  agentProfileColumns,
+  readAgentProfile,
+} from "@/lib/agents/profile";
 import { createClient } from "@/lib/supabase/server";
-
-/**
- * Codes are checked against the generated lists, not just against a shape.
- * The database enforces `^[A-Z]{2}$`, which would happily accept "XX" — and an
- * unrecognised country silently falls through to the free-text disclosure
- * block (K7) instead of the template the agent expected.
- */
-const profile = z.object({
-  fullName: z.string().trim().min(1, "Adınızı ve soyadınızı girin.").max(120),
-  countryCode: z
-    .string()
-    .refine((value) => COUNTRY_CODES.has(value), "Bir ülke seçin."),
-  currencyCode: z
-    .string()
-    .refine((value) => CURRENCY_CODES.has(value), "Bir para birimi seçin."),
-  unitPreference: z.enum(["metric", "imperial"]),
-  phone: z
-    .string()
-    .trim()
-    .transform((value) => (value === "" ? null : value))
-    .refine(
-      (value) => value === null || /^\+[1-9]\d{1,14}$/.test(value),
-      "Uluslararası biçimde yazın: + ve ülke kodu ile başlasın.",
-    ),
-});
 
 export type OnboardingState = { error: string | null };
 
@@ -39,13 +15,7 @@ export async function completeOnboarding(
   _previous: OnboardingState,
   formData: FormData,
 ): Promise<OnboardingState> {
-  const parsed = profile.safeParse({
-    fullName: formData.get("fullName"),
-    countryCode: formData.get("countryCode"),
-    currencyCode: formData.get("currencyCode"),
-    unitPreference: formData.get("unitPreference"),
-    phone: formData.get("phone") ?? "",
-  });
+  const parsed = readAgentProfile(formData);
 
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Girdiğiniz bilgileri kontrol edin." };
@@ -60,11 +30,7 @@ export async function completeOnboarding(
   // policy checks the same thing, so a forged id fails twice.
   const { error } = await supabase.from("agents").insert({
     id: userId,
-    full_name: parsed.data.fullName,
-    country_code: parsed.data.countryCode,
-    currency_code: parsed.data.currencyCode,
-    unit_preference: parsed.data.unitPreference,
-    phone: parsed.data.phone,
+    ...agentProfileColumns(parsed.data),
   });
 
   if (error) {
