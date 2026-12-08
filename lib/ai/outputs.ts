@@ -1,5 +1,5 @@
 /**
- * The seven text outputs of section 7.2 — everything but the flyer, which is a
+ * The eight text outputs of section 7.2 — everything but the flyer, which is a
  * document rendered from the others rather than written.
  *
  * One place that knows, per output type: what it is called, which prompt writes
@@ -22,6 +22,7 @@ export const TEXT_OUTPUT_TYPES = [
   "email",
   "viewing_invite",
   "landing_page",
+  "whatsapp_message",
 ] as const;
 
 export type TextOutputType = (typeof TEXT_OUTPUT_TYPES)[number];
@@ -185,6 +186,17 @@ export const OUTPUT_SPECS: Readonly<Record<TextOutputType, OutputSpec>> = {
     characterLimit: 3000,
     hint: "Tek mülk sayfanızın metni.",
     parse: parseLandingPage,
+  },
+  whatsapp_message: {
+    type: "whatsapp_message",
+    label: "WhatsApp mesajı",
+    promptFile: "generation/whatsapp-message.md",
+    // Short because a chat message is read on a phone, not because any
+    // platform says so: WhatsApp's own cap is far above anything this writes.
+    // A message that needs scrolling is a message that gets skimmed.
+    characterLimit: 700,
+    hint: "Tek bir alıcıya doğrudan göndermek için.",
+    parse: plain,
   },
   viewing_invite: {
     type: "viewing_invite",

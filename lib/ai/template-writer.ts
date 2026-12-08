@@ -238,6 +238,24 @@ function viewingInvite(facts: PromptFacts): string {
   ].join("\n\n");
 }
 
+/**
+ * The chat message. Lines rather than sentences, because it is read on a
+ * phone: what it is, the figures underneath each other, a couple of features,
+ * and one closing line that asks for a time rather than for a call.
+ */
+function whatsappMessage(facts: PromptFacts): string {
+  return [
+    `${headlinePhrase(facts)}. Konum: ${place(facts)}.`,
+    priceLine(facts),
+    depositLine(facts),
+    facts.monthlyDues ? `Aidat: ${facts.monthlyDues}` : undefined,
+    facts.features.length > 0 ? featureLine(facts, 3) : undefined,
+    "Uygun bir gün söylerseniz gezdirebilirim.",
+  ]
+    .filter((entry): entry is string => entry !== undefined && entry !== "")
+    .join("\n");
+}
+
 const WRITERS: Readonly<Record<TextOutputType, (facts: PromptFacts) => string>> = {
   listing_description: listingDescription,
   short_description: shortDescription,
@@ -246,6 +264,7 @@ const WRITERS: Readonly<Record<TextOutputType, (facts: PromptFacts) => string>> 
   email,
   landing_page: landingPage,
   viewing_invite: viewingInvite,
+  whatsapp_message: whatsappMessage,
 };
 
 /**

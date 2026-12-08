@@ -648,8 +648,11 @@ Bu kural bir yorum değil, bir fonksiyon: **`promptFacts(context)`** modele gide
 | `flyer` | PDF one-pager | — |
 | `landing_page` | Tek-mülk sayfası içeriği | — |
 | `viewing_invite` | Açık ev / viewing daveti | — |
+| `whatsapp_message` | Tek alıcıya doğrudan mesaj | 700 |
 
-Sekizi de Türkçe üretilir. Yedi metin çıktısı ayrıca İngilizceye çevrilebilir (§7.2.1); `flyer` çevrilmez, çünkü bir PDF belgesidir ve etiketleri, dipnotları Türkçedir.
+Dokuzu da Türkçe üretilir. Sekiz metin çıktısı ayrıca İngilizceye çevrilebilir (§7.2.1); `flyer` çevrilmez, çünkü bir PDF belgesidir ve etiketleri, dipnotları Türkçedir.
+
+`whatsapp_message` (0027) ilan metni değil: vitrin değil, tek kişiye giden mesaj. Türk emlakçısı mülkü WhatsApp'tan gönderiyor ve eldeki en yakın çıktı olan kısa açıklama arama sonucunda göz gezdirilmek için yazılmış. **Tip listesi iki tabloda birden duruyor** — `assets.type` ve `standards_reviews.asset_type` — ve K11 yüzünden önce ikincisi yazılır: review'ın check'ini güncellemeyi unutan bir çıktı tipi hiç üretilemez ve sebebi görünmez.
 
 **`listing_description` sınırı nerede ayarlanır:** portaller farklı limit koyar (yaygın olarak 750 / 1000 / 2000). Varsayılan `agents.default_description_limit`, üretim ekranında ilan bazında override edilebilir. Sınır prompt'a yazılır **ve** üretim sonrası kodda kontrol edilir; aşan çıktı yeniden üretilir, kırpılmaz (üst sınır 3 deneme, sonra hata).
 
@@ -884,8 +887,8 @@ Faz 6 ürünü Türkçeleştirdi ama şemaya dokunmadı; bu faz şemanın eksikl
 Rakip taramasından çıktı (§14'ün altındaki not değil, oturum kaydı): rakiplerin en çok sattığı üç şey — fotoğraf düzenleme, portal entegrasyonu, video — K1, K8 ve §10 ile zaten kapalı. Kapalı olmayan, bizde de olmayanlar bu fazda.
 
 - [x] **Kiralık (0026)** — `listings.listing_kind` ('sale' | 'rent') ve `deposit_minor_units`. Kira, ayrı bir sütun değil `price_minor_units`'tir; gerekçesi §5'te. Form ilan türünü sorar ve fiyat alanını yeniden adlandırır, depozito yalnız kiralıkta görünür, `Satıldı` kiralıkta `Kiralandı` olur, public sayfadaki bant da öyle. `promptFacts` ilk satırda türü söyler, `house-style.md` iki kelimenin birbirinin yerine geçmediğini yazar, doğrulayıcı `listing_kind` ve `deposit` anahtarlarını tanır (`listingKindMismatch` gövdeye bakar: "satılıktır" ile "satılık" iki iddia değildir). Altın sette beş kiralık vaka, biri depozito uydurması
-- [ ] **Portal profilleri** — sahibinden / Hepsiemlak / Emlakjet karakter sınırları. K8 ihlali değil: veri çekmiyoruz, bir tablo tutuyoruz
-- [ ] **WhatsApp mesajı** — sekizinci metin çıktısı
+- [x] **Portal profilleri** — `lib/listings/portals.ts` + `/settings/portal`. `agents.default_description_limit` ilk migration'dan beri vardı ve hiçbir ekran onu değiştiremiyordu; her ilan 1000 karaktere yazılıyordu çünkü varsayılan oydu. Saklanan şey sayı, portal değil: bir portal sınırını değiştirdiğinde geçen ay yazılmış ilan sessizce uzamamalı. K8 ihlali değil: veri çekmiyoruz, bir tablo tutuyoruz
+- [x] **WhatsApp mesajı (0027)** — sekizinci metin çıktısı. `whatsapp_message`, 700 karakter; sınır platformdan değil telefondan geliyor. Şablon modunda da yazılır, İngilizceye de çevrilir
 - [ ] **İkinci versiyon** — tip başına yeniden yazdırma
 - [ ] **Girdi kalite göstergesi** — §6.4'ün nadir yolu çoğunlukla ince girdiden tetikleniyor; hangi alanın metni en çok iyileştireceğini model çağırmadan söyle
 - [ ] **İlanı kopyala** — aynı bloktaki ikinci daire

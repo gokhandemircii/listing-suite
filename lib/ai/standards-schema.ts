@@ -9,7 +9,7 @@
 
 import { z } from "zod";
 
-/** The eight outputs of section 7.2. Mirrors the check on standards_reviews. */
+/** The nine outputs of section 7.2. Mirrors the check on standards_reviews. */
 export const ASSET_TYPES = [
   "listing_description",
   "short_description",
@@ -19,6 +19,7 @@ export const ASSET_TYPES = [
   "flyer",
   "landing_page",
   "viewing_invite",
+  "whatsapp_message",
 ] as const;
 
 export type AssetType = (typeof ASSET_TYPES)[number];
