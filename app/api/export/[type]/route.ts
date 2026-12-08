@@ -35,6 +35,12 @@ export async function GET(
   }
 
   const url = new URL(request.url);
+
+  // Dispatched before the listing check: the brand kit belongs to the agent,
+  // not to a listing, and asking for one would have been a parameter that
+  // changes nothing.
+  if (type === "brand-logo") return exportBrandLogo(supabase, userId);
+
   const listingId = url.searchParams.get("listing") ?? "";
   if (listingId === "") return new Response("Geçersiz istek", { status: 400 });
 
@@ -113,10 +119,52 @@ async function exportPhoto(
   // the set does — front exterior first (K5).
   const filename = photoFileName(set, position + 1, photo.roomLabel);
 
+  // The social card draws this photograph onto a canvas, and a canvas that
+  // has drawn another origin's pixels refuses to hand them back. Served from
+  // our own origin it is not another origin — but it has to arrive as an
+  // image rather than as a download, so the card asks for it inline.
+  const inline = url.searchParams.get("inline") === "1";
+
   return new Response(bytes as unknown as BodyInit, {
     headers: {
       "Content-Type": "image/jpeg",
-      "Content-Disposition": `attachment; filename="${filename}"`,
+      ...(inline
+        ? {}
+        : { "Content-Disposition": `attachment; filename="${filename}"` }),
+      "Cache-Control": "private, no-store",
+    },
+  });
+}
+
+/**
+ * The agent's own logo, through our origin.
+ *
+ * Storage would serve it too, from a signed URL — but a canvas that has drawn
+ * a pixel from another origin will not export itself, and the whole point of
+ * the card is the exported PNG. RLS is not what guards this one: the brand
+ * kit is read by the signed-in agent's own id, so there is no other agent's
+ * logo to ask for.
+ */
+async function exportBrandLogo(
+  supabase: ServerClient,
+  userId: string,
+): Promise<Response> {
+  const { data: kit } = await supabase
+    .from("brand_kits")
+    .select("logo_path")
+    .eq("agent_id", userId)
+    .maybeSingle();
+
+  if (!kit?.logo_path) return new Response("Bulunamadı", { status: 404 });
+
+  const bytes = await downloadBytes(supabase, BRAND_BUCKET, kit.logo_path);
+  if (!bytes) return new Response("Bulunamadı", { status: 404 });
+
+  return new Response(bytes as unknown as BodyInit, {
+    headers: {
+      // Whatever was uploaded, served as it was stored: this is not a
+      // rendering step, and K1 has nothing to say about a logo anyway.
+      "Content-Type": kit.logo_path.endsWith(".png") ? "image/png" : "image/jpeg",
       "Cache-Control": "private, no-store",
     },
   });

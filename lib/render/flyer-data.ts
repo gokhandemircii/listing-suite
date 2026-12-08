@@ -69,7 +69,7 @@ function countryName(code: string): string {
 /**
  * The numbers worth a box of their own.
  *
- * Only what the listing actually records. A flyer with "Bedrooms —" printed on
+ * Only what the listing actually records. A flyer with "Yatak odası —" printed on
  * it looks like a mistake, so an absent spec produces no box rather than an
  * empty one.
  */
@@ -77,21 +77,21 @@ export function flyerSpecs(context: ListingContext): FlyerSpec[] {
   const specs: FlyerSpec[] = [];
   const { beds, baths, rooms, areaSqm, lotSqm, yearBuilt } = context.specs;
 
-  if (beds !== undefined) specs.push({ label: "Bedrooms", value: String(beds) });
-  if (baths !== undefined) specs.push({ label: "Bathrooms", value: String(baths) });
-  if (rooms !== undefined) specs.push({ label: "Rooms", value: String(rooms) });
+  if (beds !== undefined) specs.push({ label: "Yatak odası", value: String(beds) });
+  if (baths !== undefined) specs.push({ label: "Banyo", value: String(baths) });
+  if (rooms !== undefined) specs.push({ label: "Oda", value: String(rooms) });
 
   if (areaSqm !== undefined) {
     specs.push({
-      label: "Interior",
+      label: "Alan",
       value: formatInteriorArea(areaSqm, context.unitPreference),
     });
   }
   if (lotSqm !== undefined) {
-    specs.push({ label: "Lot", value: formatLotArea(lotSqm, context.unitPreference) });
+    specs.push({ label: "Arsa", value: formatLotArea(lotSqm, context.unitPreference) });
   }
   if (yearBuilt !== undefined) {
-    specs.push({ label: "Built", value: String(yearBuilt) });
+    specs.push({ label: "Yapım yılı", value: String(yearBuilt) });
   }
 
   return specs;

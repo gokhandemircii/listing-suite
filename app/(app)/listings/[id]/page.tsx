@@ -27,7 +27,14 @@ import {
 } from "../queries";
 import { DeleteListing } from "./delete-listing";
 import { EnglishOutputs } from "./english-outputs";
+import { loadListingContext } from "@/lib/ai/load-context";
+import { socialCardContent } from "@/lib/render/social-card";
+
+/** The product's own ground, for an agent who has not set a brand colour. */
+const DEFAULT_CARD_COLOR = "#0c0c0d";
+
 import { FlyerLinks } from "./flyer-links";
+import { SocialCard } from "./social-card";
 import { Outputs } from "./outputs";
 import { PhotoSets } from "./photo-sets";
 import { Photos } from "./photos";
@@ -79,6 +86,8 @@ export default async function ListingPage({
     outputHistory,
     quotaLeft,
     { data: disclosure },
+    { data: brandKit },
+    loadedContext,
   ] = await Promise.all([
     loadSelectedFeatures(supabase, listing.id),
     loadListingPhotos(supabase, listing.id),
@@ -91,6 +100,15 @@ export default async function ListingPage({
       .select("rendered_block")
       .eq("agent_id", userId)
       .maybeSingle(),
+    supabase
+      .from("brand_kits")
+      .select("primary_color, logo_path")
+      .eq("agent_id", userId)
+      .maybeSingle(),
+    // The same object the outputs are written from, for the same reason: the
+    // card may say only what the listing records (K2), and it carries the
+    // disclosure block (K7), so there is no card without one.
+    loadListingContext(supabase, listing.id, userId),
   ]);
 
   // K6 and K7: the lines the system adds under every output. Shown under each
@@ -236,6 +254,24 @@ export default async function ListingPage({
       <div className="mt-14 border-t border-line pt-12">
         <FlyerLinks listingId={listing.id} />
       </div>
+
+      {loadedContext.ok && (
+        <div className="mt-14 border-t border-line pt-12">
+          <SocialCard
+            listingId={listing.id}
+            slug={listing.slug}
+            content={socialCardContent(loadedContext.context)}
+            photos={photos.map((photo) => ({
+              id: photo.id,
+              label:
+                photo.roomLabel ??
+                (photo.isFrontExterior ? "Ön cephe" : "Fotoğraf"),
+            }))}
+            brandColor={brandKit?.primary_color ?? DEFAULT_CARD_COLOR}
+            hasLogo={Boolean(brandKit?.logo_path)}
+          />
+        </div>
+      )}
 
       {/* Same building, next flat. The copy takes the facts and the
           features and leaves the photographs, the outputs and the page

@@ -100,17 +100,17 @@ describe("addressLines", () => {
 
 describe("flyerSpecs", () => {
   it("prints only what the listing records", () => {
-    // "Bedrooms —" on a printed flyer reads as a mistake.
+    // "Yatak odası —" on a printed flyer reads as a mistake.
     const specs = flyerSpecs(context({ specs: { beds: 4 } }));
-    expect(specs).toEqual([{ label: "Bedrooms", value: "4" }]);
+    expect(specs).toEqual([{ label: "Yatak odası", value: "4" }]);
   });
 
   it("formats area in the agent's own unit", () => {
     const metric = flyerSpecs(context());
-    expect(metric.find((s) => s.label === "Interior")?.value).toBe("160 m²");
+    expect(metric.find((s) => s.label === "Alan")?.value).toBe("160 m²");
 
     const imperial = flyerSpecs(context({ unitPreference: "imperial" }));
-    expect(imperial.find((s) => s.label === "Interior")?.value).toContain("ft²");
+    expect(imperial.find((s) => s.label === "Alan")?.value).toContain("ft²");
   });
 
   it("returns nothing when the listing records nothing", () => {
