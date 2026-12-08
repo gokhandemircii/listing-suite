@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 
 import { type NamedOption } from "@/lib/geo/display";
 import {
+  featureMatchesQuery,
   groupByCategory,
   humanizeOption,
   unitLabel,
@@ -111,6 +112,11 @@ export function ListingForm({
 
   const [lotUnit, setLotUnit] = useState(initial.lotUnit);
 
+  // What the agent typed into the catalogue's search box. It never removes a
+  // checkbox from the form — a hidden checkbox still submits, and an unmounted
+  // one would drop a feature the agent had already recorded.
+  const [featureQuery, setFeatureQuery] = useState("");
+
   // Satılık or kiralık. Held in state rather than left to the form, because
   // it renames the price field, decides whether a deposit is asked for at
   // all, and changes what "Satıldı" should say — three things the agent has
@@ -122,6 +128,20 @@ export function ListingForm({
   const areaUnit = interiorUnit(unitPreference);
   const groups = groupByCategory(catalog);
   const selectedCount = Object.values(features).filter((f) => f.checked).length;
+
+  /* A feature stays on screen if it answers the search or if it is already
+     ticked. Hiding a recorded feature because the agent is now looking for
+     something else would read as having lost it. */
+  const visible = (feature: CatalogFeature) =>
+    featureQuery === "" ||
+    features[feature.id]?.checked === true ||
+    featureMatchesQuery(feature, featureQuery);
+
+  const matchCount =
+    featureQuery === ""
+      ? 0
+      : catalog.filter((feature) => featureMatchesQuery(feature, featureQuery))
+          .length;
 
   const error = (field: string) => state.fieldErrors[field];
 
@@ -466,9 +486,36 @@ export function ListingForm({
           bağlıdır: boş bırakırsanız metin o konuda bir şey söylemez.
         </p>
 
+        <div className="flex flex-wrap items-center gap-3">
+          <input
+            type="search"
+            value={featureQuery}
+            onChange={(event) => setFeatureQuery(event.target.value)}
+            placeholder="Özellik ara — asansör, aidat, bahçe"
+            aria-label="Özellik ara"
+            className={`${fieldClass} h-10 py-0 sm:w-72`}
+          />
+          {featureQuery !== "" && (
+            <span className="tnum text-xs text-ink-faint">
+              {matchCount === 0
+                ? "Bu aramaya uyan özellik yok."
+                : `${matchCount} özellik bulundu.`}
+            </span>
+          )}
+        </div>
+
         {groups.map((group) => (
           <details
             key={group.category}
+            /* While a search is running the groups that answer it stand open:
+               the agent is looking for one checkbox, not for a category. */
+            open={
+              featureQuery === ""
+                ? undefined
+                : group.features.some((feature) =>
+                    featureMatchesQuery(feature, featureQuery),
+                  )
+            }
             className="group rounded-lg border border-line bg-ground transition-colors duration-150 hover:border-line-strong"
           >
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
@@ -501,7 +548,15 @@ export function ListingForm({
                 if (!current) return null;
 
                 return (
-                  <div key={feature.id} className="flex flex-col gap-1.5">
+                  <div
+                    key={feature.id}
+                    /* A single class, not `hidden` beside `flex`: which of the
+                       two wins would depend on the order Tailwind emitted
+                       them in. */
+                    className={
+                      visible(feature) ? "flex flex-col gap-1.5" : "hidden"
+                    }
+                  >
                     <label className="flex items-start gap-2 text-sm">
                       <input
                         type="checkbox"

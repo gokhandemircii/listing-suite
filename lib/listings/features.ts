@@ -7,6 +7,8 @@
  * cannot disagree about what "split_system" is called.
  */
 
+import { foldTr } from "@/lib/text/turkish";
+
 import {
   describeQualifiers,
   type QualifierKind,
@@ -144,6 +146,29 @@ export function groupByCategory(
     label: FEATURE_CATEGORY_LABELS[category],
     features: features.filter((feature) => feature.category === category),
   })).filter((group) => group.features.length > 0);
+}
+
+/**
+ * Whether a feature answers what the agent typed into the catalogue's search
+ * box. 118 features over four collapsed groups is a long way from "asansör"
+ * to the checkbox that says it.
+ *
+ * The slug is searched alongside the label, so the English name still finds
+ * the row: it is what the catalogue, the verifier and every migration call
+ * this feature, and an agent who has seen it anywhere has seen that word.
+ *
+ * Every word has to match, folded, so "kapalı garaj" does not also return
+ * every balcony that happens to be enclosed.
+ */
+export function featureMatchesQuery(
+  feature: CatalogFeature,
+  query: string,
+): boolean {
+  const words = foldTr(query).split(" ").filter(Boolean);
+  if (words.length === 0) return true;
+
+  const text = foldTr(`${feature.label} ${feature.slug.replace(/_/g, " ")}`);
+  return words.every((word) => text.includes(word));
 }
 
 /**
