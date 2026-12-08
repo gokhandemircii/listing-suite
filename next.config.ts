@@ -34,8 +34,11 @@ const nextConfig: NextConfig = {
   // Prompts are .md files read at runtime (section 4). Tracing does not follow
   // a readFileSync path, so they are listed here explicitly — without this the
   // build succeeds and generation fails in production with ENOENT.
+  // The flyer's fonts are read from disk at render time for the same reason,
+  // and fail the same way: the build succeeds and every PDF throws. Noto is
+  // embedded because the built-in PDF fonts cannot write Turkish.
   outputFileTracingIncludes: {
-    "/**": ["./lib/ai/prompts/**/*.md"],
+    "/**": ["./lib/ai/prompts/**/*.md", "./lib/render/fonts/*.ttf"],
   },
 
   experimental: {

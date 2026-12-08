@@ -3,8 +3,11 @@
    the rule cannot tell the two apart by name alone. */
 import "server-only";
 
+import { join } from "node:path";
+
 import {
   Document,
+  Font,
   Image,
   Page,
   StyleSheet,
@@ -46,21 +49,72 @@ export type FlyerImages = {
 };
 
 /**
- * The three faces react-pdf ships with. brand_kits.font_choice stores a family
- * rather than a font name for exactly this reason: these are the only ones a
- * PDF can be built from without embedding a file we do not have.
+ * Three embedded faces, one per family in brand_kits.font_choice.
+ *
+ * This used to use the fonts a PDF carries for free — Helvetica, Times,
+ * Courier — and those cannot write Turkish. Their encoding is Latin-1, which
+ * has ç, ö and ü but not İ, ı, ş or ğ, and no ₺ at all. A real flyer came out
+ * reading "0stanbul", "odal1", "olu_uyor" and "º500.000": the characters were
+ * not wrong, they were absent, and the viewer substituted whatever sat at that
+ * byte. Nothing in the product is more public than a printed one-pager an
+ * agent hands to a buyer, so this is the one place mangled Turkish costs the
+ * most (section 8).
+ *
+ * Noto, under the SIL Open Font License, shipped in ./fonts with its licence.
+ * Checked face by face for İ ı ş ğ Ş Ğ ₺ ² before being committed. The files
+ * are read at render time, so next.config.ts traces this directory into the
+ * deployment the same way it traces the prompts — without that the build
+ * succeeds and every flyer fails in production.
  */
+const FONT_DIRECTORY = join(process.cwd(), "lib", "render", "fonts");
+
 const FONT_FAMILY: Readonly<Record<FlyerBrand["font"], string>> = {
-  sans: "Helvetica",
-  serif: "Times-Roman",
-  mono: "Courier",
+  sans: "Noto Sans",
+  serif: "Noto Serif",
+  mono: "Noto Sans Mono",
 };
 
 const FONT_BOLD: Readonly<Record<FlyerBrand["font"], string>> = {
-  sans: "Helvetica-Bold",
-  serif: "Times-Bold",
-  mono: "Courier-Bold",
+  sans: "Noto Sans Bold",
+  serif: "Noto Serif Bold",
+  mono: "Noto Sans Mono Bold",
 };
+
+/**
+ * Registered as six one-weight families rather than three two-weight ones.
+ * The styles name a family per run, and a bold family is one lookup where
+ * `fontWeight` on a registered family is a resolution step that silently
+ * falls back to the regular face when it misses.
+ *
+ * Registration is global to the renderer and must not be repeated, so the
+ * flag makes the first render do it and every later one skip it. It is not
+ * done at module load: reading six files from disk is work a module that may
+ * only be imported for its types should not do.
+ */
+let fontsRegistered = false;
+
+function registerFonts(): void {
+  if (fontsRegistered) return;
+
+  const faces: readonly [string, string][] = [
+    ["Noto Sans", "NotoSans-Regular.ttf"],
+    ["Noto Sans Bold", "NotoSans-Bold.ttf"],
+    ["Noto Serif", "NotoSerif-Regular.ttf"],
+    ["Noto Serif Bold", "NotoSerif-Bold.ttf"],
+    ["Noto Sans Mono", "NotoSansMono-Regular.ttf"],
+    ["Noto Sans Mono Bold", "NotoSansMono-Bold.ttf"],
+  ];
+
+  for (const [family, file] of faces) {
+    Font.register({ family, src: join(FONT_DIRECTORY, file) });
+  }
+
+  // Noto carries the glyphs; what breaks a Turkish line now is react-pdf's
+  // own hyphenation, which splits words at points Turkish does not hyphenate.
+  Font.registerHyphenationCallback((word) => [word]);
+
+  fontsRegistered = true;
+}
 
 /** Used when the agent has not set a brand kit. Neutral, not a guess at theirs. */
 export const DEFAULT_BRAND: FlyerBrand = {
@@ -73,6 +127,12 @@ function styles(brand: FlyerBrand) {
   const family = FONT_FAMILY[brand.font];
   const bold = FONT_BOLD[brand.font];
 
+  // Every text style names its family outright rather than leaning on the
+  // page's. Inheritance mostly works, and "mostly" is the problem: one style
+  // that missed it put a /BaseFont /Helvetica /Encoding /WinAnsiEncoding
+  // object back in the file, and that object is Latin-1 — the single line it
+  // drew would have come out as "0stanbul" again while the rest of the page
+  // looked right. Naming it is cheap; finding it by eye is not.
   return StyleSheet.create({
     page: {
       fontFamily: family,
@@ -84,10 +144,10 @@ function styles(brand: FlyerBrand) {
     section: { paddingHorizontal: 36 },
     hero: { width: "100%", objectFit: "cover" },
     address: { fontFamily: bold, fontSize: 22, color: brand.primary },
-    addressLine: { fontSize: 11, color: brand.secondary, marginTop: 2 },
+    addressLine: { fontFamily: family, fontSize: 11, color: brand.secondary, marginTop: 2 },
     price: { fontFamily: bold, fontSize: 20, color: brand.primary },
-    headline: { fontSize: 12, lineHeight: 1.5, marginTop: 12 },
-    body: { fontSize: 10, lineHeight: 1.6, marginTop: 8, color: "#374151" },
+    headline: { fontFamily: family, fontSize: 12, lineHeight: 1.5, marginTop: 12 },
+    body: { fontFamily: family, fontSize: 10, lineHeight: 1.6, marginTop: 8, color: "#374151" },
     specRow: { flexDirection: "row", flexWrap: "wrap", marginTop: 14, gap: 6 },
     spec: {
       borderWidth: 1,
@@ -96,7 +156,7 @@ function styles(brand: FlyerBrand) {
       paddingVertical: 5,
       paddingHorizontal: 8,
     },
-    specLabel: { fontSize: 7, color: brand.secondary, textTransform: "uppercase" },
+    specLabel: { fontFamily: family, fontSize: 7, color: brand.secondary, textTransform: "uppercase" },
     specValue: { fontFamily: bold, fontSize: 11, marginTop: 1 },
     heading: {
       fontFamily: bold,
@@ -108,7 +168,7 @@ function styles(brand: FlyerBrand) {
       marginBottom: 6,
     },
     featureGrid: { flexDirection: "row", flexWrap: "wrap" },
-    feature: { width: "50%", fontSize: 9.5, paddingRight: 8, marginBottom: 3 },
+    feature: { fontFamily: family, width: "50%", fontSize: 9.5, paddingRight: 8, marginBottom: 3 },
     footer: {
       marginTop: "auto",
       borderTopWidth: 1,
@@ -119,11 +179,14 @@ function styles(brand: FlyerBrand) {
     },
     agentRow: { flexDirection: "row", alignItems: "center", gap: 10 },
     headshot: { width: 38, height: 38, borderRadius: 19, objectFit: "cover" },
-    logo: { height: 26, objectFit: "contain" },
+    // 26pt on an A4 page read as a stamp — the first real flyer came back
+    // with an unreadable logo. 44 is about the height of the three lines of
+    // agent detail beside it, and objectFit keeps a wide logo from stretching.
+    logo: { height: 44, maxWidth: 160, objectFit: "contain" },
     agentName: { fontFamily: bold, fontSize: 11 },
-    agentPhone: { fontSize: 9.5, color: brand.secondary, marginTop: 1 },
-    notice: { fontSize: 7.5, color: brand.secondary, marginTop: 8, lineHeight: 1.4 },
-    disclosure: { fontSize: 7, color: "#6b7280", marginTop: 6, lineHeight: 1.4 },
+    agentPhone: { fontFamily: family, fontSize: 9.5, color: brand.secondary, marginTop: 1 },
+    notice: { fontFamily: family, fontSize: 7.5, color: brand.secondary, marginTop: 8, lineHeight: 1.4 },
+    disclosure: { fontFamily: family, fontSize: 7, color: "#6b7280", marginTop: 6, lineHeight: 1.4 },
   });
 }
 
@@ -307,6 +370,7 @@ export async function renderFlyer(
   brand: FlyerBrand,
   images: FlyerImages,
 ): Promise<Buffer> {
+  registerFonts();
   const sheet = styles(brand);
 
   return renderToBuffer(

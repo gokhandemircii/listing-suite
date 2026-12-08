@@ -85,7 +85,7 @@ Standart kapısı kullanıcıya görünmediği için, sessizce devre dışı bı
 | Stil | Tailwind CSS | Ek UI kütüphanesi eklemeden önce sor |
 | LLM | Anthropic API | Aşağıdaki model tablosu |
 | Ödeme | **Paddle** | Faz 3. Merchant of record — bkz. A16.8 |
-| PDF | `@react-pdf/renderer`, server-side | Vercel serverless'ta puppeteer/chromium'dan çok daha az sorunlu |
+| PDF | `@react-pdf/renderer`, server-side | Vercel serverless'ta puppeteer/chromium'dan çok daha az sorunlu. **Yazı tipi gömülür** (Noto, OFL, `lib/render/fonts`): PDF'in bedava gelen yüzleri (Helvetica/Times/Courier) Latin-1'dir, İ ı ş ğ ve ₺ yoktur — ilk gerçek flyer "0stanbul" ve "º500.000" yazdı. Her metin stili aileyi **açıkça** yazar; unutan tek stil o satırı sessizce Latin-1'e düşürür. `next.config.ts` bu dizini prompt'lar gibi izler |
 | Test | `vitest` | §9 |
 | Görsel işleme | `sharp`, server-side | Yalnız resize / format / kompozit — üretken düzenleme yok (K1) |
 | Deploy | Vercel | — |
@@ -184,6 +184,7 @@ proxy.ts                       # Next 16'da middleware.ts'in yeni adı; session 
   /render
     flyer.tsx                  # 2 şablon, react-pdf
     flyer-data.ts              # saf; flyer içeriğinin kararları
+    /fonts                     # gömülü Noto yüzleri (OFL) — PDF'in Türkçesi
     social.tsx, page.tsx
 /components
 /supabase/migrations

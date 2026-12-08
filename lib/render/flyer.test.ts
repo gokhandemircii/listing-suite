@@ -1,3 +1,5 @@
+import { inflateSync } from "node:zlib";
+
 import { describe, expect, it } from "vitest";
 
 import type { ListingContext } from "@/lib/ai/context";
@@ -131,4 +133,114 @@ describe("renderFlyer", () => {
     // A document carrying three extra lines of text is a larger document.
     expect(complete.length).toBeGreaterThan(bare.length);
   }, 60_000);
+});
+
+describe("Turkish in the printed flyer", () => {
+  // The flyer used to be drawn with the fonts a PDF carries for free, whose
+  // encoding is Latin-1: ç, ö and ü came out right, and İ, ı, ş, ğ and ₺ came
+  // out as 0, 1, _ and º. A real flyer read "0stanbul" and "º500.000", which
+  // is the product's most public document getting a buyer's city wrong.
+  const turkish = context({
+    address: {
+      countryCode: "TR",
+      adminArea: "İstanbul",
+      locality: "Beylikdüzü",
+      postalCode: "34520",
+      line: "Yakuplu Mah. Hürriyet Cad. No: 12",
+    },
+    propertyType: "villa",
+    specs: { beds: 2, baths: 3, rooms: 1, areaSqm: 180 },
+    price: { minorUnits: 50_000_000, currencyCode: "TRY" },
+    monthlyDues: { minorUnits: 200_000, currencyCode: "TRY" },
+    features: [
+      { slug: "steel_door", label: "Çelik kapı", category: "interior" },
+      {
+        slug: "furnishing",
+        label: "Eşya durumu",
+        category: "interior",
+        value: { kind: "enum", option: "unfurnished" },
+      },
+    ],
+    agent: { name: "Gökhan Demirci", phone: "+903120000000" },
+    disclosureBlock: "Demirci Gayrimenkul\nYetki Belgesi No: 06-2026-1234",
+  });
+
+  const turkishContent = flyerContent(turkish, {
+    description:
+      "Beylikdüzü'nde, İstanbul'un Avrupa yakasında bir villa satışa sunuluyor. " +
+      "İki yatak odası ve üç banyodan oluşuyor; çelik kapısı, bağımsız girişi " +
+      "ve ışık alan bir salonu var.",
+    shortDescription: "Beylikdüzü'nde iki yatak odalı villa.",
+  });
+
+  /**
+   * Every code point the embedded subsets can draw.
+   *
+   * A PDF says this in each font's ToUnicode CMap, which maps the glyph ids
+   * actually used back to Unicode. Reading it is the only honest check: that
+   * a font file was embedded proves nothing about whether the text was drawn
+   * with it, and the string "Helvetica" appears in every react-pdf document
+   * as an unused default, so its absence cannot be asserted either.
+   */
+  function drawnCodePoints(pdf: Buffer): Set<number> {
+    const bytes = pdf.toString("latin1");
+    const points = new Set<number>();
+
+    for (const match of bytes.matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)) {
+      let text: string;
+      try {
+        text = inflateSync(Buffer.from(match[1], "latin1")).toString("latin1");
+      } catch {
+        continue; // Not a Flate stream: a font file, an image, a content stream.
+      }
+      if (!text.includes("beginbfchar") && !text.includes("beginbfrange")) continue;
+
+      // pdfkit writes one bfrange whose destination is an array, one entry per
+      // glyph id: `<0000> <0029> [<0000> <0130> <0073> …]`.
+      for (const array of text.matchAll(/\[([^\]]*)\]/g)) {
+        for (const value of array[1].matchAll(/<([0-9a-fA-F]{4,})>/g)) {
+          points.add(parseInt(value[1].slice(0, 4), 16));
+        }
+      }
+
+      // bfchar, should a future pdfkit write that shape instead.
+      for (const block of text.matchAll(/beginbfchar([\s\S]*?)endbfchar/g)) {
+        for (const pair of block[1].matchAll(
+          /<[0-9a-fA-F]{4,}>\s*<([0-9a-fA-F]{4,})>/g,
+        )) {
+          points.add(parseInt(pair[1].slice(0, 4), 16));
+        }
+      }
+    }
+
+    return points;
+  }
+
+  const REQUIRED = {
+    İ: 0x0130,
+    ı: 0x0131,
+    ş: 0x015f,
+    ğ: 0x011f,
+    ü: 0x00fc,
+    ç: 0x00e7,
+    "₺": 0x20ba,
+    "²": 0x00b2,
+  };
+
+  for (const font of ["sans", "serif", "mono"] as const) {
+    it(`draws İ ı ş ğ and ₺ from an embedded face — ${font}`, async () => {
+      const brand: FlyerBrand = { ...DEFAULT_BRAND, font };
+      const pdf = await renderFlyer("detail", turkishContent, brand, noImages);
+
+      expect(isPdf(pdf)).toBe(true);
+      expect(pdf.toString("latin1")).toContain("Noto");
+
+      const drawn = drawnCodePoints(pdf);
+      const missing = Object.entries(REQUIRED)
+        .filter(([, code]) => !drawn.has(code))
+        .map(([character]) => character);
+
+      expect(missing).toEqual([]);
+    });
+  }
 });
