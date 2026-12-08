@@ -288,7 +288,13 @@ function PhotoTemplate({
 
       <View style={[sheet.section, { paddingTop: 20 }]}>
         <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
-          <View style={{ flexGrow: 1, paddingRight: 12 }}>
+          {/*
+            flexBasis 0 + flexShrink 1: a Turkish address runs long
+            ("Caferağa Mah., Moda Cad. No: 148, Daire 7") and with flexGrow
+            alone the column kept its content width and the price printed on
+            top of it. Shrinking lets the heading wrap instead.
+          */}
+          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, paddingRight: 12 }}>
             {content.addressLines.map((line, index) =>
               index === 0 ? (
                 <Text key={line} style={sheet.address}>
@@ -301,7 +307,9 @@ function PhotoTemplate({
               ),
             )}
           </View>
-          {content.price && <Text style={sheet.price}>{content.price}</Text>}
+          {content.price && (
+            <Text style={[sheet.price, { flexShrink: 0 }]}>{content.price}</Text>
+          )}
         </View>
 
         <Text style={sheet.headline}>{content.headline}</Text>
@@ -330,7 +338,13 @@ function DetailTemplate({
 
       <View style={[sheet.section, { paddingTop: 26 }]}>
         <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
-          <View style={{ flexGrow: 1, paddingRight: 12 }}>
+          {/*
+            flexBasis 0 + flexShrink 1: a Turkish address runs long
+            ("Caferağa Mah., Moda Cad. No: 148, Daire 7") and with flexGrow
+            alone the column kept its content width and the price printed on
+            top of it. Shrinking lets the heading wrap instead.
+          */}
+          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, paddingRight: 12 }}>
             {content.addressLines.map((line, index) =>
               index === 0 ? (
                 <Text key={line} style={sheet.address}>
@@ -343,7 +357,9 @@ function DetailTemplate({
               ),
             )}
           </View>
-          {content.price && <Text style={sheet.price}>{content.price}</Text>}
+          {content.price && (
+            <Text style={[sheet.price, { flexShrink: 0 }]}>{content.price}</Text>
+          )}
         </View>
 
         <Specs content={content} sheet={sheet} />
