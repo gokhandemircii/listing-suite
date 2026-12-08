@@ -15,7 +15,7 @@ import type { UnitPreference } from "@/lib/units/convert";
 
 import { duplicateListing } from "../actions";
 import { ListingForm } from "../listing-form";
-import { loadLatestOutputs } from "../outputs-queries";
+import { loadLatestOutputs, loadOutputHistory } from "../outputs-queries";
 import {
   loadCatalog,
   loadListingPhotos,
@@ -73,12 +73,14 @@ export default async function ListingPage({
     photos,
     savedOutputs,
     englishOutputs,
+    outputHistory,
     { data: disclosure },
   ] = await Promise.all([
     loadSelectedFeatures(supabase, listing.id),
     loadListingPhotos(supabase, listing.id),
     loadLatestOutputs(supabase, listing.id, "tr"),
     loadLatestOutputs(supabase, listing.id, "en"),
+    loadOutputHistory(supabase, listing.id, "tr"),
     supabase
       .from("agent_disclosures")
       .select("rendered_block")
@@ -207,6 +209,7 @@ export default async function ListingPage({
         <Outputs
           listingId={listing.id}
           saved={savedOutputs}
+          history={outputHistory}
           suffix={suffix}
           descriptionLimit={agent.default_description_limit}
         />

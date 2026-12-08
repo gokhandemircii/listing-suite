@@ -29,6 +29,69 @@ export type SavedOutput = {
   attentionPointsAtListing: boolean;
 };
 
+/** One superseded version of an output. */
+export type OutputVersion = {
+  version: number;
+  source: string;
+  createdAt: string;
+  body: string;
+};
+
+/**
+ * Versions never replace each other (section 5), so every regeneration and
+ * every hand edit this listing has ever had is still in `assets`. Nothing
+ * read them, which made "Kaydetmek önceki sürümü silmez" a promise the
+ * product kept and never honoured: the agent could not get back a sentence
+ * they liked better.
+ *
+ * The newest of each type is left out — that one is the card itself.
+ *
+ * Capped per type. An agent who has regenerated a description twenty times
+ * has been hill-climbing, and the fifteenth attempt is not what they are
+ * looking for.
+ */
+const HISTORY_PER_TYPE = 8;
+
+export async function loadOutputHistory(
+  supabase: ServerClient,
+  listingId: string,
+  language: OutputLanguage = "tr",
+): Promise<Partial<Record<TextOutputType, OutputVersion[]>>> {
+  const { data: rows } = await supabase
+    .from("assets")
+    .select("type, content, version, source, created_at")
+    .eq("listing_id", listingId)
+    .eq("language", language)
+    .order("version", { ascending: false });
+
+  const history: Partial<Record<TextOutputType, OutputVersion[]>> = {};
+
+  for (const row of rows ?? []) {
+    if (!isTextOutputType(row.type)) continue;
+
+    const content = readOutputContent(row.content);
+    if (!content) continue;
+
+    // Rows arrive newest first, so the first of each type is the current
+    // version. It is collected here and dropped below, which keeps the cap
+    // counting superseded versions rather than one fewer.
+    (history[row.type] ??= []).push({
+      version: row.version,
+      source: row.source,
+      createdAt: row.created_at,
+      body: content.body,
+    });
+  }
+
+  for (const type of Object.keys(history) as TextOutputType[]) {
+    // Drop the current version and cap what is left.
+    history[type] = (history[type] ?? []).slice(1, 1 + HISTORY_PER_TYPE);
+    if (history[type]?.length === 0) delete history[type];
+  }
+
+  return history;
+}
+
 function toFindings(
   rows: readonly {
     category: string;

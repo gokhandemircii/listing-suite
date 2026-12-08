@@ -12,8 +12,9 @@ import {
 } from "@/lib/ai/outputs";
 import { withSystemLines } from "@/lib/ai/system-lines";
 import { TONES } from "@/lib/ai/tone";
+import { formatDateTimeTr } from "@/lib/text/dates";
 
-import type { SavedOutput } from "../outputs-queries";
+import type { OutputVersion, SavedOutput } from "../outputs-queries";
 
 import {
   TEMPLATE_FALLBACK_NOTICE,
@@ -37,14 +38,24 @@ const EMPTY_OUTPUTS_STATE: OutputsState = {
 
 const smallButton = "btn btn-sm";
 
+/** How a stored version came to be. The column is free text in the schema. */
+const SOURCE_LABELS: Readonly<Record<string, string>> = {
+  generated: "yazıldı",
+  repaired: "yazıldı",
+  edited: "elle düzenlendi",
+};
+
 export function Outputs({
   listingId,
   saved,
+  history,
   suffix,
   descriptionLimit,
 }: {
   listingId: string;
   saved: Partial<Record<TextOutputType, SavedOutput>>;
+  /** Superseded versions, newest first. Section 5 keeps every one of them. */
+  history: Partial<Record<TextOutputType, OutputVersion[]>>;
   /** K6 and K7 lines the system adds under every output. */
   suffix: string;
   /** The agent's own limit for the listing description (section 7.2). */
@@ -143,6 +154,7 @@ export function Outputs({
             listingId={listingId}
             type={type}
             saved={saved[type] ?? null}
+            history={history[type] ?? []}
             busy={generating}
             suffix={suffix}
             limit={characterLimitFor(type, descriptionLimit)}
@@ -157,6 +169,7 @@ function OutputCard({
   listingId,
   type,
   saved,
+  history,
   busy,
   suffix,
   limit,
@@ -164,6 +177,7 @@ function OutputCard({
   listingId: string;
   type: TextOutputType;
   saved: SavedOutput | null;
+  history: readonly OutputVersion[];
   busy: boolean;
   suffix: string;
   limit: number;
@@ -348,6 +362,16 @@ function OutputCard({
               </span>
             )}
           </div>
+
+          {history.length > 0 && (
+            <OutputHistory
+              listingId={listingId}
+              type={type}
+              history={history}
+              restoreAction={editAction}
+              restoring={savingEdit}
+            />
+          )}
         </div>
       )}
 
@@ -460,5 +484,68 @@ function OutputBody({
       )}
       <pre className={frame}>{text(content.body)}</pre>
     </div>
+  );
+}
+
+/**
+ * Versions that have been superseded.
+ *
+ * `assets` has kept every one of them since the beginning (section 5) and
+ * nothing read them, so "Kaydetmek önceki sürümü silmez" was true and
+ * useless: an agent who regenerated and preferred what they had before could
+ * not get it back.
+ *
+ * Closed by default. The current version is the answer; the history is for
+ * the moment the answer got worse.
+ */
+function OutputHistory({
+  listingId,
+  type,
+  history,
+  restoreAction,
+  restoring,
+}: {
+  listingId: string;
+  type: TextOutputType;
+  history: readonly OutputVersion[];
+  restoreAction: (formData: FormData) => void;
+  restoring: boolean;
+}) {
+  return (
+    <details className="rounded-lg border border-line bg-ground/60">
+      <summary className="cursor-pointer list-none px-3 py-2 text-xs text-ink-faint [&::-webkit-details-marker]:hidden">
+        Önceki sürümler ({history.length})
+      </summary>
+
+      <div className="flex flex-col gap-3 border-t border-line p-3">
+        {history.map((entry) => (
+          <div key={entry.version} className="flex flex-col gap-1.5">
+            <p className="tnum text-xs text-ink-faint">
+              Sürüm {entry.version} · {formatDateTimeTr(entry.createdAt)} ·{" "}
+              {SOURCE_LABELS[entry.source] ?? entry.source}
+            </p>
+            <pre className="ui-readout text-xs">{entry.body}</pre>
+            {/* Restoring is not an undo: it saves this text as a new version,
+                which runs the standard review and the K2 check over it again
+                (K11). Said plainly, because it costs a generation. */}
+            <form action={restoreAction} className="flex items-center gap-2">
+              <input type="hidden" name="listingId" value={listingId} />
+              <input type="hidden" name="type" value={type} />
+              <input type="hidden" name="body" value={entry.body} />
+              <button
+                type="submit"
+                disabled={restoring}
+                className="btn btn-sm"
+              >
+                {restoring ? "Kaydediliyor…" : "Bu metne dön"}
+              </button>
+              <span className="text-xs text-ink-faint">
+                Yeni sürüm olarak kaydedilir, bu sürüm yerinde kalır.
+              </span>
+            </form>
+          </div>
+        ))}
+      </div>
+    </details>
   );
 }
