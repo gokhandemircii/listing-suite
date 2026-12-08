@@ -14,6 +14,7 @@ function facts(overrides: Partial<PromptFacts> = {}): PromptFacts {
       line: "Caferağa Mah., Moda Cad. No: 148, Daire 7",
     },
     propertyType: "apartment",
+    listingKind: "sale",
     specs: {
       beds: 3,
       baths: 2,

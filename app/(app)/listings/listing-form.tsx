@@ -13,11 +13,15 @@ import {
 } from "@/lib/listings/features";
 import {
   type ListingFormInput,
-  LISTING_STATUS_LABELS,
+  type ListingKind,
+  LISTING_KIND_LABELS,
+  LISTING_KINDS,
   LISTING_STATUSES,
+  listingStatusLabel,
   LOT_UNIT_LABELS,
   LOT_UNITS,
   MAX_LENGTHS,
+  PRICE_LABELS,
   PROPERTY_TYPE_LABELS,
   PROPERTY_TYPES,
 } from "@/lib/listings/form";
@@ -106,6 +110,15 @@ export function ListingForm({
   });
 
   const [lotUnit, setLotUnit] = useState(initial.lotUnit);
+
+  // Satılık or kiralık. Held in state rather than left to the form, because
+  // it renames the price field, decides whether a deposit is asked for at
+  // all, and changes what "Satıldı" should say — three things the agent has
+  // to see change the moment they pick.
+  const [listingKind, setListingKind] = useState<ListingKind>(
+    initial.listingKind === "rent" ? "rent" : "sale",
+  );
+  const isRent = listingKind === "rent";
   const areaUnit = interiorUnit(unitPreference);
   const groups = groupByCategory(catalog);
   const selectedCount = Object.values(features).filter((f) => f.checked).length;
@@ -194,6 +207,25 @@ export function ListingForm({
 
       <fieldset className={sectionClass}>
         <legend className={legendClass}>Mülk bilgileri</legend>
+
+        <Field label="İlan türü" name="listingKind" error={error("listingKind")}>
+          <div className="flex gap-2">
+            {LISTING_KINDS.map((kind) => (
+              <button
+                key={kind}
+                type="button"
+                onClick={() => setListingKind(kind)}
+                aria-pressed={listingKind === kind}
+                className={
+                  listingKind === kind ? "ui-choice ui-choice-on" : "ui-choice"
+                }
+              >
+                {LISTING_KIND_LABELS[kind]}
+              </button>
+            ))}
+          </div>
+          <input type="hidden" name="listingKind" value={listingKind} />
+        </Field>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Mülk tipi" name="propertyType" error={error("propertyType")}>
@@ -309,10 +341,17 @@ export function ListingForm({
       </fieldset>
 
       <fieldset className={sectionClass}>
-        <legend className={legendClass}>Fiyat ve referans</legend>
+        <legend className={legendClass}>
+          {isRent ? "Kira ve referans" : "Fiyat ve referans"}
+        </legend>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Fiyat" name="price" optional error={error("price")}>
+          <Field
+            label={PRICE_LABELS[listingKind]}
+            name="price"
+            optional
+            error={error("price")}
+          >
             <input
               id="price"
               name="price"
@@ -356,6 +395,29 @@ export function ListingForm({
           />
         </Field>
 
+        {/* Only a rental has one, and a field that cannot apply is a field
+            that invites a wrong answer. Left blank it stays unrecorded, and
+            unrecorded means the copy says nothing about a deposit — not that
+            none is wanted (K2). */}
+        {isRent && (
+          <Field
+            label="Depozito"
+            name="deposit"
+            optional
+            hint="Kirayla aynı para biriminde. Boş bırakırsanız metinlerde depozitodan hiç söz edilmez."
+            error={error("deposit")}
+          >
+            <input
+              id="deposit"
+              name="deposit"
+              type="text"
+              inputMode="decimal"
+              defaultValue={initial.deposit}
+              className={fieldClass}
+            />
+          </Field>
+        )}
+
         <Field
           label="Portal ilan numarası"
           name="portalReference"
@@ -382,7 +444,7 @@ export function ListingForm({
             >
               {LISTING_STATUSES.map((status) => (
                 <option key={status} value={status}>
-                  {LISTING_STATUS_LABELS[status]}
+                  {listingStatusLabel(status, listingKind)}
                 </option>
               ))}
             </select>

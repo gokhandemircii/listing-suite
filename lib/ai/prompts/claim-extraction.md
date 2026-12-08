@@ -83,6 +83,8 @@ Görüşle sınırı birinci bölümdeki yerinde tut. "Göz alıcı bir şömine
 - `year_built`
 - `price`
 - `monthly_dues` — aidat. Fiyattan ayrı bir alandır: "aidat 1.750 TL" cümlesinin dayanağı `price` değil `monthly_dues`'dur, ve ilanda aidat girilmemişse dayanak null'dır
+- `deposit` — depozito. Yalnız kiralık ilanlarda vardır ve kiradan ayrı bir alandır: "depozito 60.000 TL" cümlesinin dayanağı `deposit`'tir, `price` değil
+- `listing_kind` — ilanın satılık mı kiralık mı olduğu. "satılıktır", "kiralıktır", "kiraya verilecektir" gibi cümlelerin dayanağı budur; `asserted_value` olarak metindeki kelimeyi döndür
 - `property_type`
 - `address_line`, `postal_code`, `locality`, `admin_area`, `country`
 

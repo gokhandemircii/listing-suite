@@ -131,6 +131,7 @@ export type ListingRow = {
   postal_code: string | null;
   address_line: string;
   property_type: string;
+  listing_kind: string;
   beds: number | null;
   baths: number | null;
   rooms: number | null;
@@ -139,6 +140,7 @@ export type ListingRow = {
   year_built: number | null;
   price_minor_units: number | null;
   monthly_dues_minor_units: number | null;
+  deposit_minor_units: number | null;
   currency_code: string;
   portal_reference: string | null;
   status: string;
@@ -159,6 +161,7 @@ export function toFormValues(
     postalCode: listing.postal_code ?? "",
     addressLine: listing.address_line,
     propertyType: listing.property_type,
+    listingKind: listing.listing_kind,
     beds: listing.beds === null ? "" : String(listing.beds),
     baths: listing.baths === null ? "" : String(listing.baths),
     rooms: listing.rooms === null ? "" : String(listing.rooms),
@@ -180,6 +183,10 @@ export function toFormValues(
       listing.monthly_dues_minor_units === null
         ? ""
         : toInputValue(listing.monthly_dues_minor_units, listing.currency_code),
+    deposit:
+      listing.deposit_minor_units === null
+        ? ""
+        : toInputValue(listing.deposit_minor_units, listing.currency_code),
     currencyCode: listing.currency_code,
     portalReference: listing.portal_reference ?? "",
     status: listing.status,

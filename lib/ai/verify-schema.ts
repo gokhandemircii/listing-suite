@@ -50,6 +50,8 @@ export const SPEC_KEYS = [
   "year_built",
   "price",
   "monthly_dues",
+  "deposit",
+  "listing_kind",
   "property_type",
   "address_line",
   "postal_code",
@@ -304,6 +306,24 @@ function specValue(
               context.monthlyDues.currencyCode,
             ),
           };
+    case "deposit":
+      // Depozito. Formatted like the price, and present only on a rental —
+      // a sale has no deposit for a sentence to rest on.
+      return context.deposit === undefined
+        ? { present: false }
+        : {
+            present: true,
+            text: formatPrice(
+              context.deposit.minorUnits,
+              context.deposit.currencyCode,
+            ),
+          };
+    case "listing_kind":
+      // Always recorded, so the question is never whether it is there but
+      // whether the copy named the other one. Compared by listingKindMismatch
+      // rather than as text: "satılıktır" and "satılık" are the same word
+      // with a suffix, and specMismatch would read them as two claims.
+      return { present: true, text: context.listingKind };
     case "property_type":
       return { present: true, text: context.propertyType };
     case "address_line":
@@ -418,11 +438,17 @@ export function verifyClaims(
       if (claim.assertedValue !== null) {
         const mismatch = ADDRESS_KEYS.has(claim.supportedBy)
           ? addressMismatch(spec.text, claim.assertedValue)
-          : claim.supportedBy === "year_built"
-            ? yearMismatch(spec.numeric, claim.assertedValue)
-            : claim.supportedBy === "beds" || claim.supportedBy === "rooms"
-              ? roomMismatch(spec.numeric, claim.assertedValue, claim.supportedBy)
-              : specMismatch(spec, claim.assertedValue);
+          : claim.supportedBy === "listing_kind"
+            ? listingKindMismatch(spec.text, claim.assertedValue)
+            : claim.supportedBy === "year_built"
+              ? yearMismatch(spec.numeric, claim.assertedValue)
+              : claim.supportedBy === "beds" || claim.supportedBy === "rooms"
+                ? roomMismatch(
+                    spec.numeric,
+                    claim.assertedValue,
+                    claim.supportedBy,
+                  )
+                : specMismatch(spec, claim.assertedValue);
         if (mismatch) findings.push(finding(claim, mismatch));
       }
       continue;
@@ -868,6 +894,34 @@ function qualifierMismatch(
   if (readQualifier(kind, stated) === recorded) return null;
 
   return `İlan bilgilerinde ${feature.label} ${qualifierPhrase(kind, recorded)} olarak kayıtlı, ${stated} değil.`;
+}
+
+/**
+ * Satılık against kiralık.
+ *
+ * The copy writes the word with whatever suffix the sentence needs —
+ * "satılıktır", "kiralık daire", "kiraya verilecektir" — so the comparison
+ * looks for the stem rather than the whole word. A claim that names neither
+ * stem says nothing about the kind and is left alone; getting this wrong in
+ * the strict direction would flag correct sentences, and this is a field the
+ * copy mentions in almost every output.
+ */
+function listingKindMismatch(
+  recorded: string | undefined,
+  assertedValue: string,
+): string | null {
+  const asserted = normalize(assertedValue);
+  const saysRent = asserted.includes("kiral") || asserted.includes("kiraya");
+  const saysSale = asserted.includes("satıl") || asserted.includes("satış");
+
+  if (saysRent === saysSale) return null;
+
+  const wanted = recorded === "rent" ? "kiralık" : "satılık";
+  const matches = recorded === "rent" ? saysRent : saysSale;
+
+  return matches
+    ? null
+    : `Bu ilan ${wanted}, ${assertedValue} değil.`;
 }
 
 function specMismatch(

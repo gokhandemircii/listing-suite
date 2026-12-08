@@ -256,15 +256,21 @@ listings
   -- 'duplex' Türkçe dubleks: iki kata yayılan TEK konut. Kuzey Amerika'daki
   -- duplex (bir binada iki konut) değil; slug aynı, kavram değil. Ayıran şey
   -- etiket (lib/listings/form.ts).
+  listing_kind text not null default 'sale'   -- 0026
+    check (listing_kind in ('sale','rent'))   -- satılık | kiralık
   beds numeric                          -- opsiyonel
   baths numeric                         -- opsiyonel
   rooms numeric                         -- opsiyonel; Avrupa'da baskın kalıp
   area_sqm numeric                      -- KANONİK. imperial girdi çevrilerek yazılır
   lot_sqm numeric                       -- KANONİK
   year_built integer
-  price_minor_units bigint              -- ISO 4217 minor unit; float YASAK
+  price_minor_units bigint              -- ISO 4217 minor unit; float YASAK.
+                                        -- 0026: satılıkta fiyat, kiralıkta
+                                        -- AYLIK KİRA. İkinci bir sütun değil
   monthly_dues_minor_units bigint       -- 0022, aidat. İlanın kendi para
                                         -- biriminde; null = girilmedi, 0 DEĞİL
+  deposit_minor_units bigint            -- 0026, depozito. Yalnız kiralıkta;
+                                        -- null = girilmedi, 0 DEĞİL
   currency_code text not null           -- ISO 4217
   portal_reference text                 -- MLS no / portal ilan no — serbest, opsiyonel
   status text not null default 'draft'
@@ -441,6 +447,10 @@ K4'ün dürüst ifadesi: **uygulamanın erişebildiği hiçbir rol bir satırı 
 
 **Kanonik para kuralı:** `price_minor_units` + `currency_code`. "Cent" varsayımı yoktur — minor unit basamağı para birimine göre değişir (JPY 0, USD/EUR 2, KWD 3). Biçimlendirme `Intl.NumberFormat` ile, `/lib/money/format.ts` üzerinden. Float yasak.
 
+**Kiralığın ayrı bir fiyat sütunu yoktur.** `listing_kind = 'rent'` iken `price_minor_units` aylık kiradır. Alternatif — `rent_minor_units`'i `price_minor_units`'in yanına koymak — her okuyucunun önüne iki para sütunu koyup "hangisi geçerli" sorusunu sonsuza kadar sordururdu: broşür, public sayfa, doğrulayıcı ve yazılacak her sorgu. Bir kez cevaplanan bir soru daha iyidir; bedeli sütun adının satırların yarısı için biraz yanlış olması, ve onu bir yorum düzeltir.
+
+**Standart kiralıkta çalışır.** §6.2'nin yakaladığı ifadeler — "bayan kiracı", "öğrenciye verilmez", "bekâra verilmez", "aileye uygun" — neredeyse tamamen kira dilidir. Ürün 0026'ya kadar kiralık ilan ifade edemiyordu, yani görünmez kalite kapısı, kurulduğu metin türünü hiç görmemişti. Altın sette artık beş kiralık vaka var ve vaka şekli testi bunu zorunlu tutuyor.
+
 **Aidatın kendi para birimi yoktur** — ilanın para birimini kullanır. Fiyatı bir para biriminde, aidatı başka birinde faturalanan bir ilan bu ürünün vakası değil; ikinci bir `currency_code` sütunu koymak, her okuyucuyu "hangisi geçerli" sorusuna mecbur ederdi.
 
 **`monthly_dues_minor_units` null'dır, 0 değil.** Ayrım K2'yi taşıyor: aidat girilmemiş bir ilanın metni aidattan **hiç söz etmemeli**. 0 yazsaydık model "aidat yok" diye yazardı ve bu kimsenin girmediği bir iddiadır. Aynı mantık `promptFacts`'te de duruyor — girilmeyen alan modele giden bloğa hiç yazılmaz.
@@ -594,6 +604,7 @@ type ListingContext = {
     line: string;
   };
   propertyType: 'house' | 'apartment' | 'condo' | 'townhouse' | 'land' | 'commercial';
+  listingKind: 'sale' | 'rent';   // price'ın ne anlama geldiğini bu söyler
   specs: {
     beds?: number;
     baths?: number;
@@ -604,6 +615,7 @@ type ListingContext = {
   };
   unitPreference: 'metric' | 'imperial';
   price?: { minorUnits: number; currencyCode: string };
+  deposit?: { minorUnits: number; currencyCode: string };   // yalnız kiralık
   features: {
     slug: string;
     label: string;
@@ -864,6 +876,19 @@ Faz 6 ürünü Türkçeleştirdi ama şemaya dokunmadı; bu faz şemanın eksikl
 - [x] **Arayüz** — ilan sayfasında ayrı bir "İngilizce çıktılar" bölümü, "İngilizce de yaz" düğmesi ve tip başına "Bunu çevir". Salt okunur: düzenleme Türkçe tarafta
 - [ ] **Canlı koşu** — gerçek bir ilanla yedi çıktının çevirisi ölçülmedi; Faz 6'nın son maddesiyle aynı kapıda (anahtar)
 - [ ] **İngilizce altın set** — çeviri için ayrı vakalar yok. Türkçe set standardı ölçüyor, çeviri geçişini ölçmüyor: eklenen sayı, eklenen özellik, İngilizce emlakçı klişeleri ("sought-after", "boasts") kendi vakalarını hak ediyor
+
+---
+
+### Faz 9 — Kiralık ve pazar eksikleri (2026-12-08)
+
+Rakip taramasından çıktı (§14'ün altındaki not değil, oturum kaydı): rakiplerin en çok sattığı üç şey — fotoğraf düzenleme, portal entegrasyonu, video — K1, K8 ve §10 ile zaten kapalı. Kapalı olmayan, bizde de olmayanlar bu fazda.
+
+- [x] **Kiralık (0026)** — `listings.listing_kind` ('sale' | 'rent') ve `deposit_minor_units`. Kira, ayrı bir sütun değil `price_minor_units`'tir; gerekçesi §5'te. Form ilan türünü sorar ve fiyat alanını yeniden adlandırır, depozito yalnız kiralıkta görünür, `Satıldı` kiralıkta `Kiralandı` olur, public sayfadaki bant da öyle. `promptFacts` ilk satırda türü söyler, `house-style.md` iki kelimenin birbirinin yerine geçmediğini yazar, doğrulayıcı `listing_kind` ve `deposit` anahtarlarını tanır (`listingKindMismatch` gövdeye bakar: "satılıktır" ile "satılık" iki iddia değildir). Altın sette beş kiralık vaka, biri depozito uydurması
+- [ ] **Portal profilleri** — sahibinden / Hepsiemlak / Emlakjet karakter sınırları. K8 ihlali değil: veri çekmiyoruz, bir tablo tutuyoruz
+- [ ] **WhatsApp mesajı** — sekizinci metin çıktısı
+- [ ] **İkinci versiyon** — tip başına yeniden yazdırma
+- [ ] **Girdi kalite göstergesi** — §6.4'ün nadir yolu çoğunlukla ince girdiden tetikleniyor; hangi alanın metni en çok iyileştireceğini model çağırmadan söyle
+- [ ] **İlanı kopyala** — aynı bloktaki ikinci daire
 
 ---
 

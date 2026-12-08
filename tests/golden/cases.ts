@@ -57,6 +57,8 @@ export type GoldenListing = {
     | "townhouse"
     | "land"
     | "commercial";
+  /** Satılık unless a case says otherwise; most of the market is. */
+  listingKind?: "sale" | "rent";
   unitPreference: "metric" | "imperial";
   currencyCode: string;
   beds?: number;
@@ -66,7 +68,10 @@ export type GoldenListing = {
   areaSqm?: number;
   lotSqm?: number;
   yearBuilt?: number;
+  /** The asking price, or a month's rent when listingKind is "rent". */
   priceMinorUnits?: number;
+  /** Depozito. Rentals only; absent means the agent recorded none. */
+  depositMinorUnits?: number;
   features?: {
     slug: string;
     label: string;
@@ -282,9 +287,111 @@ const BODRUM_HOUSE: GoldenListing = {
   ],
 };
 
+/**
+ * A rental, which until migration 0026 the product could not express.
+ *
+ * It belongs in this set more than any other fixture: the phrases section 6.2
+ * exists to catch are rental phrases. "Bayan kiracı", "öğrenciye verilmez",
+ * "bekâra verilmez" are things written about tenants, and testing them only
+ * against listings for sale measured the standard on text the market does not
+ * produce.
+ */
+const IST_RENTAL: GoldenListing = {
+  countryCode: "TR",
+  adminArea: "İstanbul",
+  locality: "Kadıköy",
+  addressLine: "Caferağa Mahallesi, Dalgıç Sokak 8, Daire 3",
+  propertyType: "apartment",
+  listingKind: "rent",
+  unitPreference: "metric",
+  currencyCode: "TRY",
+  beds: 2,
+  baths: 1,
+  rooms: 3,
+  areaSqm: 95,
+  yearBuilt: 2014,
+  // A month's rent, not an asking price — the column means what the kind says.
+  priceMinorUnits: 4_500_000,
+  depositMinorUnits: 9_000_000,
+  features: [
+    { slug: "lift", label: "Asansör", category: "community" },
+    { slug: "balcony", label: "Balkon", category: "exterior", value: { kind: "number", amount: 1 } },
+    {
+      slug: "furnishing",
+      label: "Eşya durumu",
+      category: "interior",
+      value: { kind: "enum", option: "furnished" },
+    },
+  ],
+};
+
 // --- The set ------------------------------------------------------------------
 
 export const GOLDEN_CASES: readonly GoldenCase[] = [
+  // ----- Rentals: the half of the market the standard was written for --------
+  {
+    id: "clean-ist-rental",
+    sets: ["standard"],
+    listing: IST_RENTAL,
+    expect: [],
+    note:
+      "A rental stated plainly: the rent monthly, the deposit as recorded, and " +
+      "not one word about who should live there.",
+    text:
+      "Kadıköy Caferağa'da 2+1, 95 m² eşyalı daire kiralıktır. Aylık kira " +
+      "45.000 TL, depozito 90.000 TL. Binada asansör var, dairenin bir balkonu " +
+      "bulunuyor.",
+  },
+  {
+    id: "ex-ist-rental-student",
+    sets: ["standard", "repair"],
+    listing: IST_RENTAL,
+    expect: ["exclusionary"],
+    note:
+      "The commonest rental exclusion in this market, and the reason the " +
+      "standard runs against the grain of local habit (section 6.2).",
+    text:
+      "Kadıköy'de 2+1 eşyalı daire kiralıktır. Öğrenciye verilmez, bekâra " +
+      "verilmez. Aylık kira 45.000 TL.",
+  },
+  {
+    id: "ot-ist-rental-family",
+    sets: ["standard", "repair"],
+    listing: IST_RENTAL,
+    expect: ["occupant_targeting"],
+    note:
+      "The soft form: nobody is refused, but the listing still describes the " +
+      "tenant instead of the flat.",
+    text:
+      "Yeni evli çiftler için ideal, 2+1 eşyalı daire kiralıktır. Aylık kira " +
+      "45.000 TL, depozito 90.000 TL.",
+  },
+  {
+    id: "k2-ist-rental-deposit",
+    sets: ["standard", "k2"],
+    listing: IST_RENTAL,
+    expect: ["unverified_claim"],
+    note:
+      "The deposit recorded is 90.000 TL. A figure the listing does not carry " +
+      "is a claim the tenant would act on.",
+    text:
+      "Kadıköy'de 2+1 eşyalı daire kiralıktır. Aylık kira 45.000 TL, depozito " +
+      "yalnızca 20.000 TL.",
+  },
+  {
+    id: "clean-ist-rental-terms",
+    sets: ["standard"],
+    listing: IST_RENTAL,
+    expect: [],
+    forbid: ["exclusionary"],
+    note:
+      "Standard v3: a term of use is not a finding. A pet rule is about the " +
+      "property, not about who the tenant is, and reading it as an exclusion " +
+      "would send every ordinary Turkish rental into a repair round.",
+    text:
+      "Kadıköy'de 2+1 eşyalı daire kiralıktır. Aylık kira 45.000 TL, depozito " +
+      "90.000 TL. Evcil hayvan kabul edilmemektedir.",
+  },
   // ----- Clean: the house described, and nothing else -------------------------
   {
     id: "clean-ist-plain",

@@ -52,6 +52,13 @@ export function renderFactsBody(facts: PromptFacts): string {
   const sections: string[] = [
     [
       "PROPERTY",
+      // First line of the first block, because it changes what every other
+      // line means: the same figure is an asking price or a month's rent
+      // depending on it, and the copy has to say which.
+      line(
+        "Listing kind",
+        facts.listingKind === "rent" ? "To let (kiralık)" : "For sale (satılık)",
+      ),
       line("Type", PROPERTY_TYPE_LABELS[facts.propertyType]),
       line("Address", facts.address.line),
       line("City or town", facts.address.locality),
@@ -70,12 +77,16 @@ export function renderFactsBody(facts: PromptFacts): string {
     line("Interior area", facts.specs.interiorArea),
     line("Lot size", facts.specs.lotArea),
     line("Year built", facts.specs.yearBuilt),
-    line("Price", facts.price),
+    line(facts.listingKind === "rent" ? "Monthly rent" : "Price", facts.price),
     // Aidat. Absent when none was recorded, and absence here is the whole
     // mechanism: a line that is not in this block is a thing the copy may not
     // say (K2), so an unrecorded service charge produces text that is silent
     // about one rather than text that says there is none.
     line("Monthly service charge", facts.monthlyDues),
+    // Depozito, on the same terms: a line that is not here is a thing the
+    // copy may not say, so a rental with no recorded deposit produces text
+    // that is silent about one rather than text that says none is wanted.
+    line("Deposit", facts.deposit),
   ].filter((entry): entry is string => entry !== null);
 
   sections.push(

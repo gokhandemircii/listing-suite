@@ -8,7 +8,16 @@ import {
   type ListingContext,
 } from "./context";
 
-function sources(overrides: Partial<ContextSources> = {}): ContextSources {
+/**
+ * A partial `listing` is allowed because the factory spreads it over the
+ * defaults: a test about one column should not have to restate the other
+ * sixteen.
+ */
+type SourceOverrides = Partial<Omit<ContextSources, "listing">> & {
+  listing?: Partial<ContextSources["listing"]>;
+};
+
+function sources(overrides: SourceOverrides = {}): ContextSources {
   return {
     listing: {
       country_code: "GB",
@@ -17,6 +26,7 @@ function sources(overrides: Partial<ContextSources> = {}): ContextSources {
       postal_code: "BA1 1AA",
       address_line: "12 Maple Grove",
       property_type: "house",
+      listing_kind: "sale",
       beds: 3,
       baths: 2,
       rooms: null,
@@ -24,6 +34,7 @@ function sources(overrides: Partial<ContextSources> = {}): ContextSources {
       lot_sqm: null,
       year_built: 1897,
       monthly_dues_minor_units: null,
+      deposit_minor_units: null,
       price_minor_units: 45_000_000,
       currency_code: "GBP",
       ...overrides.listing,
@@ -450,5 +461,52 @@ describe("aidat reaches the model as a formatted figure", () => {
 
     const facts = promptFacts(result.context);
     expect(facts.monthlyDues).toBe("₺1.750");
+  });
+});
+
+describe("satılık and kiralık", () => {
+  it("reads the kind off the row", () => {
+    const result = buildListingContext(
+      sources({ listing: { listing_kind: "rent" } }),
+    );
+    expect(result.ok && result.context.listingKind).toBe("rent");
+  });
+
+  it("falls back to a sale on a value the column should never hold", () => {
+    const result = buildListingContext(
+      sources({ listing: { listing_kind: "auction" } }),
+    );
+    expect(result.ok && result.context.listingKind).toBe("sale");
+  });
+
+  it("carries a deposit on a rental", () => {
+    const result = buildListingContext(
+      sources({
+        listing: {
+          listing_kind: "rent",
+          deposit_minor_units: 6_000_000,
+        } as never,
+      }),
+    );
+    expect(result.ok && result.context.deposit?.minorUnits).toBe(6_000_000);
+  });
+
+  it("drops a deposit left on a sale, so no prompt can rest on it", () => {
+    const result = buildListingContext(
+      sources({
+        listing: {
+          listing_kind: "sale",
+          deposit_minor_units: 6_000_000,
+        } as never,
+      }),
+    );
+    expect(result.ok && result.context.deposit).toBeUndefined();
+  });
+
+  it("keeps the deposit out of promptFacts when none was recorded", () => {
+    const result = buildListingContext(
+      sources({ listing: { listing_kind: "rent" } }),
+    );
+    expect(result.ok && promptFacts(result.context).deposit).toBeUndefined();
   });
 });

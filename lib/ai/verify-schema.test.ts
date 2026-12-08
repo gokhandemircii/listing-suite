@@ -25,6 +25,7 @@ function context(overrides: Partial<ListingContext> = {}): ListingContext {
       line: "Moda Caddesi 12",
     },
     propertyType: "apartment",
+    listingKind: "sale",
     specs: { beds: 3, baths: 2, rooms: 4, areaSqm: 135, yearBuilt: 2016 },
     unitPreference: "metric",
     price: { minorUnits: 875_000_000, currencyCode: "TRY" },
@@ -1133,6 +1134,86 @@ describe("aidat", () => {
       [claim({ text: "₺1.750", supportedBy: "price", assertedValue: "₺1.750" })],
       context(WITH_DUES),
       DUES_COPY,
+    );
+    expect(outcome.findings).toHaveLength(1);
+  });
+});
+
+describe("satılık against kiralık", () => {
+  it("passes a sale that the copy calls satılık", () => {
+    const outcome = verifyClaims(
+      [claim({ text: "satılıktır", supportedBy: "listing_kind", assertedValue: "satılıktır" })],
+      context({ listingKind: "sale" }),
+      "Bu daire satılıktır.",
+    );
+    expect(outcome.findings).toHaveLength(0);
+  });
+
+  it("flags a sale the copy offers for rent", () => {
+    const outcome = verifyClaims(
+      [claim({ text: "kiralıktır", supportedBy: "listing_kind", assertedValue: "kiralıktır" })],
+      context({ listingKind: "sale" }),
+      "Bu daire kiralıktır.",
+    );
+    expect(outcome.findings).toHaveLength(1);
+    expect(outcome.findings[0]?.category).toBe("unverified_claim");
+  });
+
+  it("reads the stem, so a suffix is not a second claim", () => {
+    const outcome = verifyClaims(
+      [
+        claim({
+          text: "kiraya verilecektir",
+          supportedBy: "listing_kind",
+          assertedValue: "kiraya verilecektir",
+        }),
+      ],
+      context({ listingKind: "rent" }),
+      "Daire kiraya verilecektir.",
+    );
+    expect(outcome.findings).toHaveLength(0);
+  });
+
+  it("leaves a claim alone when it names neither kind", () => {
+    const outcome = verifyClaims(
+      [claim({ text: "devren", supportedBy: "listing_kind", assertedValue: "devren" })],
+      context({ listingKind: "rent" }),
+      "İşyeri devren.",
+    );
+    expect(outcome.findings).toHaveLength(0);
+  });
+});
+
+describe("depozito", () => {
+  it("passes a deposit the listing recorded", () => {
+    const outcome = verifyClaims(
+      [claim({ text: "60.000 TL", supportedBy: "deposit", assertedValue: "60.000 TL" })],
+      context({
+        listingKind: "rent",
+        deposit: { minorUnits: 6_000_000, currencyCode: "TRY" },
+      }),
+      "Depozito 60.000 TL.",
+    );
+    expect(outcome.findings).toHaveLength(0);
+  });
+
+  it("flags a deposit on a listing that never recorded one", () => {
+    const outcome = verifyClaims(
+      [claim({ text: "60.000 TL", supportedBy: "deposit", assertedValue: "60.000 TL" })],
+      context({ listingKind: "rent" }),
+      "Depozito 60.000 TL.",
+    );
+    expect(outcome.findings).toHaveLength(1);
+  });
+
+  it("flags a deposit that drifted from the recorded figure", () => {
+    const outcome = verifyClaims(
+      [claim({ text: "90.000 TL", supportedBy: "deposit", assertedValue: "90.000 TL" })],
+      context({
+        listingKind: "rent",
+        deposit: { minorUnits: 6_000_000, currencyCode: "TRY" },
+      }),
+      "Depozito 90.000 TL.",
     );
     expect(outcome.findings).toHaveLength(1);
   });

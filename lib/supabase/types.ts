@@ -423,7 +423,9 @@ export type Database = {
           country_code: string
           created_at: string
           currency_code: string
+          deposit_minor_units: number | null
           id: string
+          listing_kind: string
           locality: string
           lot_sqm: number | null
           monthly_dues_minor_units: number | null
@@ -447,7 +449,9 @@ export type Database = {
           country_code: string
           created_at?: string
           currency_code: string
+          deposit_minor_units?: number | null
           id?: string
+          listing_kind?: string
           locality: string
           lot_sqm?: number | null
           monthly_dues_minor_units?: number | null
@@ -471,7 +475,9 @@ export type Database = {
           country_code?: string
           created_at?: string
           currency_code?: string
+          deposit_minor_units?: number | null
           id?: string
+          listing_kind?: string
           locality?: string
           lot_sqm?: number | null
           monthly_dues_minor_units?: number | null

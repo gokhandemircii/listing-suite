@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { COUNTRIES } from "@/lib/geo/countries";
 import {
-  LISTING_STATUS_LABELS,
+  listingStatusLabel,
   type ListingStatus,
 } from "@/lib/listings/form";
 import { countryOptions, currencyOptions } from "@/lib/geo/display";
@@ -53,7 +53,7 @@ export default async function ListingPage({
     supabase
       .from("listings")
       .select(
-        "id, slug, country_code, admin_area, locality, postal_code, address_line, property_type, beds, baths, rooms, area_sqm, lot_sqm, year_built, price_minor_units, monthly_dues_minor_units, currency_code, portal_reference, status",
+        "id, slug, country_code, admin_area, locality, postal_code, address_line, property_type, listing_kind, beds, baths, rooms, area_sqm, lot_sqm, year_built, price_minor_units, monthly_dues_minor_units, deposit_minor_units, currency_code, portal_reference, status",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -123,8 +123,10 @@ export default async function ListingPage({
                 : "ui-chip"
             }
           >
-            {LISTING_STATUS_LABELS[listing.status as ListingStatus] ??
-              listing.status}
+            {listingStatusLabel(
+              listing.status as ListingStatus,
+              listing.listing_kind === "rent" ? "rent" : "sale",
+            )}
           </span>
           {listing.status !== "draft" && (
             <a

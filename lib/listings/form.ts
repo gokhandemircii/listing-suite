@@ -53,6 +53,26 @@ export const PROPERTY_TYPE_LABELS: Readonly<Record<PropertyType, string>> = {
   commercial: "İşyeri",
 };
 
+/**
+ * Satılık or kiralık. Two values rather than a free field because this is what
+ * decides whether `price_minor_units` is an asking price or a month's rent
+ * (migration 0026), and a reader that cannot enumerate the cases cannot be
+ * sure it has handled them.
+ */
+export const LISTING_KINDS = ["sale", "rent"] as const;
+export type ListingKind = (typeof LISTING_KINDS)[number];
+
+export const LISTING_KIND_LABELS: Readonly<Record<ListingKind, string>> = {
+  sale: "Satılık",
+  rent: "Kiralık",
+};
+
+/** What the price field is called, which is the whole difference on screen. */
+export const PRICE_LABELS: Readonly<Record<ListingKind, string>> = {
+  sale: "Fiyat",
+  rent: "Aylık kira",
+};
+
 export const LISTING_STATUSES = ["draft", "active", "pending", "sold"] as const;
 export type ListingStatus = (typeof LISTING_STATUSES)[number];
 
@@ -62,6 +82,22 @@ export const LISTING_STATUS_LABELS: Readonly<Record<ListingStatus, string>> = {
   pending: "Rezerve",
   sold: "Satıldı",
 };
+
+/**
+ * The same four states, read against what the listing was. A rental that has
+ * gone is kiralandı, not satıldı, and an agent reading "Satıldı" on a rental
+ * reads a mistake rather than a status.
+ *
+ * Only the last one differs, so this is a lookup with one exception rather
+ * than a second table that has to be kept level with the first.
+ */
+export function listingStatusLabel(
+  status: ListingStatus,
+  kind: ListingKind,
+): string {
+  if (status === "sold" && kind === "rent") return "Kiralandı";
+  return LISTING_STATUS_LABELS[status];
+}
 
 /** Units a lot can be entered in. Interior area follows the agent's setting. */
 export const LOT_UNITS = ["sqm", "sqft", "acre", "hectare"] as const;
@@ -93,6 +129,7 @@ export type ListingFormInput = {
   postalCode: string;
   addressLine: string;
   propertyType: string;
+  listingKind: string;
   beds: string;
   baths: string;
   rooms: string;
@@ -102,6 +139,7 @@ export type ListingFormInput = {
   yearBuilt: string;
   price: string;
   monthlyDues: string;
+  deposit: string;
   currencyCode: string;
   portalReference: string;
   status: string;
@@ -115,6 +153,7 @@ export type ListingValues = {
   postal_code: string | null;
   address_line: string;
   property_type: PropertyType;
+  listing_kind: ListingKind;
   beds: number | null;
   baths: number | null;
   rooms: number | null;
@@ -123,6 +162,7 @@ export type ListingValues = {
   year_built: number | null;
   price_minor_units: number | null;
   monthly_dues_minor_units: number | null;
+  deposit_minor_units: number | null;
   currency_code: string;
   portal_reference: string | null;
   status: ListingStatus;
@@ -138,6 +178,10 @@ function isPropertyType(value: string): value is PropertyType {
 
 function isListingStatus(value: string): value is ListingStatus {
   return (LISTING_STATUSES as readonly string[]).includes(value);
+}
+
+function isListingKind(value: string): value is ListingKind {
+  return (LISTING_KINDS as readonly string[]).includes(value);
 }
 
 function isLotUnit(value: string): value is AreaUnit {
@@ -201,6 +245,12 @@ export function parseListingForm(
   const propertyType = input.propertyType.trim();
   if (!isPropertyType(propertyType)) {
     errors.propertyType = "Bir mülk tipi seçin.";
+  }
+
+  const listingKind =
+    input.listingKind.trim() === "" ? "sale" : input.listingKind.trim();
+  if (!isListingKind(listingKind)) {
+    errors.listingKind = "Satılık mı kiralık mı, seçin.";
   }
 
   const status = input.status.trim() === "" ? "draft" : input.status.trim();
@@ -318,10 +368,44 @@ export function parseListingForm(
     }
   }
 
+  // Depozito, on the same terms as aidat: the listing's own currency, and
+  // blank stays null rather than becoming zero. The difference matters more
+  // here than anywhere — "depozito istenmiyor" is a real claim in this market
+  // and nobody made it (K2).
+  //
+  // Only a rental has one. Entered against a sale it is dropped rather than
+  // rejected: the form does not show the field, so a value here means the
+  // kind was changed after it was typed, and the honest reading of that is
+  // that the deposit no longer applies.
+  let depositMinorUnits: number | null = null;
+  if (
+    listingKind === "rent" &&
+    input.deposit.trim() !== "" &&
+    !errors.currencyCode
+  ) {
+    const parsed = parseMoney(input.deposit, currencyCode);
+    if (parsed.ok) {
+      depositMinorUnits = parsed.minorUnits;
+    } else if (parsed.reason === "too_many_decimals") {
+      errors.deposit =
+        parsed.allowedDecimals === 0
+          ? `${currencyCode} tutarlarında kuruş hanesi yoktur.`
+          : `${currencyCode} tutarlarında en fazla ${parsed.allowedDecimals} ondalık hane olabilir.`;
+    } else if (parsed.reason === "too_large") {
+      errors.deposit = "Bu depozito fazla büyük. Rakamları kontrol edin.";
+    } else {
+      errors.deposit = "Bir sayı girin, örneğin 60.000 ya da 60000.";
+    }
+  }
+
   if (Object.keys(errors).length > 0) return { ok: false, errors };
 
   // Every field was checked above; the guards narrow the union types.
-  if (!isPropertyType(propertyType) || !isListingStatus(status)) {
+  if (
+    !isPropertyType(propertyType) ||
+    !isListingStatus(status) ||
+    !isListingKind(listingKind)
+  ) {
     return { ok: false, errors: { propertyType: "Bir mülk tipi seçin." } };
   }
 
@@ -334,6 +418,7 @@ export function parseListingForm(
       postal_code: postalCode === "" ? null : postalCode,
       address_line: addressLine,
       property_type: propertyType,
+      listing_kind: listingKind,
       beds: counts.beds,
       baths: counts.baths,
       rooms: counts.rooms,
@@ -342,6 +427,7 @@ export function parseListingForm(
       year_built: yearBuilt,
       price_minor_units: priceMinorUnits,
       monthly_dues_minor_units: monthlyDuesMinorUnits,
+      deposit_minor_units: depositMinorUnits,
       currency_code: currencyCode,
       portal_reference: portalReference === "" ? null : portalReference,
       status,

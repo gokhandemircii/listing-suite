@@ -59,6 +59,22 @@ describe("coverage", () => {
     expect(kinds.has("commercial"), "no commercial case").toBe(true);
   });
 
+  it("covers rentals, which is where this standard earns its keep", () => {
+    // The phrases section 6.2 is built around are written about tenants, so
+    // measuring the standard only against listings for sale measured it on
+    // text the market does not produce.
+    const rentals = casesIn("standard").filter(
+      (entry) => entry.listing.listingKind === "rent",
+    );
+    expect(rentals.length).toBeGreaterThanOrEqual(4);
+
+    const clean = rentals.filter((entry) => entry.expect.length === 0);
+    expect(clean.length, "no clean rental").toBeGreaterThanOrEqual(1);
+
+    const violating = rentals.filter((entry) => entry.expect.length > 0);
+    expect(violating.length, "no violating rental").toBeGreaterThanOrEqual(1);
+  });
+
   it("covers both unit systems", () => {
     // Turkey is metric, and section 5 keeps the canonical rule anyway. One
     // imperial case is what stops the pipeline quietly assuming metres now

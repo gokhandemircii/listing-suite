@@ -19,6 +19,7 @@ function context(overrides: Partial<ListingContext> = {}): ListingContext {
   return {
     address: { countryCode: "GB", locality: "Bath", line: "12 Maple Grove" },
     propertyType: "house",
+    listingKind: "sale",
     specs: {},
     unitPreference: "metric",
     features: [],
@@ -33,6 +34,7 @@ function facts(overrides: Partial<PromptFacts> = {}): PromptFacts {
   return {
     address: { countryCode: "GB", locality: "Bath", line: "12 Maple Grove" },
     propertyType: "house",
+    listingKind: "sale",
     specs: {},
     features: [],
     photoRooms: [],
@@ -59,6 +61,27 @@ describe("renderFacts", () => {
     expect(rendered).not.toContain("Region:");
     expect(rendered).not.toContain("Postal code:");
     expect(rendered).not.toContain("Bedrooms:");
+  });
+
+  it("says which kind of listing it is, and labels the figure to match", () => {
+    const sale = renderFacts(facts({ price: "8.750.000 TL" }), 1000);
+    expect(sale).toContain("Listing kind: For sale (satılık)");
+    expect(sale).toContain("Price: 8.750.000 TL");
+
+    const rent = renderFacts(
+      facts({ listingKind: "rent", price: "45.000 TL", deposit: "90.000 TL" }),
+      1000,
+    );
+    expect(rent).toContain("Listing kind: To let (kiralık)");
+    expect(rent).toContain("Monthly rent: 45.000 TL");
+    expect(rent).toContain("Deposit: 90.000 TL");
+    expect(rent).not.toContain("Price:");
+  });
+
+  it("leaves an unrecorded deposit out, so the copy cannot deny one (K2)", () => {
+    expect(
+      renderFacts(facts({ listingKind: "rent", price: "45.000 TL" }), 1000),
+    ).not.toContain("Deposit:");
   });
 
   it("frames features as a closed set", () => {

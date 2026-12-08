@@ -25,6 +25,7 @@ function context(overrides: Partial<ListingContext> = {}): ListingContext {
       line: "12 Maple Grove",
     },
     propertyType: "house",
+    listingKind: "sale",
     specs: { beds: 4, baths: 2, areaSqm: 160, yearBuilt: 1897 },
     unitPreference: "metric",
     price: { minorUnits: 65_000_000, currencyCode: "GBP" },

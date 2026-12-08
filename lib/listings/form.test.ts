@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { parseListingForm, type ListingFormInput } from "./form";
+import {
+  listingStatusLabel,
+  parseListingForm,
+  type ListingFormInput,
+} from "./form";
 
 function input(overrides: Partial<ListingFormInput> = {}): ListingFormInput {
   return {
@@ -10,6 +14,7 @@ function input(overrides: Partial<ListingFormInput> = {}): ListingFormInput {
     postalCode: "",
     addressLine: "12 Maple Grove",
     propertyType: "house",
+    listingKind: "sale",
     beds: "",
     baths: "",
     rooms: "",
@@ -19,6 +24,7 @@ function input(overrides: Partial<ListingFormInput> = {}): ListingFormInput {
     yearBuilt: "",
     price: "",
     monthlyDues: "",
+    deposit: "",
     currencyCode: "GBP",
     portalReference: "",
     status: "",
@@ -291,5 +297,82 @@ describe("property types", () => {
       errors(parseListingForm(input({ propertyType: "castle" }), METRIC))
         .propertyType,
     ).toBeDefined();
+  });
+});
+
+describe("satılık and kiralık", () => {
+  it("defaults to a sale when nothing is chosen", () => {
+    expect(
+      values(parseListingForm(input({ listingKind: "" }), METRIC)).listing_kind,
+    ).toBe("sale");
+  });
+
+  it("records a rental", () => {
+    expect(
+      values(parseListingForm(input({ listingKind: "rent" }), METRIC))
+        .listing_kind,
+    ).toBe("rent");
+  });
+
+  it("rejects a kind it does not know", () => {
+    expect(
+      errors(parseListingForm(input({ listingKind: "auction" }), METRIC))
+        .listingKind,
+    ).toBeDefined();
+  });
+
+  it("stores a deposit on a rental, in the listing's own currency", () => {
+    expect(
+      values(
+        parseListingForm(
+          input({ listingKind: "rent", deposit: "60.000", currencyCode: "TRY" }),
+          METRIC,
+        ),
+      ).deposit_minor_units,
+    ).toBe(6_000_000);
+  });
+
+  it("drops a deposit typed against a sale rather than storing one", () => {
+    expect(
+      values(
+        parseListingForm(
+          input({ listingKind: "sale", deposit: "60.000", currencyCode: "TRY" }),
+          METRIC,
+        ),
+      ).deposit_minor_units,
+    ).toBeNull();
+  });
+
+  it("leaves an unrecorded deposit null, which is not zero (K2)", () => {
+    expect(
+      values(parseListingForm(input({ listingKind: "rent" }), METRIC))
+        .deposit_minor_units,
+    ).toBeNull();
+  });
+
+  it("reports a deposit that is not a number", () => {
+    expect(
+      errors(
+        parseListingForm(
+          input({ listingKind: "rent", deposit: "altmış bin" }),
+          METRIC,
+        ),
+      ).deposit,
+    ).toBeDefined();
+  });
+});
+
+describe("listingStatusLabel", () => {
+  it("says satıldı for a sale and kiralandı for a rental", () => {
+    expect(listingStatusLabel("sold", "sale")).toBe("Satıldı");
+    expect(listingStatusLabel("sold", "rent")).toBe("Kiralandı");
+  });
+
+  it("leaves the other three alone, because they read the same either way", () => {
+    for (const status of ["draft", "active", "pending"] as const) {
+      expect(listingStatusLabel(status, "rent")).toBe(
+        listingStatusLabel(status, "sale"),
+      );
+    }
   });
 });

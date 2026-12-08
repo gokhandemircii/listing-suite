@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 
 import { OUTPUT_SPECS } from "@/lib/ai/outputs";
 import {
-  LISTING_STATUS_LABELS,
+  LISTING_STATUSES,
+  listingStatusLabel,
   PROPERTY_TYPE_LABELS,
   type ListingStatus,
   type PropertyType,
@@ -29,6 +30,19 @@ const STATUS_CLASS: Readonly<Record<string, string>> = {
   sold: "ui-chip text-ink-faint",
 };
 
+/**
+ * Both values arrive from the database as plain strings. An unrecognised
+ * status is shown as it was stored rather than renamed to a guess, and an
+ * unrecognised kind reads as a sale, which is what the column defaults to.
+ */
+function statusLabel(status: string, kind: string): string {
+  if (!(LISTING_STATUSES as readonly string[]).includes(status)) return status;
+  return listingStatusLabel(
+    status as ListingStatus,
+    kind === "rent" ? "rent" : "sale",
+  );
+}
+
 function label<T extends string>(
   labels: Readonly<Record<T, string>>,
   value: string,
@@ -47,7 +61,7 @@ export default async function ListingsPage() {
     supabase
       .from("listings")
       .select(
-        "id, slug, address_line, locality, status, property_type, price_minor_units, currency_code, area_sqm, beds, baths",
+        "id, slug, address_line, locality, status, property_type, listing_kind, price_minor_units, currency_code, area_sqm, beds, baths",
       )
       .order("updated_at", { ascending: false }),
   ]);
@@ -137,7 +151,7 @@ export default async function ListingsPage() {
                         STATUS_CLASS[listing.status] ?? STATUS_CLASS.draft
                       }`}
                     >
-                      {label<ListingStatus>(LISTING_STATUS_LABELS, listing.status)}
+                      {statusLabel(listing.status, listing.listing_kind)}
                     </span>
                   </div>
 
@@ -147,10 +161,12 @@ export default async function ListingsPage() {
 
                   <span className="tnum text-xs text-ink-faint">
                     {[
-                      label<PropertyType>(
+                      `${
+                        listing.listing_kind === "rent" ? "Kiralık" : "Satılık"
+                      } ${label<PropertyType>(
                         PROPERTY_TYPE_LABELS,
                         listing.property_type,
-                      ),
+                      ).toLocaleLowerCase("tr")}`,
                       listing.beds !== null ? `${listing.beds} yatak odası` : null,
                       listing.baths !== null ? `${listing.baths} banyo` : null,
                       listing.area_sqm !== null

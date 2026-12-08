@@ -47,6 +47,8 @@ type PublicListing = {
   year_built: number | null;
   price_minor_units: number | null;
   monthly_dues_minor_units: number | null;
+  deposit_minor_units: number | null;
+  listing_kind: string;
   currency_code: string;
   agent_id: string;
 };
@@ -61,7 +63,7 @@ const loadPage = cache(async (slug: string) => {
   const { data: listing } = await supabase
     .from("listings")
     .select(
-      "id, address_line, locality, admin_area, postal_code, country_code, property_type, status, beds, baths, rooms, area_sqm, lot_sqm, year_built, price_minor_units, monthly_dues_minor_units, currency_code, agent_id",
+      "id, address_line, locality, admin_area, postal_code, country_code, property_type, listing_kind, status, beds, baths, rooms, area_sqm, lot_sqm, year_built, price_minor_units, monthly_dues_minor_units, deposit_minor_units, currency_code, agent_id",
     )
     .eq("slug", slug)
     .maybeSingle();
@@ -180,8 +182,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-function statusBand(status: string): string | null {
-  if (status === "sold") return "Bu mülk artık satışta değil";
+/**
+ * A16.4: the page stays up after the listing goes, and says so. A rental that
+ * has gone was never "satışta", so the sentence follows the kind rather than
+ * telling a visitor the wrong thing about how the property was offered.
+ */
+function statusBand(status: string, kind: string): string | null {
+  if (status === "sold") {
+    return kind === "rent"
+      ? "Bu mülk artık kiralık değil"
+      : "Bu mülk artık satışta değil";
+  }
   if (status === "pending") return "Rezerve";
   return null;
 }
@@ -192,7 +203,7 @@ export default async function PropertyPage({ params }: PageProps) {
   if (!page) notFound();
 
   const { listing, copy, photos, disclosureBlock, unitPreference } = page;
-  const band = statusBand(listing.status);
+  const band = statusBand(listing.status, listing.listing_kind);
 
   const specs = [
     listing.beds !== null ? { label: "Yatak odası", value: String(listing.beds) } : null,
@@ -212,6 +223,15 @@ export default async function PropertyPage({ params }: PageProps) {
           label: "Aidat",
           value: formatPrice(
             listing.monthly_dues_minor_units,
+            listing.currency_code,
+          ),
+        }
+      : null,
+    listing.deposit_minor_units !== null && listing.listing_kind === "rent"
+      ? {
+          label: "Depozito",
+          value: formatPrice(
+            listing.deposit_minor_units,
             listing.currency_code,
           ),
         }
@@ -242,11 +262,20 @@ export default async function PropertyPage({ params }: PageProps) {
         {listing.price_minor_units !== null && (
           <span className="text-xl font-semibold">
             {formatPrice(listing.price_minor_units, listing.currency_code)}
+            {listing.listing_kind === "rent" && (
+              <span className="text-sm font-normal text-black/60 dark:text-white/60">
+                {" "}
+                / ay
+              </span>
+            )}
           </span>
         )}
         <span className="text-sm text-black/60 dark:text-white/60">
-          {PROPERTY_TYPE_LABELS[listing.property_type as PropertyType] ??
-            listing.property_type}
+          {listing.listing_kind === "rent" ? "Kiralık" : "Satılık"}{" "}
+          {(
+            PROPERTY_TYPE_LABELS[listing.property_type as PropertyType] ??
+            listing.property_type
+          ).toLocaleLowerCase("tr")}
         </span>
       </div>
 

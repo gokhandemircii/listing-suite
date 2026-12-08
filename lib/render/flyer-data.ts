@@ -132,9 +132,16 @@ export function flyerContent(
 
   return {
     addressLines: addressLines(context),
-    propertyType: PROPERTY_TYPE_LABELS[context.propertyType],
+    propertyType: `${
+      context.listingKind === "rent" ? "Kiralık" : "Satılık"
+    } ${PROPERTY_TYPE_LABELS[context.propertyType].toLocaleLowerCase("tr")}`,
+    // On a rental the figure is a month's rent, and a printed sheet is the
+    // one place nobody can hover for a tooltip: the "/ ay" has to be on the
+    // paper or the number reads as a sale price.
     price: context.price
-      ? formatPrice(context.price.minorUnits, context.price.currencyCode)
+      ? context.listingKind === "rent"
+        ? `${formatPrice(context.price.minorUnits, context.price.currencyCode)} / ay`
+        : formatPrice(context.price.minorUnits, context.price.currencyCode)
       : null,
     specs: flyerSpecs(context),
     headline: headlineSource,

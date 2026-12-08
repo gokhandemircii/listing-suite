@@ -18,6 +18,7 @@ export function goldenContext(listing: GoldenListing): ListingContext {
       ...(listing.adminArea ? { adminArea: listing.adminArea } : {}),
     },
     propertyType: listing.propertyType,
+    listingKind: listing.listingKind ?? "sale",
     specs: {
       beds: listing.beds,
       baths: listing.baths,
@@ -44,6 +45,13 @@ export function goldenContext(listing: GoldenListing): ListingContext {
   if (listing.priceMinorUnits !== undefined) {
     context.price = {
       minorUnits: listing.priceMinorUnits,
+      currencyCode: listing.currencyCode,
+    };
+  }
+
+  if (listing.depositMinorUnits !== undefined) {
+    context.deposit = {
+      minorUnits: listing.depositMinorUnits,
       currencyCode: listing.currencyCode,
     };
   }

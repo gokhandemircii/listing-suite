@@ -18,7 +18,7 @@ import {
 } from "@/lib/units/convert";
 import { formatPrice } from "@/lib/money/format";
 import { humanizeOption, unitLabel } from "@/lib/listings/features";
-import type { PropertyType } from "@/lib/listings/form";
+import type { ListingKind, PropertyType } from "@/lib/listings/form";
 import {
   describeQualifiers,
   recordedQualifiers,
@@ -51,6 +51,12 @@ export type ListingContext = {
     line: string;
   };
   propertyType: PropertyType;
+  /**
+   * Satılık or kiralık. It decides what `price` means and what the copy is
+   * allowed to call it, so it is a fact about the listing rather than a
+   * presentation choice.
+   */
+  listingKind: ListingKind;
   specs: {
     beds?: number;
     baths?: number;
@@ -64,6 +70,8 @@ export type ListingContext = {
   price?: { minorUnits: number; currencyCode: string };
   /** Aidat. Same currency as the price; absent means it was never recorded. */
   monthlyDues?: { minorUnits: number; currencyCode: string };
+  /** Depozito. Rentals only, and absent means it was never recorded. */
+  deposit?: { minorUnits: number; currencyCode: string };
   features: ContextFeature[];
   photos: { roomLabel?: string; isVirtuallyStaged: boolean }[];
   agent: { name: string; phone?: string };
@@ -88,6 +96,7 @@ export type ContextSources = {
     postal_code: string | null;
     address_line: string;
     property_type: string;
+    listing_kind: string;
     beds: number | null;
     baths: number | null;
     rooms: number | null;
@@ -96,6 +105,7 @@ export type ContextSources = {
     year_built: number | null;
     price_minor_units: number | null;
     monthly_dues_minor_units: number | null;
+    deposit_minor_units: number | null;
     currency_code: string;
   };
   features: {
@@ -138,6 +148,16 @@ const PROPERTY_TYPES = new Set([
   "summer_house",
   "duplex",
 ]);
+
+/**
+ * An unrecognised kind reads as a sale, the same way an unrecognised property
+ * type reads as a house: the column is constrained, so this only fires if
+ * something upstream is already wrong, and a sale written about a rental is
+ * the error a reader will notice and correct.
+ */
+function toListingKind(value: string): ListingKind {
+  return value === "rent" ? "rent" : "sale";
+}
 
 function optional(value: string | null): string | undefined {
   const trimmed = value?.trim() ?? "";
@@ -194,6 +214,7 @@ export function buildListingContext(sources: ContextSources): ContextResult {
       line: listing.address_line,
     },
     propertyType,
+    listingKind: toListingKind(listing.listing_kind),
     specs: {
       beds: optionalNumber(listing.beds),
       baths: optionalNumber(listing.baths),
@@ -236,6 +257,15 @@ export function buildListingContext(sources: ContextSources): ContextResult {
   if (listing.monthly_dues_minor_units !== null) {
     context.monthlyDues = {
       minorUnits: listing.monthly_dues_minor_units,
+      currencyCode: listing.currency_code,
+    };
+  }
+
+  // A deposit is only meaningful on a rental, and carrying one on a sale
+  // would put a line in front of the model that the listing cannot support.
+  if (listing.deposit_minor_units !== null && context.listingKind === "rent") {
+    context.deposit = {
+      minorUnits: listing.deposit_minor_units,
       currencyCode: listing.currency_code,
     };
   }
@@ -289,6 +319,7 @@ export function describeFeature(feature: ContextFeature): string {
 export type PromptFacts = {
   address: ListingContext["address"];
   propertyType: PropertyType;
+  listingKind: ListingKind;
   specs: {
     beds?: number;
     baths?: number;
@@ -298,9 +329,16 @@ export type PromptFacts = {
     lotArea?: string;
     yearBuilt?: number;
   };
+  /**
+   * The asking price, or a month's rent — `listingKind` says which, and the
+   * renderer labels the line accordingly. One field, because it is one
+   * number: see migration 0026.
+   */
   price?: string;
   /** Already formatted in the listing's currency, like `price`. */
   monthlyDues?: string;
+  /** Depozito, formatted the same way. Rentals only. */
+  deposit?: string;
   features: string[];
   photoRooms: string[];
   hasVirtuallyStagedPhotos: boolean;
@@ -323,6 +361,7 @@ export function promptFacts(context: ListingContext): PromptFacts {
   const facts: PromptFacts = {
     address: context.address,
     propertyType: context.propertyType,
+    listingKind: context.listingKind,
     specs: {
       beds: context.specs.beds,
       baths: context.specs.baths,
@@ -361,6 +400,13 @@ export function promptFacts(context: ListingContext): PromptFacts {
     facts.monthlyDues = formatPrice(
       context.monthlyDues.minorUnits,
       context.monthlyDues.currencyCode,
+    );
+  }
+
+  if (context.deposit) {
+    facts.deposit = formatPrice(
+      context.deposit.minorUnits,
+      context.deposit.currencyCode,
     );
   }
 

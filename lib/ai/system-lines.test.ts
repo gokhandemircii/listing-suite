@@ -15,6 +15,7 @@ function context(staged: boolean): ListingContext {
   return {
     address: { countryCode: "GB", locality: "Bath", line: "12 Maple Grove" },
     propertyType: "house",
+    listingKind: "sale",
     specs: {},
     unitPreference: "metric",
     features: [],

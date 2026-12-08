@@ -76,12 +76,12 @@ function specLine(facts: PromptFacts): string {
  */
 function headlinePhrase(facts: PromptFacts): string {
   const { beds, interiorArea } = facts.specs;
-  const type = typeLabel(facts).toLocaleLowerCase("tr");
+  const type = `${kindWord(facts)} ${typeLabel(facts).toLocaleLowerCase("tr")}`;
   const qualifiers = join(
     [beds !== undefined ? `${beds} yatak odalı` : undefined, interiorArea],
     ", ",
   );
-  return qualifiers === "" ? type : `${qualifiers} ${type}`;
+  return qualifiers === "" ? type : `${type}, ${qualifiers}`;
 }
 
 function featureLine(facts: PromptFacts, limit = facts.features.length): string {
@@ -89,8 +89,28 @@ function featureLine(facts: PromptFacts, limit = facts.features.length): string 
   return shown.length === 0 ? "" : shown.join(", ");
 }
 
+/**
+ * "Fiyat: 8.750.000 TL" or "Aylık kira: 45.000 TL".
+ *
+ * The same number means two things, and the label is the only thing that says
+ * which. A rental figure printed under "Fiyat" reads as a sale price, which is
+ * the one error in this file a reader would act on.
+ */
 function priceLine(facts: PromptFacts): string | undefined {
-  return facts.price ? `Fiyat: ${facts.price}` : undefined;
+  if (!facts.price) return undefined;
+  return facts.listingKind === "rent"
+    ? `Aylık kira: ${facts.price}`
+    : `Fiyat: ${facts.price}`;
+}
+
+/** Depozito, and only on a rental — a sale never carries one. */
+function depositLine(facts: PromptFacts): string | undefined {
+  return facts.deposit ? `Depozito: ${facts.deposit}` : undefined;
+}
+
+/** "Satılık" / "Kiralık", for the lines that open with it. */
+function kindWord(facts: PromptFacts): string {
+  return facts.listingKind === "rent" ? "Kiralık" : "Satılık";
 }
 
 // --- One writer per output type ----------------------------------------------
@@ -100,7 +120,10 @@ function listingDescription(facts: PromptFacts): string {
     join([headlinePhrase(facts), `Konum: ${place(facts)}`], ". ") + ".",
     specLine(facts) ? `Mülk bilgileri: ${specLine(facts)}.` : "",
     facts.features.length > 0 ? `Özellikler: ${featureLine(facts)}.` : "",
-    join([priceLine(facts), "Görmek için randevu alabilirsiniz"], ". ") + ".",
+    join(
+      [priceLine(facts), depositLine(facts), "Görmek için randevu alabilirsiniz"],
+      ". ",
+    ) + ".",
   ];
   return paragraphs.filter((p) => p.trim() !== "" && p !== ".").join("\n\n");
 }
@@ -114,7 +137,10 @@ function socialCaption(facts: PromptFacts): string {
 
   captions.push(join([headlinePhrase(facts), `Konum: ${place(facts)}`], "\n"));
 
-  const numbers = join([specLine(facts), facts.price], "\n");
+  const numbers = join(
+    [specLine(facts), priceLine(facts), depositLine(facts)],
+    "\n",
+  );
   if (numbers) captions.push(`Rakamlarla:\n${numbers}`);
 
   if (facts.features.length > 0) {
@@ -122,7 +148,14 @@ function socialCaption(facts: PromptFacts): string {
   }
 
   captions.push(
-    join([`Yeni ilan: ${typeLabel(facts)}`, `Konum: ${place(facts)}`, facts.price], "\n"),
+    join(
+      [
+        `Yeni ilan: ${kindWord(facts)} ${typeLabel(facts).toLocaleLowerCase("tr")}`,
+        `Konum: ${place(facts)}`,
+        priceLine(facts),
+      ],
+      "\n",
+    ),
   );
 
   return captions.join("\n---\n");
@@ -148,7 +181,13 @@ function reelScript(facts: PromptFacts): string {
 }
 
 function email(facts: PromptFacts): string {
-  const subject = join([`Yeni ilan: ${typeLabel(facts)}`, place(facts)], " — ");
+  const subject = join(
+    [
+      `Yeni ilan: ${kindWord(facts)} ${typeLabel(facts).toLocaleLowerCase("tr")}`,
+      place(facts),
+    ],
+    " — ",
+  );
   const body = [
     `Yeni bir ilan yayına girdi: ${headlinePhrase(facts)}. Konum: ${place(facts)}.`,
     join(

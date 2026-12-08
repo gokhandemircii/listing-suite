@@ -57,6 +57,7 @@ export default async function NewListingPage() {
             postalCode: "",
             addressLine: "",
             propertyType: "apartment",
+            listingKind: "sale",
             beds: "",
             baths: "",
             rooms: "",
@@ -66,6 +67,7 @@ export default async function NewListingPage() {
             yearBuilt: "",
             price: "",
             monthlyDues: "",
+            deposit: "",
             portalReference: "",
             status: "draft",
           }}
