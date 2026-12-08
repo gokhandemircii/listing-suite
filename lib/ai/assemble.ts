@@ -140,6 +140,17 @@ export function renderRepairInput(
   findings: readonly Finding[],
   text: string,
   characterLimit: number,
+  /**
+   * The language the copy is in, when it is not the product's own.
+   *
+   * repair.md is written in Turkish and its examples are Turkish, which is
+   * correct — it is an instruction to the model, not output. But a model
+   * reading Turkish instructions about English copy will quietly hand back
+   * Turkish, and a repaired output that changed language is worse than the
+   * finding it fixed. Said here rather than in the prompt because it varies
+   * per request and so belongs below the cache breakpoint (section 3).
+   */
+  language: "tr" | "en" = "tr",
 ): string {
   const problems = findings.map((finding, index) => {
     const lines = [`${index + 1}. "${finding.excerpt}" — ${finding.explanation}`];
@@ -150,13 +161,85 @@ export function renderRepairInput(
   });
 
   return [
-    `Maximum length: ${characterLimit} characters, including spaces.`,
+    [
+      `Maximum length: ${characterLimit} characters, including spaces.`,
+      language === "en"
+        ? "The copy below is in ENGLISH. Return it in English. Do not " +
+          "translate it, and do not answer in Turkish."
+        : null,
+    ]
+      .filter((line) => line !== null)
+      .join("\n"),
     [
       "PROPERTY DETAILS — the closed set any replacement may draw on.",
       renderFactsBody(facts),
     ].join("\n\n"),
     ["PROBLEMS — fix exactly these and nothing else.", ...problems].join("\n"),
     ["COPY", "---", text, "---"].join("\n"),
+  ].join(SEPARATOR);
+}
+
+/**
+ * The variable half of a translation.
+ *
+ * The property details come along, but for the opposite reason to everywhere
+ * else: not so the model can draw on them, but so it can recognise a Turkish
+ * term it is rendering — "aidat" against a service charge figure — without
+ * reaching for anything that is not already in the source text.
+ *
+ * The output type is named because the parsed shapes differ: a reel script
+ * carries SHOT:/SAY: keys the parser reads, and a translator that helpfully
+ * rendered them as "ÇEKİM"/"SÖZ" would produce a file nothing can read.
+ */
+export function renderTranslationInput(
+  facts: PromptFacts,
+  outputType: string,
+  text: string,
+  characterLimit: number,
+): string {
+  return [
+    `OUTPUT TYPE: ${outputType}. Maximum length: ${characterLimit} characters, ` +
+      `including spaces.`,
+    [
+      "PROPERTY DETAILS — context for reading the source. NOT material to add.",
+      renderFactsBody(facts),
+    ].join("\n\n"),
+    ["TURKISH SOURCE — translate exactly this.", "---", text, "---"].join("\n"),
+  ].join(SEPARATOR);
+}
+
+/**
+ * The variable half of a review of a translation.
+ *
+ * The reviewer is given the Turkish source as well, because for a translation
+ * the K2 question changes shape. The Turkish text was already verified claim
+ * by claim against the listing (section 7.3), so anything the English says
+ * that the Turkish also says is verified by that; what has never been checked
+ * is whatever the English added. The source is the reference, and it is a
+ * tighter one than the listing — it is already a subset of it.
+ */
+export function renderTranslationReviewInput(
+  facts: PromptFacts,
+  countryCode: string,
+  source: string,
+  translation: string,
+): string {
+  return [
+    `COUNTRY CONTEXT: ${countryName(countryCode)} (${countryCode}). The property ` +
+      `is in this market; the copy is in English for a buyer who does not read ` +
+      `Turkish. This does not change the standard.`,
+    [
+      "PROPERTY DETAILS — the closed set the copy is allowed to draw on.",
+      renderFactsBody(facts),
+    ].join("\n\n"),
+    [
+      "TURKISH SOURCE — already reviewed and verified. The English must not " +
+        "say anything this does not.",
+      "---",
+      source,
+      "---",
+    ].join("\n"),
+    ["COPY TO REVIEW", "---", translation, "---"].join("\n"),
   ].join(SEPARATOR);
 }
 

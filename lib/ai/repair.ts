@@ -26,6 +26,7 @@ export async function repairText(
   findings: readonly Finding[],
   context: ListingContext,
   characterLimit: number,
+  language: "tr" | "en" = "tr",
 ): Promise<RepairResult> {
   if (findings.length === 0) {
     // Nothing to fix. Returning the text unchanged keeps the caller simple and
@@ -39,6 +40,7 @@ export async function repairText(
     findings,
     text,
     characterLimit,
+    language,
   );
 
   let repaired: string;

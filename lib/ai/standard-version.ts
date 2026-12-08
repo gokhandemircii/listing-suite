@@ -53,3 +53,23 @@ export const STANDARD_FINGERPRINT =
 
 /** Where the standard lives, relative to the prompts directory. */
 export const STANDARD_PROMPT_PATH = "standard.md";
+
+/**
+ * The addendum read alongside the standard when the copy under review is an
+ * English rendering of Turkish copy that already passed.
+ *
+ * It does not change the standard, so it does not move STANDARD_VERSION: the
+ * categories, the severities and the puffery boundary are the ones above, and
+ * a Turkish review at version 4 means the same thing before and after this
+ * file existed. What it adds is where `unverified_claim` is measured from —
+ * the source text rather than the listing — which is a procedure for a second
+ * reading, not a different rule.
+ *
+ * It is fingerprinted all the same. An addendum that drifts without anyone
+ * noticing is exactly as bad as a standard that does.
+ */
+export const TRANSLATION_REVIEW_PROMPT_PATH = "translation-review.md";
+
+/** sha256 of lib/ai/prompts/translation-review.md with CRLF normalised. */
+export const TRANSLATION_REVIEW_FINGERPRINT =
+  "d92261e09d8c298831334cb008f6e54bb0f76972a7f2c5d9e88c5f2e1ba02575";

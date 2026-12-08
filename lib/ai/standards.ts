@@ -3,11 +3,18 @@ import "server-only";
 import type { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/types";
 
-import { renderReviewInput } from "./assemble";
+import {
+  renderReviewInput,
+  renderTranslationReviewInput,
+} from "./assemble";
 import { AiError, complete, MODELS } from "./client";
 import { promptFacts, type ListingContext } from "./context";
 import { loadPrompt } from "./prompts";
-import { STANDARD_PROMPT_PATH, STANDARD_VERSION } from "./standard-version";
+import {
+  STANDARD_PROMPT_PATH,
+  STANDARD_VERSION,
+  TRANSLATION_REVIEW_PROMPT_PATH,
+} from "./standard-version";
 import {
   parseReviewResponse,
   ReviewParseError,
@@ -46,13 +53,35 @@ const MAX_ATTEMPTS = 2;
 export async function reviewAgainstStandard(
   text: string,
   context: ListingContext,
+  /**
+   * The Turkish original, when `text` is an English rendering of it.
+   *
+   * Passing it switches the reviewer to the translation addendum: same
+   * standard, same categories, same severities, but `unverified_claim` is
+   * measured against the source rather than against the listing — the source
+   * having already been measured against the listing. Left out, nothing about
+   * the Turkish path changes.
+   */
+  translatedFrom?: string,
 ): Promise<StandardsReviewResult> {
-  const cachedPrefix = loadPrompt(STANDARD_PROMPT_PATH);
-  const baseInput = renderReviewInput(
-    promptFacts(context),
-    context.address.countryCode,
-    text,
-  );
+  // Appended ABOVE the cache breakpoint, as a fixed suffix of a fixed prefix
+  // (section 3). Two stable prefixes, one per path, each cached in its own
+  // right; nothing variable is added here.
+  const cachedPrefix =
+    translatedFrom === undefined
+      ? loadPrompt(STANDARD_PROMPT_PATH)
+      : `${loadPrompt(STANDARD_PROMPT_PATH)}\n\n${loadPrompt(TRANSLATION_REVIEW_PROMPT_PATH)}`;
+
+  const facts = promptFacts(context);
+  const baseInput =
+    translatedFrom === undefined
+      ? renderReviewInput(facts, context.address.countryCode, text)
+      : renderTranslationReviewInput(
+          facts,
+          context.address.countryCode,
+          translatedFrom,
+          text,
+        );
 
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     // The nudge is variable, so it goes below the cache breakpoint with the
