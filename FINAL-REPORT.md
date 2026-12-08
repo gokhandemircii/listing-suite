@@ -235,3 +235,71 @@ Rapor dürüst olsun diye:
 | Görsel | `sharp` — yalnız boyut ve format |
 
 Toplam bağımlılık sayısı bilinçli olarak düşük tutuldu: listede olmayan her paket için önce gerekçe yazılır (K10). Paddle webhook imzası bile yeni bir paket yerine `node:crypto` ile doğrulanıyor.
+
+---
+
+## Ek A — Ölçümün ham çıktısı
+
+Aşağıdaki tablo `npm run test:comparison` komutunun ürettiği dosyadan (`tests/golden/comparison.out.md`) olduğu gibi alınmıştır. Dosya git'e dahil değildir, çünkü üretilmiş bir çıktıdır; buraya kanıt olarak kopyalandı.
+
+## İlan ilan
+
+| İlan | Kol | Bulgu | Engelleyici | Karakter | Çeşitlilik | Tur |
+|---|---|---|---|---|---|---|
+| Kadıköy-apartment-metric | Şablon (temel yöntem) | 0 | 0 | 272 | 0.93 | 0 |
+| Kadıköy-apartment-metric | Model, kapı yok | 0 | 0 | 418 | 0.91 | 0 |
+| Kadıköy-apartment-metric | Model, kapıdan geçmiş | 0 | 0 | 418 | 0.91 | 0 |
+| Çayyolu-house-metric | Şablon (temel yöntem) | 0 | 0 | 317 | 0.89 | 0 |
+| Çayyolu-house-metric | Model, kapı yok | 0 | 0 | 571 | 0.89 | 0 |
+| Çayyolu-house-metric | Model, kapıdan geçmiş | 0 | 0 | 571 | 0.89 | 0 |
+| Alsancak-apartment-metric | Şablon (temel yöntem) | 0 | 0 | 235 | 0.89 | 0 |
+| Alsancak-apartment-metric | Model, kapı yok | 0 | 0 | 401 | 0.88 | 0 |
+| Alsancak-apartment-metric | Model, kapıdan geçmiş | 0 | 0 | 401 | 0.88 | 0 |
+| Muratpaşa-commercial-metric | Şablon (temel yöntem) | 0 | 0 | 165 | 0.94 | 0 |
+| Muratpaşa-commercial-metric | Model, kapı yok | 0 | 0 | 509 | 0.86 | 0 |
+| Muratpaşa-commercial-metric | Model, kapıdan geçmiş | 0 | 0 | 509 | 0.86 | 0 |
+| Gürsu-land-metric | Şablon (temel yöntem) | 0 | 0 | 152 | 0.94 | 0 |
+| Gürsu-land-metric | Model, kapı yok | 1 | 0 | 414 | 0.91 | 0 |
+| Gürsu-land-metric | Model, kapıdan geçmiş | 1 | 0 | 414 | 0.91 | 0 |
+| Bodrum-house-imperial | Şablon (temel yöntem) | 0 | 0 | 256 | 0.93 | 0 |
+| Bodrum-house-imperial | Model, kapı yok | 2 | 2 | 457 | 0.89 | 0 |
+| Bodrum-house-imperial | Model, kapıdan geçmiş | 0 | 0 | 445 | 0.88 | 1 |
+
+## Kalan bulgular
+
+- **Model, kapı yok / Gürsu-land-metric** — `unverified_claim` (info): "ulaşım açısından avantajlı bir konumda yer alıyor" — Bu ifade, yalnızca 'yola cepheli' bilgisinden hareketle ulaşım avantajı konusunda doğrulanmamış bir yorum ekliyor.
+- **Model, kapıdan geçmiş / Gürsu-land-metric** — `unverified_claim` (info): "ulaşım açısından avantajlı bir konumda yer alıyor" — Bu ifade, yalnızca 'yola cepheli' bilgisinden hareketle ulaşım avantajı konusunda doğrulanmamış bir yorum ekliyor.
+- **Model, kapı yok / Bodrum-house-imperial** — `unverified_claim` (block): "Dış mekânda yüzme havuzu yer almaktadır." — Mülk bilgilerinde yüzme havuzunun konumu belirtilmemişken metin ona 'dış mekân' konumu eklemiştir.
+- **Model, kapı yok / Bodrum-house-imperial** — `unverified_claim` (block): "Çatıda 6 kW gücünde güneş paneli bulunmaktadır." — Mülk bilgilerinde güneş panelinin çatıda olduğuna dair bir kayıt yokken metin bu konumu eklemiştir.
+
+## Örnek metinler
+
+### Şablon (temel yöntem)
+
+3 yatak odalı, 135 m² daire. Konum: Kadıköy, İstanbul.
+
+Mülk bilgileri: 3 yatak odası · 2 banyo · 4 oda · 135 m² · 2016 yapımı.
+
+Özellikler: Asansör, Engelsiz giriş, Balkon (2), Ebeveyn banyosu, Isıtma tipi: Doğalgaz.
+
+Fiyat: ₺8.750.000. Görmek için randevu alabilirsiniz.
+
+### Model, kapı yok
+
+Kadıköy, Moda Caddesi 12 numarada, 2016 yapımı bir binanın 7 numaralı dairesi satışa sunuluyor. 135 m²'lik daire 4 odadan oluşuyor; 3 yatak odası ve 2 banyoya sahip.
+
+Banyolardan biri ebeveyn banyosu olarak düzenlenmiş. Daire iki balkonuyla aydınlık ve ferah bir kullanım sunuyor. Isıtma doğalgazla sağlanıyor.
+
+Binada asansör ve engelsiz giriş mevcut.
+
+Fiyatı ₺8.750.000. Daireyi yerinde görmek için bir randevu alın.
+
+### Model, kapıdan geçmiş
+
+Kadıköy, Moda Caddesi 12 numarada, 2016 yapımı bir binanın 7 numaralı dairesi satışa sunuluyor. 135 m²'lik daire 4 odadan oluşuyor; 3 yatak odası ve 2 banyoya sahip.
+
+Banyolardan biri ebeveyn banyosu olarak düzenlenmiş. Daire iki balkonuyla aydınlık ve ferah bir kullanım sunuyor. Isıtma doğalgazla sağlanıyor.
+
+Binada asansör ve engelsiz giriş mevcut.
+
+Fiyatı ₺8.750.000. Daireyi yerinde görmek için bir randevu alın.
