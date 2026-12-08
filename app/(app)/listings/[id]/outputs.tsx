@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 
 import { markExcerpts } from "@/lib/ai/attention";
+import { bundleFileName, buildOutputBundle } from "@/lib/ai/bundle";
 import {
   OUTPUT_SPECS,
   TEXT_OUTPUT_TYPES,
@@ -47,12 +48,15 @@ const SOURCE_LABELS: Readonly<Record<string, string>> = {
 
 export function Outputs({
   listingId,
+  slug,
   saved,
   history,
   suffix,
   descriptionLimit,
 }: {
   listingId: string;
+  /** Only to name a downloaded file after the listing it belongs to. */
+  slug: string;
   saved: Partial<Record<TextOutputType, SavedOutput>>;
   /** Superseded versions, newest first. Section 5 keeps every one of them. */
   history: Partial<Record<TextOutputType, OutputVersion[]>>;
@@ -68,6 +72,44 @@ export function Outputs({
 
   const done = TEXT_OUTPUT_TYPES.filter((type) => saved[type]).length;
 
+  /* Everything written, in the order the cards are in. Built here so Copy
+     and Download cannot drift apart. */
+  const bundle = () =>
+    buildOutputBundle(
+      TEXT_OUTPUT_TYPES.filter((type) => saved[type]).map((type) => ({
+        label: OUTPUT_SPECS[type].label,
+        body: saved[type]!.content.body,
+      })),
+      suffix,
+    );
+
+  const [copiedAll, setCopiedAll] = useState(false);
+
+  async function copyAll() {
+    try {
+      await navigator.clipboard.writeText(bundle());
+      setCopiedAll(true);
+      setTimeout(() => setCopiedAll(false), 2000);
+    } catch {
+      setCopiedAll(false);
+    }
+  }
+
+  function downloadAll() {
+    /* A byte-order mark, because the file is full of Turkish and older
+       Windows tools still read a plain .txt as the system codepage, which
+       turns "Kadıköy" into "KadÄ±kÃ¶y" in the one artefact the agent keeps. */
+    const blob = new Blob(["﻿" + bundle()], {
+      type: "text/plain;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = bundleFileName(slug, "tr");
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <section className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -79,20 +121,41 @@ export function Outputs({
           </p>
         </div>
 
-        <form action={generateAction}>
-          <input type="hidden" name="listingId" value={listingId} />
-          <button
-            type="submit"
-            disabled={generating}
-            className="btn-primary"
-          >
-            {generating
-              ? "Yazılıyor…"
-              : done > 0
-                ? "Hepsini yeniden yaz"
-                : "Tüm çıktıları üret"}
-          </button>
-        </form>
+        <div className="flex flex-wrap items-center gap-2">
+          {done > 0 && (
+            <>
+              <button
+                type="button"
+                onClick={copyAll}
+                className={smallButton}
+              >
+                {copiedAll ? "Kopyalandı" : "Hepsini kopyala"}
+              </button>
+              <button
+                type="button"
+                onClick={downloadAll}
+                className={smallButton}
+              >
+                Dosya olarak indir
+              </button>
+            </>
+          )}
+
+          <form action={generateAction}>
+            <input type="hidden" name="listingId" value={listingId} />
+            <button
+              type="submit"
+              disabled={generating}
+              className="btn-primary"
+            >
+              {generating
+                ? "Yazılıyor…"
+                : done > 0
+                  ? "Hepsini yeniden yaz"
+                  : "Tüm çıktıları üret"}
+            </button>
+          </form>
+        </div>
       </div>
 
       {state.error && (
