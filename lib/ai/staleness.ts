@@ -14,6 +14,14 @@
  * `created_at`, it answers the question without a model call and without a
  * second copy of the listing data.
  *
+ * Photographs are left out of the signal on purpose, and they are not an
+ * oversight: a room label does reach one output (the reel script's shot
+ * list), but an agent who uploads twenty-five photographs after writing the
+ * texts would see all eight flagged, and a warning that fires on a photo
+ * upload is a warning that gets ignored before it ever fires on a price.
+ * One timestamp cannot say "only the reel script"; that would be a second
+ * one, for one output, and it is not worth the noise it would replace.
+ *
  * One race it cannot see: an edit made *while* a chain is running. The chain
  * read the old data and writes its row afterwards, so the row looks newer
  * than the change. Catching that would mean storing the moment the context
