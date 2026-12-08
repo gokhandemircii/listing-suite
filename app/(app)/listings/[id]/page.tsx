@@ -58,7 +58,7 @@ export default async function ListingPage({
     supabase
       .from("listings")
       .select(
-        "id, slug, country_code, admin_area, locality, postal_code, address_line, property_type, listing_kind, beds, baths, rooms, area_sqm, lot_sqm, year_built, price_minor_units, monthly_dues_minor_units, deposit_minor_units, currency_code, portal_reference, status, description_limit",
+        "id, slug, country_code, admin_area, locality, postal_code, address_line, property_type, listing_kind, beds, baths, rooms, area_sqm, lot_sqm, year_built, price_minor_units, monthly_dues_minor_units, deposit_minor_units, currency_code, portal_reference, status, description_limit, facts_updated_at",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -218,6 +218,7 @@ export default async function ListingPage({
           }
           listingLimit={listing.description_limit}
           quotaLeft={quotaLeft}
+          factsUpdatedAt={listing.facts_updated_at}
         />
       </div>
 
@@ -228,6 +229,7 @@ export default async function ListingPage({
           turkish={savedOutputs}
           english={englishOutputs}
           suffix={englishSuffix}
+          factsUpdatedAt={listing.facts_updated_at}
         />
       </div>
 

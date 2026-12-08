@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 
 import { bundleFileName, buildOutputBundle } from "@/lib/ai/bundle";
 import { OUTPUT_SPECS, TEXT_OUTPUT_TYPES, type TextOutputType } from "@/lib/ai/outputs";
+import { outputIsStale } from "@/lib/ai/staleness";
 import { withSystemLines } from "@/lib/ai/system-lines";
 
 import type { SavedOutput } from "../outputs-queries";
@@ -40,6 +41,7 @@ export function EnglishOutputs({
   turkish,
   english,
   suffix,
+  factsUpdatedAt,
 }: {
   listingId: string;
   /** Only to name a downloaded file after the listing it belongs to. */
@@ -49,6 +51,8 @@ export function EnglishOutputs({
   english: Partial<Record<TextOutputType, SavedOutput>>;
   /** K6 and K7 lines, with the staging notice in English. */
   suffix: string;
+  /** When the listing's own figures last changed (migration 0029). */
+  factsUpdatedAt: string | null;
 }) {
   const [state, action, translating] = useActionState(
     translateOutputs,
@@ -181,6 +185,8 @@ export function EnglishOutputs({
               saved={english[type] ?? null}
               busy={translating}
               suffix={suffix}
+              sourceWrittenAt={turkish[type]?.createdAt ?? null}
+              factsUpdatedAt={factsUpdatedAt}
             />
           ))}
         </div>
@@ -195,12 +201,17 @@ function EnglishCard({
   saved,
   busy,
   suffix,
+  sourceWrittenAt,
+  factsUpdatedAt,
 }: {
   listingId: string;
   type: TextOutputType;
   saved: SavedOutput | null;
   busy: boolean;
   suffix: string;
+  /** When the Turkish version this was translated from was stored. */
+  sourceWrittenAt: string | null;
+  factsUpdatedAt: string | null;
 }) {
   const spec = OUTPUT_SPECS[type];
   const [state, action, translating] = useActionState(
@@ -208,6 +219,17 @@ function EnglishCard({
     EMPTY_OUTPUTS_STATE,
   );
   const [copied, setCopied] = useState(false);
+
+  /* Two ways an English text falls behind, and they have different remedies.
+     The source moving on is fixed here, by translating again. The listing's
+     figures moving on is not: section 7.2.1 forbids editing the English, so
+     the Turkish has to be rewritten first and translated after. */
+  const sourceMovedOn =
+    saved !== null &&
+    sourceWrittenAt !== null &&
+    outputIsStale(saved.createdAt, sourceWrittenAt);
+  const factsMovedOn =
+    saved !== null && !sourceMovedOn && outputIsStale(saved.createdAt, factsUpdatedAt);
 
   async function copy() {
     if (!saved) return;
@@ -239,6 +261,20 @@ function EnglishCard({
 
       {saved && (
         <div className="mt-3 flex flex-col gap-3">
+          {sourceMovedOn && (
+            <p className="ui-notice text-sm">
+              Türkçe metin bu çeviriden sonra değişti. Aşağıdaki “Yeniden
+              çevir” güncel hâlinden çevirir.
+            </p>
+          )}
+
+          {factsMovedOn && (
+            <p className="ui-notice text-sm">
+              İlan bilgileri bu çeviriden sonra değişti. Önce Türkçe metni
+              yeniden yazdırın, sonra çevirin.
+            </p>
+          )}
+
           <EnglishBody saved={saved} />
 
           {suffix !== "" && (

@@ -425,6 +425,7 @@ export type Database = {
           currency_code: string
           deposit_minor_units: number | null
           description_limit: number | null
+          facts_updated_at: string
           id: string
           listing_kind: string
           locality: string
@@ -452,6 +453,7 @@ export type Database = {
           currency_code: string
           deposit_minor_units?: number | null
           description_limit?: number | null
+          facts_updated_at?: string
           id?: string
           listing_kind?: string
           locality: string
@@ -479,6 +481,7 @@ export type Database = {
           currency_code?: string
           deposit_minor_units?: number | null
           description_limit?: number | null
+          facts_updated_at?: string
           id?: string
           listing_kind?: string
           locality?: string

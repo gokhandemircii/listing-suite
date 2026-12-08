@@ -12,6 +12,7 @@ import {
   type TextOutputType,
 } from "@/lib/ai/outputs";
 import { OUTPUTS_PER_FULL_SET } from "@/lib/ai/quota";
+import { outputIsStale, staleCount } from "@/lib/ai/staleness";
 import { withSystemLines } from "@/lib/ai/system-lines";
 import { TONES } from "@/lib/ai/tone";
 import {
@@ -62,6 +63,7 @@ export function Outputs({
   descriptionLimit,
   listingLimit,
   quotaLeft,
+  factsUpdatedAt,
 }: {
   listingId: string;
   /** Only to name a downloaded file after the listing it belongs to. */
@@ -77,6 +79,9 @@ export function Outputs({
   listingLimit: number | null;
   /** A16.9. Null when the count could not be read — then nothing is claimed. */
   quotaLeft: number | null;
+  /** When the listing's own figures last changed (migration 0029). A text
+   * stored before that moment can be quoting a price nobody charges. */
+  factsUpdatedAt: string | null;
 }) {
   const [state, generateAction, generating] = useActionState(
     generateOutputs,
@@ -97,6 +102,11 @@ export function Outputs({
     );
 
   const [copiedAll, setCopiedAll] = useState(false);
+
+  const stale = staleCount(
+    TEXT_OUTPUT_TYPES.filter((type) => saved[type]).map((type) => saved[type]!),
+    factsUpdatedAt,
+  );
 
   async function copyAll() {
     try {
@@ -188,6 +198,16 @@ export function Outputs({
         </p>
       )}
 
+      {/* A stored text does not change when the listing does, and it goes on
+          looking finished. Counted rather than listed: the cards say which. */}
+      {stale > 0 && (
+        <p className="ui-notice text-sm">
+          {stale === 1
+            ? "Bir metin, ilan bilgileri en son değişmeden önce yazıldı. İçindeki sayılar güncel olmayabilir."
+            : `${stale} metin, ilan bilgileri en son değişmeden önce yazıldı. İçindeki sayılar güncel olmayabilir.`}
+        </p>
+      )}
+
       {state.error && (
         <div className="flex flex-col gap-2">
           <p role="alert" className="ui-error">
@@ -251,6 +271,10 @@ export function Outputs({
             busy={generating}
             suffix={suffix}
             limit={characterLimitFor(type, descriptionLimit)}
+            stale={
+              saved[type] !== undefined &&
+              outputIsStale(saved[type]!.createdAt, factsUpdatedAt)
+            }
           />
         ))}
       </div>
@@ -266,6 +290,7 @@ function OutputCard({
   busy,
   suffix,
   limit,
+  stale,
 }: {
   listingId: string;
   type: TextOutputType;
@@ -274,6 +299,8 @@ function OutputCard({
   busy: boolean;
   suffix: string;
   limit: number;
+  /** Written before the listing's current figures. */
+  stale: boolean;
 }) {
   const spec = OUTPUT_SPECS[type];
   const [editing, setEditing] = useState(false);
@@ -360,6 +387,13 @@ function OutputCard({
 
       {saved && !editing && (
         <div className="mt-3 flex flex-col gap-3">
+          {stale && (
+            <p className="ui-notice text-sm">
+              İlan bilgileri bu metin yazıldıktan sonra değişti. Aşağıdaki
+              “Yeniden yaz” güncel bilgilerle yazar.
+            </p>
+          )}
+
           <OutputBody saved={saved} marked={marked} />
 
           {suffix !== "" && (

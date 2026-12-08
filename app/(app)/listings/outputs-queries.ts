@@ -23,6 +23,9 @@ export type SavedOutput = {
   content: OutputContent;
   version: number;
   source: string;
+  /** When this version was stored. Compared against the listing's own data
+   * to tell the agent a text predates the figures it quotes. */
+  createdAt: string;
   needsAttention: boolean;
   /** Section 6.4. Spans to mark, and the sentence that goes with them. */
   attentionExcerpts: string[];
@@ -131,7 +134,7 @@ export async function loadLatestOutputs(
 ): Promise<Partial<Record<TextOutputType, SavedOutput>>> {
   const { data: rows } = await supabase
     .from("assets")
-    .select("type, content, version, source, needs_attention, review_id")
+    .select("type, content, version, source, created_at, needs_attention, review_id")
     .eq("listing_id", listingId)
     .eq("language", language)
     .order("version", { ascending: false });
@@ -153,6 +156,7 @@ export async function loadLatestOutputs(
       content,
       version: row.version,
       source: row.source,
+      createdAt: row.created_at,
       needsAttention: row.needs_attention,
       attentionExcerpts: [],
       attentionNote: null,
