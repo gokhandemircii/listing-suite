@@ -182,7 +182,13 @@ function OutputCard({
     },
     EMPTY_OUTPUTS_STATE,
   );
-  const [, regenerateAction, regenerating] = useActionState(
+  // The state used to be dropped here — `const [, regenerateAction, ...]` —
+  // so when this button refused to run, it refused in silence: the action
+  // returned "define your disclosure block first" and a link to the page that
+  // fixes it, and the card threw both away. The button spun, stopped, and said
+  // nothing. The page-level button showed the same error correctly, which is
+  // why this went unnoticed.
+  const [regenerateState, regenerateAction, regenerating] = useActionState(
     generateOutputs,
     EMPTY_OUTPUTS_STATE,
   );
@@ -228,6 +234,22 @@ function OutputCard({
             {regenerating ? "Yazılıyor…" : "Bunu yaz"}
           </button>
         </form>
+      )}
+
+      {regenerateState.error && (
+        <div className="mt-3 flex flex-col gap-2">
+          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+            {regenerateState.error}
+          </p>
+          {regenerateState.needsDisclosure && (
+            <Link
+              href="/settings/disclosure"
+              className="self-start text-sm underline underline-offset-4"
+            >
+              Zorunlu bilgi bloğunuzu tanımlayın
+            </Link>
+          )}
+        </div>
       )}
 
       {saved && !editing && (
