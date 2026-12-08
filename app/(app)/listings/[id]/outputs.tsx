@@ -11,6 +11,7 @@ import {
   characterLimitFor,
   type TextOutputType,
 } from "@/lib/ai/outputs";
+import { OUTPUTS_PER_FULL_SET } from "@/lib/ai/quota";
 import { withSystemLines } from "@/lib/ai/system-lines";
 import { TONES } from "@/lib/ai/tone";
 import {
@@ -60,6 +61,7 @@ export function Outputs({
   suffix,
   descriptionLimit,
   listingLimit,
+  quotaLeft,
 }: {
   listingId: string;
   /** Only to name a downloaded file after the listing it belongs to. */
@@ -73,6 +75,8 @@ export function Outputs({
   descriptionLimit: number;
   /** Null when the listing follows the account rather than carrying its own. */
   listingLimit: number | null;
+  /** A16.9. Null when the count could not be read — then nothing is claimed. */
+  quotaLeft: number | null;
 }) {
   const [state, generateAction, generating] = useActionState(
     generateOutputs,
@@ -171,6 +175,18 @@ export function Outputs({
           </form>
         </div>
       </div>
+
+      {/* A16.9 is enforced before a single model call and used to be invisible
+          until it refused, in the middle of a working afternoon. Said only
+          when it is close enough to matter: a counter that reads "80 left"
+          every day is noise the agent learns to skip. */}
+      {quotaLeft !== null && quotaLeft < 2 * OUTPUTS_PER_FULL_SET && (
+        <p className="ui-notice tnum text-sm">
+          {quotaLeft === 0
+            ? "Bugünlük yazma hakkınız doldu. Önümüzdeki 24 saat içinde kademeli olarak açılır."
+            : `Önümüzdeki 24 saat içinde ${quotaLeft} çıktı daha yazdırabilirsiniz.`}
+        </p>
+      )}
 
       {state.error && (
         <div className="flex flex-col gap-2">

@@ -12,6 +12,7 @@ import {
   type Finding,
   type FindingCategory,
 } from "@/lib/ai/standards-schema";
+import { QUOTA_WINDOW_MS, quotaRemaining } from "@/lib/ai/quota";
 import type { OutputLanguage } from "@/lib/ai/system-lines";
 import type { createClient } from "@/lib/supabase/server";
 
@@ -187,4 +188,30 @@ export async function loadLatestOutputs(
   }
 
   return latest;
+}
+
+/**
+ * How many more outputs this account may have written in the rolling window
+ * (A16.9).
+ *
+ * The ceiling has been enforced since the pre-launch audit and never shown,
+ * so the first an agent heard of it was a refusal in the middle of a working
+ * afternoon. This is the same count the gate uses — round-0 reviews inside
+ * the window, which RLS already narrows to the caller's own rows.
+ *
+ * Null when the count could not be read. The gate fails closed on that; a
+ * readout has no business guessing a number instead.
+ */
+export async function loadQuotaRemaining(
+  supabase: ServerClient,
+): Promise<number | null> {
+  const since = new Date(Date.now() - QUOTA_WINDOW_MS).toISOString();
+  const { count, error } = await supabase
+    .from("standards_reviews")
+    .select("id", { count: "exact", head: true })
+    .eq("round", 0)
+    .gte("reviewed_at", since);
+
+  if (error || count === null) return null;
+  return quotaRemaining(count);
 }

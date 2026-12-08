@@ -15,7 +15,11 @@ import type { UnitPreference } from "@/lib/units/convert";
 
 import { duplicateListing } from "../actions";
 import { ListingForm } from "../listing-form";
-import { loadLatestOutputs, loadOutputHistory } from "../outputs-queries";
+import {
+  loadLatestOutputs,
+  loadOutputHistory,
+  loadQuotaRemaining,
+} from "../outputs-queries";
 import {
   loadCatalog,
   loadListingPhotos,
@@ -74,6 +78,7 @@ export default async function ListingPage({
     savedOutputs,
     englishOutputs,
     outputHistory,
+    quotaLeft,
     { data: disclosure },
   ] = await Promise.all([
     loadSelectedFeatures(supabase, listing.id),
@@ -81,6 +86,7 @@ export default async function ListingPage({
     loadLatestOutputs(supabase, listing.id, "tr"),
     loadLatestOutputs(supabase, listing.id, "en"),
     loadOutputHistory(supabase, listing.id, "tr"),
+    loadQuotaRemaining(supabase),
     supabase
       .from("agent_disclosures")
       .select("rendered_block")
@@ -216,6 +222,7 @@ export default async function ListingPage({
             listing.description_limit ?? agent.default_description_limit
           }
           listingLimit={listing.description_limit}
+          quotaLeft={quotaLeft}
         />
       </div>
 

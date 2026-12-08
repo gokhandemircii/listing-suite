@@ -8,13 +8,22 @@
  *
  * Counted in output chains — one per output written, edited or rewritten —
  * because each chain is one generation, review and verification, whatever
- * started it. Ten full sets of seven a day is far past what a working agent
- * needs and a hard stop for anything scripted.
+ * started it. Ten full sets a day is far past what a working agent needs and
+ * a hard stop for anything scripted.
+ *
+ * A16.9 recorded the ceiling as "70 chains (10 full sets)", which was one
+ * figure when a full set was seven outputs. Faz 9 added the WhatsApp message
+ * and the parenthetical stopped being true: 70 became eight and three
+ * quarter sets. The set size is read from the output list rather than typed
+ * here, so "ten full sets" stays the thing that is actually enforced the next
+ * time an output type is added.
  *
  * Pure module. The count comes from the caller.
  */
 
-export const OUTPUTS_PER_FULL_SET = 7;
+import { TEXT_OUTPUT_TYPES } from "./outputs";
+
+export const OUTPUTS_PER_FULL_SET = TEXT_OUTPUT_TYPES.length;
 
 export const DAILY_FULL_SETS = 10;
 
@@ -25,6 +34,11 @@ export const QUOTA_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export type QuotaDecision = { ok: true } | { ok: false; message: string };
 
+/** What is left in the rolling window. For the readout, not for the gate. */
+export function quotaRemaining(usedInWindow: number): number {
+  return Math.max(0, DAILY_OUTPUT_LIMIT - usedInWindow);
+}
+
 export function checkQuota(usedInWindow: number, requested: number): QuotaDecision {
   if (usedInWindow + requested <= DAILY_OUTPUT_LIMIT) return { ok: true };
 
@@ -33,7 +47,7 @@ export function checkQuota(usedInWindow: number, requested: number): QuotaDecisi
     ok: false,
     message:
       left === 0
-        ? `You have reached today's limit of ${DAILY_FULL_SETS} full sets of outputs. It frees up over the next 24 hours.`
-        : `That would go past today's limit. ${left} ${left === 1 ? "output" : "outputs"} can still be written in the next 24 hours — try writing them one at a time.`,
+        ? `Günlük sınıra ulaştınız: ${DAILY_FULL_SETS} tam set. Önümüzdeki 24 saat içinde kademeli olarak açılır.`
+        : `Bu, günlük sınırı aşar. Önümüzdeki 24 saat içinde ${left} çıktı daha yazılabilir — tek tek yazdırmayı deneyin.`,
   };
 }
