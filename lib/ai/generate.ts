@@ -5,6 +5,7 @@ import { AiError, complete, MODELS } from "./client";
 import { promptFacts, type ListingContext } from "./context";
 import { OUTPUT_SPECS, type TextOutputType } from "./outputs";
 import { loadPrompt } from "./prompts";
+import { toneInstruction, type ToneSlug } from "./tone";
 
 /**
  * Rules every output shares, in one file rather than copied into six.
@@ -40,6 +41,13 @@ export async function generateOutputBody(
   type: TextOutputType,
   context: ListingContext,
   characterLimit: number,
+  /**
+   * A register for a second attempt. It joins the input block, never the
+   * cached prefix: a variable line above the breakpoint misses the cache on
+   * every call (section 3). It adds no facts and relaxes no rule — the
+   * verifier and the standard run on the result exactly as before.
+   */
+  tone: ToneSlug = "default",
 ): Promise<GenerationResult> {
   const budget = bodyCharacterBudget(context, characterLimit);
 
@@ -62,6 +70,10 @@ export async function generateOutputBody(
     OUTPUT_SPECS[type].promptFile,
   )}`;
 
+  const toneLine = toneInstruction(tone);
+  const withTone = (text: string) =>
+    toneLine === "" ? text : text + "\n\n" + toneLine;
+
   let lastLength = 0;
 
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
@@ -69,8 +81,8 @@ export async function generateOutputBody(
     // with the rest of the listing data — never appended to the prefix.
     const input =
       attempt === 1
-        ? renderFacts(facts, budget)
-        : `${renderFacts(facts, budget)}\n\nYour previous attempt was ${lastLength} characters, ` +
+        ? withTone(renderFacts(facts, budget))
+        : `${withTone(renderFacts(facts, budget))}\n\nYour previous attempt was ${lastLength} characters, ` +
           `which is over the limit of ${budget}. Write a shorter one that says less, ` +
           `rather than the same one with the ends clipped.`;
 

@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { promptFacts } from "@/lib/ai/context";
 import { generateOutputBody } from "@/lib/ai/generate";
+import { isToneSlug, type ToneSlug } from "@/lib/ai/tone";
 import { loadListingContext } from "@/lib/ai/load-context";
 import { modelMode } from "@/lib/ai/model-mode";
 import {
@@ -99,6 +100,8 @@ const generatePayload = z.object({
   listingId: z.string().uuid(),
   /** Absent means all of them — section 7.5's one button. */
   only: z.string().optional(),
+  /** Absent means the ordinary register. */
+  tone: z.string().optional(),
 });
 
 /**
@@ -119,8 +122,17 @@ export async function generateOutputs(
   const parsed = generatePayload.safeParse({
     listingId: formData.get("listingId"),
     only: formData.get("only") ?? undefined,
+    tone: formData.get("tone") ?? undefined,
   });
   if (!parsed.success) return failure("İlan bulunamadı.");
+
+  // An unknown register is the ordinary one rather than an error: the tone is
+  // only a way of asking for a second version, and refusing the whole
+  // generation over a stale form value would cost the agent the output.
+  const tone: ToneSlug =
+    parsed.data.tone && isToneSlug(parsed.data.tone)
+      ? parsed.data.tone
+      : "default";
 
   const loaded = await loadListingContext(
     current.supabase,
@@ -179,7 +191,12 @@ export async function generateOutputs(
       context,
       characterLimit,
       generateInitial: async () => {
-        const generated = await generateOutputBody(type, context, characterLimit);
+        const generated = await generateOutputBody(
+          type,
+          context,
+          characterLimit,
+          tone,
+        );
         return generated.ok
           ? { ok: true as const, body: generated.body }
           : { ok: false as const, message: generated.message };

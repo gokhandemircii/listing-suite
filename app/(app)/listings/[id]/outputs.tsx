@@ -11,6 +11,7 @@ import {
   type TextOutputType,
 } from "@/lib/ai/outputs";
 import { withSystemLines } from "@/lib/ai/system-lines";
+import { TONES } from "@/lib/ai/tone";
 
 import type { SavedOutput } from "../outputs-queries";
 
@@ -309,9 +310,27 @@ function OutputCard({
                 Düzenle
               </button>
             )}
-            <form action={regenerateAction}>
+            {/* The register rides with the request rather than being stored:
+                it is how this one version was asked for, not a setting. The
+                standard and the K2 check run on the result either way. */}
+            <form action={regenerateAction} className="flex items-center gap-2">
               <input type="hidden" name="listingId" value={listingId} />
               <input type="hidden" name="only" value={type} />
+              <label className="sr-only" htmlFor={`tone-${type}`}>
+                Üslup
+              </label>
+              <select
+                id={`tone-${type}`}
+                name="tone"
+                defaultValue="default"
+                className="ui-field h-8 w-auto py-0 pr-8 pl-3 text-xs"
+              >
+                {TONES.map((tone) => (
+                  <option key={tone.slug} value={tone.slug}>
+                    {tone.label}
+                  </option>
+                ))}
+              </select>
               <button
                 type="submit"
                 disabled={busy || regenerating}
