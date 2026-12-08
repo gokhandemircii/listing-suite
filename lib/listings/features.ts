@@ -63,6 +63,7 @@ const UNIT_LABELS: Readonly<Record<string, string>> = {
   space: "adet",
   charger: "şarj ünitesi",
   year: "yıl",
+  floor: "kat",
   kw: "kW",
   kwh: "kWh",
 };
@@ -105,6 +106,12 @@ const OPTION_LABELS: Readonly<Record<string, string>> = {
   tank: "Depo",
   septic_tank: "Fosseptik",
   treatment_plant: "Arıtma tesisi",
+
+  // furnishing. "unfurnished" is "Boş", which is what a Turkish listing
+  // writes; "Mobilyasız" is a translation nobody uses.
+  furnished: "Eşyalı",
+  part_furnished: "Yarı eşyalı",
+  unfurnished: "Boş",
 
   // aspect
   north: "Kuzey",

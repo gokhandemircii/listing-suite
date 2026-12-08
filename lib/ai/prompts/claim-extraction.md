@@ -82,6 +82,7 @@ Görüşle sınırı birinci bölümdeki yerinde tut. "Göz alıcı bir şömine
 - `interior_area`, `lot_area`
 - `year_built`
 - `price`
+- `monthly_dues` — aidat. Fiyattan ayrı bir alandır: "aidat 1.750 TL" cümlesinin dayanağı `price` değil `monthly_dues`'dur, ve ilanda aidat girilmemişse dayanak null'dır
 - `property_type`
 - `address_line`, `postal_code`, `locality`, `admin_area`, `country`
 

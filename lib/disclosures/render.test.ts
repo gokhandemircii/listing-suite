@@ -115,23 +115,25 @@ describe("missingRequiredFields", () => {
   });
 
   it("reports nothing for a country with no template", () => {
-    expect(missingRequiredFields("TR", {})).toEqual([]);
+    expect(missingRequiredFields("DE", {})).toEqual([]);
   });
 });
 
 describe("template registry", () => {
-  it("covers exactly the six markets decided in A16.2", () => {
-    for (const code of ["US", "GB", "CA", "AU", "IE", "NZ"]) {
+  it("covers Turkey and the six markets decided in A16.2", () => {
+    // TR is the market (A16.11) and was the last country still typing its
+    // block by hand; the six from A16.2 stay, because a template costs
+    // nothing to keep and the schema never assumed one country.
+    for (const code of ["TR", "US", "GB", "CA", "AU", "IE", "NZ"]) {
       expect(templateFor(code), code).toBeDefined();
     }
-    expect(templateFor("TR")).toBeUndefined();
     expect(templateFor("DE")).toBeUndefined();
   });
 
   it("gives every template at least one required field", () => {
     // A template with nothing required could produce an empty block, and K7
     // has no empty state — generation refuses to start without one.
-    for (const code of ["US", "GB", "CA", "AU", "IE", "NZ"]) {
+    for (const code of ["TR", "US", "GB", "CA", "AU", "IE", "NZ"]) {
       const template = templateFor(code);
       expect(template?.fields.some((field) => field.required), code).toBe(true);
     }

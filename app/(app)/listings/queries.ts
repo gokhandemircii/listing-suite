@@ -138,6 +138,7 @@ export type ListingRow = {
   lot_sqm: number | null;
   year_built: number | null;
   price_minor_units: number | null;
+  monthly_dues_minor_units: number | null;
   currency_code: string;
   portal_reference: string | null;
   status: string;
@@ -175,6 +176,10 @@ export function toFormValues(
       listing.price_minor_units === null
         ? ""
         : toInputValue(listing.price_minor_units, listing.currency_code),
+    monthlyDues:
+      listing.monthly_dues_minor_units === null
+        ? ""
+        : toInputValue(listing.monthly_dues_minor_units, listing.currency_code),
     currencyCode: listing.currency_code,
     portalReference: listing.portal_reference ?? "",
     status: listing.status,

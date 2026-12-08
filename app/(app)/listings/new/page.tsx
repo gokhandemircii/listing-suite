@@ -56,7 +56,7 @@ export default async function NewListingPage() {
             locality: "",
             postalCode: "",
             addressLine: "",
-            propertyType: "house",
+            propertyType: "apartment",
             beds: "",
             baths: "",
             rooms: "",
@@ -65,6 +65,7 @@ export default async function NewListingPage() {
             lotUnit: interiorUnit(unitPreference),
             yearBuilt: "",
             price: "",
+            monthlyDues: "",
             portalReference: "",
             status: "draft",
           }}

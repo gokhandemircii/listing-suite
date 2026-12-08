@@ -46,6 +46,7 @@ type PublicListing = {
   lot_sqm: number | null;
   year_built: number | null;
   price_minor_units: number | null;
+  monthly_dues_minor_units: number | null;
   currency_code: string;
   agent_id: string;
 };
@@ -60,7 +61,7 @@ const loadPage = cache(async (slug: string) => {
   const { data: listing } = await supabase
     .from("listings")
     .select(
-      "id, address_line, locality, admin_area, postal_code, country_code, property_type, status, beds, baths, rooms, area_sqm, lot_sqm, year_built, price_minor_units, currency_code, agent_id",
+      "id, address_line, locality, admin_area, postal_code, country_code, property_type, status, beds, baths, rooms, area_sqm, lot_sqm, year_built, price_minor_units, monthly_dues_minor_units, currency_code, agent_id",
     )
     .eq("slug", slug)
     .maybeSingle();
@@ -202,6 +203,15 @@ export default async function PropertyPage({ params }: PageProps) {
       : null,
     listing.year_built !== null
       ? { label: "Yapım yılı", value: String(listing.year_built) }
+      : null,
+    listing.monthly_dues_minor_units !== null
+      ? {
+          label: "Aidat",
+          value: formatPrice(
+            listing.monthly_dues_minor_units,
+            listing.currency_code,
+          ),
+        }
       : null,
   ].filter((spec): spec is { label: string; value: string } => spec !== null);
 

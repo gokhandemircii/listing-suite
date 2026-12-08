@@ -23,6 +23,7 @@ function sources(overrides: Partial<ContextSources> = {}): ContextSources {
       area_sqm: 120,
       lot_sqm: null,
       year_built: 1897,
+      monthly_dues_minor_units: null,
       price_minor_units: 45_000_000,
       currency_code: "GBP",
       ...overrides.listing,
@@ -418,5 +419,36 @@ describe("promptFacts: what a model is given", () => {
         ),
       ).hasVirtuallyStagedPhotos,
     ).toBe(true);
+  });
+});
+
+describe("aidat reaches the model as a formatted figure", () => {
+  it("is absent from the facts when the listing never recorded one", () => {
+    const result = buildListingContext(sources());
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    expect(result.context.monthlyDues).toBeUndefined();
+    expect(promptFacts(result.context).monthlyDues).toBeUndefined();
+  });
+
+  it("is formatted in the listing's currency, never handed over raw", () => {
+    // Same rule as the price: /lib/money does the formatting, and the model
+    // is given the string it is expected to reproduce rather than minor units
+    // and a currency code to assemble itself.
+    const result = buildListingContext(
+      sources({
+        listing: {
+          ...sources().listing,
+          currency_code: "TRY",
+          monthly_dues_minor_units: 175_000,
+        },
+      }),
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    const facts = promptFacts(result.context);
+    expect(facts.monthlyDues).toBe("₺1.750");
   });
 });

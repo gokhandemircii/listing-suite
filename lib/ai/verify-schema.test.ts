@@ -1073,3 +1073,67 @@ describe("decades and centuries are years", () => {
     expect(outcome.findings).toHaveLength(1);
   });
 });
+
+describe("aidat", () => {
+  const WITH_DUES = {
+    monthlyDues: { minorUnits: 175_000, currencyCode: "TRY" },
+  };
+  const DUES_COPY = "Aylık aidat ₺1.750. Kadıköy'de 3 yatak odalı bir daire.";
+
+  it("passes a figure that matches the recorded service charge", () => {
+    const outcome = verifyClaims(
+      [
+        claim({
+          text: "₺1.750",
+          supportedBy: "monthly_dues",
+          assertedValue: "₺1.750",
+        }),
+      ],
+      context(WITH_DUES),
+      DUES_COPY,
+    );
+    expect(outcome.findings).toEqual([]);
+  });
+
+  it("blocks a figure that does not", () => {
+    const outcome = verifyClaims(
+      [
+        claim({
+          text: "₺1.750",
+          supportedBy: "monthly_dues",
+          assertedValue: "₺950",
+        }),
+      ],
+      context(WITH_DUES),
+      DUES_COPY,
+    );
+    expect(outcome.findings).toHaveLength(1);
+    expect(outcome.findings[0]?.category).toBe("unverified_claim");
+    expect(outcome.findings[0]?.severity).toBe("block");
+  });
+
+  it("blocks any service charge at all when none was recorded", () => {
+    // The whole reason the column is nullable. An unrecorded aidat is not a
+    // zero aidat, and copy that states either one is stating something the
+    // agent never entered.
+    const outcome = verifyClaims(
+      [claim({ text: "₺1.750", supportedBy: "monthly_dues", assertedValue: "₺1.750" })],
+      context(),
+      DUES_COPY,
+    );
+    expect(outcome.findings).toHaveLength(1);
+    expect(outcome.findings[0]?.severity).toBe("block");
+  });
+
+  it("does not let the price stand in for it", () => {
+    // Two money fields in one listing: a sentence about the aidat that rests
+    // on `price` would otherwise be checked against ₺8.750.000 and pass or
+    // fail for the wrong reason.
+    const outcome = verifyClaims(
+      [claim({ text: "₺1.750", supportedBy: "price", assertedValue: "₺1.750" })],
+      context(WITH_DUES),
+      DUES_COPY,
+    );
+    expect(outcome.findings).toHaveLength(1);
+  });
+});

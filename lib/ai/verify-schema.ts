@@ -49,6 +49,7 @@ export const SPEC_KEYS = [
   "lot_area",
   "year_built",
   "price",
+  "monthly_dues",
   "property_type",
   "address_line",
   "postal_code",
@@ -289,6 +290,19 @@ function specValue(
         : {
             present: true,
             text: formatPrice(context.price.minorUnits, context.price.currencyCode),
+          };
+    case "monthly_dues":
+      // Aidat. Formatted exactly as the price is, and for the same reason:
+      // promptFacts handed the model a string, so the string is what the copy
+      // reproduces.
+      return context.monthlyDues === undefined
+        ? { present: false }
+        : {
+            present: true,
+            text: formatPrice(
+              context.monthlyDues.minorUnits,
+              context.monthlyDues.currencyCode,
+            ),
           };
     case "property_type":
       return { present: true, text: context.propertyType };

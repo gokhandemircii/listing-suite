@@ -59,7 +59,7 @@ Fotoğraf yüklenirken kullanıcıya "were any of these photos virtually staged?
 **K7 — Zorunlu ifşa bloğu her çıktıya sistem tarafından eklenir.**
 Her emlakçının kendi pazarında yazması gereken bilgiler vardır (ABD'de brokerage adı + lisans no + Equal Housing Opportunity; İngiltere'de acente adı + redress scheme; Avustralya'da agency + licence no; başka ülkede başka şey). Sistem bunu kullanıcının insiyatifine bırakmaz: onboarding'de bir **ifşa bloğu** oluşturulur ve her metin çıktısının altına aynen basılır.
 Blok iki yoldan doldurulur: tanıdığımız ülkeler için **hazır şablon** (alan alan sorar), tanımadığımız ülkeler için **serbest metin bloğu**. İkisi de yoksa üretim başlamaz.
-v1'de şablonu olan ülkeler: **US, GB, CA, AU, IE, NZ.** Ürün İngilizce olduğu için gerçekçi ilk pazar bunlar. Diğer tüm ülkeler ilk günden serbest blokla çalışır — hiçbir ülke kapıda beklemez. Şablon eklemek sonradan şemayı etkilemeyen bir iştir.
+Şablonu olan ülkeler: **TR, US, GB, CA, AU, IE, NZ.** TR en son eklendi (Faz 7) ve en geç eklenmesi tuhaftı: hedef pazar Türkiye'yken, ürünü kullanan herkesin bulunduğu tek ülke bloğunu elle yazıyordu. Diğer altısı ürün İngilizceyken geldi ve duruyor — şablon tutmanın maliyeti yok ve şema hiçbir zaman tek ülke varsaymadı. Geri kalan her ülke ilk günden serbest blokla çalışır; hiçbir ülke kapıda beklemez.
 Şablonların içeriği hukuki tavsiye değildir; kullanıcının kendi bildiği bilgiyi doğru yere yazmasını kolaylaştıran bir formdur (K3).
 
 **K8 — Scraping yok.**
@@ -245,8 +245,12 @@ listings
   locality text not null                -- city / town
   postal_code text                      -- opsiyonel: bazı ülkelerde yok
   address_line text not null
-  property_type text not null
-    check (property_type in ('house','apartment','condo','townhouse','land','commercial'))
+  property_type text not null                -- 0022: son üçü Türk kategorileri
+    check (property_type in ('house','apartment','condo','townhouse','land',
+                             'commercial','villa','summer_house','duplex'))
+  -- 'duplex' Türkçe dubleks: iki kata yayılan TEK konut. Kuzey Amerika'daki
+  -- duplex (bir binada iki konut) değil; slug aynı, kavram değil. Ayıran şey
+  -- etiket (lib/listings/form.ts).
   beds numeric                          -- opsiyonel
   baths numeric                         -- opsiyonel
   rooms numeric                         -- opsiyonel; Avrupa'da baskın kalıp
@@ -254,6 +258,8 @@ listings
   lot_sqm numeric                       -- KANONİK
   year_built integer
   price_minor_units bigint              -- ISO 4217 minor unit; float YASAK
+  monthly_dues_minor_units bigint       -- 0022, aidat. İlanın kendi para
+                                        -- biriminde; null = girilmedi, 0 DEĞİL
   currency_code text not null           -- ISO 4217
   portal_reference text                 -- MLS no / portal ilan no — serbest, opsiyonel
   status text not null default 'draft'
@@ -419,6 +425,10 @@ K4'ün dürüst ifadesi: **uygulamanın erişebildiği hiçbir rol bir satırı 
 **Kanonik birim kuralı:** alan her zaman m² olarak saklanır. `unit_preference = 'imperial'` olan kullanıcı sq ft girer, `/lib/units/convert.ts` çevirir, veritabanına m² yazılır; görüntülemede ve çıktıda geri çevrilir. Veritabanında hiçbir zaman iki birim bir arada bulunmaz.
 
 **Kanonik para kuralı:** `price_minor_units` + `currency_code`. "Cent" varsayımı yoktur — minor unit basamağı para birimine göre değişir (JPY 0, USD/EUR 2, KWD 3). Biçimlendirme `Intl.NumberFormat` ile, `/lib/money/format.ts` üzerinden. Float yasak.
+
+**Aidatın kendi para birimi yoktur** — ilanın para birimini kullanır. Fiyatı bir para biriminde, aidatı başka birinde faturalanan bir ilan bu ürünün vakası değil; ikinci bir `currency_code` sütunu koymak, her okuyucuyu "hangisi geçerli" sorusuna mecbur ederdi.
+
+**`monthly_dues_minor_units` null'dır, 0 değil.** Ayrım K2'yi taşıyor: aidat girilmemiş bir ilanın metni aidattan **hiç söz etmemeli**. 0 yazsaydık model "aidat yok" diye yazardı ve bu kimsenin girmediği bir iddiadır. Aynı mantık `promptFacts`'te de duruyor — girilmeyen alan modele giden bloğa hiç yazılmaz.
 
 **Nitelikli özellikler (K2'yi genişletir):** `value_type` olmadan katalog yalnızca boolean bilgi taşır; model "attached garage" diyebilir ama "two-car garage" diyemez — dese K2 ihlali olur. `value_numeric` / `value_option` bu boşluğu **serbest metin açmadan** kapatır: kullanıcı yalnız katalogda tanımlı tipte ve tanımlı seçeneklerden değer girer, `verify.ts` iddiayı bu değere karşı doğrular.
 
@@ -778,7 +788,18 @@ Sıra önemli: her adım bir öncekinin üstüne kuruluyor ve prompt'lar değiş
 - [ ] **Tam zincir canlı koşu** — gerçek bir Türkçe ilanla sekiz çıktı, onarım oranı ≥ %90 (§9). **İki şey bekliyor ve ikisi de hesap işi:** yeni bir Anthropic anahtarı (§3) ve Supabase projesinin geri açılması. Şablon modu anahtar bağımlılığını kaldırır, **veritabanı bağımlılığını kaldırmaz** — ilan bağlamı hep Supabase'den okunuyor, proje duraklatılmışsa hiçbir şey çalışmaz
 - [x] **Şablon modu** — `lib/ai/template-writer.ts`: anahtar yokken yedi çıktı ilan verisinden kural tabanlı yazılır. **Kaydedilmez** (K11: denetimden geçmemiş metnin `assets` satırı olamaz, uydurma bir review satırı append-only kaydı yalanlar), etiketli bir önizleme olarak gösterilir. Aynı modül final raporunun başarım tablosunda **temel yöntem** kolu olacak — modelin karşılaştırıldığı taban. Saf modül, 8 testi var
 
-**Faz 6'da yapılmayacaklar.** Bunlar "tam pazar portu" kapsamındaydı ve bilerek dışarıda: 3+1 oda kalıbı, aidat alanı, asansör/otopark/doğalgaz özellikleri, Türk mülk tipleri (rezidans, müstakil, yazlık), K7 için `tr.ts` yetki belgesi şablonu, TRY fiyatlandırma ve yerel ödeme sağlayıcısı. Şema değişikliği gerektiriyorlar (§13.6) ve ayrı bir faz olarak açılacaklar — Türk kullanıcı o güne kadar K7'yi serbest blokla doldurur, ki zaten desteklenen yol.
+**Faz 6'da yapılmayacaklar.** Bunlar "tam pazar portu" kapsamındaydı ve bilerek dışarıda bırakıldı, çünkü şema değişikliği gerektiriyorlar (§13.6): 3+1 oda kalıbı, aidat alanı, asansör/otopark/doğalgaz özellikleri, Türk mülk tipleri, K7 için `tr.ts` şablonu, TRY fiyatlandırma ve yerel ödeme sağlayıcısı. **Faz 7 bunlardan dördünü kapattı:** aidat, özellikler, mülk tipleri, `tr.ts`. Kapanmayan ikisi: **TRY fiyatlandırma** A16.12 ile zaten karara bağlandı ve sayfada duruyor (yerel ödeme sağlayıcısı değişmedi, A16.8 Paddle); **3+1 için ayrı bir form alanı** hâlâ yok — Faz 6 kalıbı çıkarıcıda ve doğrulayıcıda okuyor (`beds`=3, `rooms`=4), ama emlakçı hâlâ iki sayıyı ayrı kutulara giriyor.
+
+### Faz 7 — Türk pazarı alanları (2026-12-08)
+
+Faz 6 ürünü Türkçeleştirdi ama şemaya dokunmadı; bu faz şemanın eksiklerini kapattı. Önce asıl bulgu: eksik sanılanların çoğu zaten vardı. **Asansör (`lift`), otopark (üç ayrı slug), kapalı site (`gated_community`), ısıtma tipi (`heating_type`, `gas` seçeneğiyle), cephe (`aspect`) ve bina yaşı (`listings.year_built`) katalogda duruyordu** — 0020 hepsini Türkçe etiketlemişti. İkinci satır eklemek bir olguyu iki slug'a bölerdi ve doğrulayıcıya iki bakılacak yer verirdi (K2).
+
+- [x] **Katalog satırları (0021)** — doğalgaz aboneliği, çelik kapı, güvenlik görevlisi, bulunduğu kat, binadaki kat sayısı, eşya durumu (eşyalı/yarı eşyalı/boş). Şema değişmedi, yalnız satır eklendi; 112 → 118 özellik
+- [x] **Aidat (0022)** — `listings.monthly_dues_minor_units`. Kanonik para kuralına uyar; null ≠ 0 ve sebebi §5'te
+- [x] **Mülk tipleri (0022)** — villa, yazlık, dubleks eklendi. Mevcut altı değer **aynen kalır**: bir check kısıtını daraltmak, ona uymayan satırlara ne olacağına karar vermek demektir; genişletmek bedava
+- [x] **K7 Türkiye şablonu** — `lib/disclosures/templates/tr.ts`: ticaret unvanı (zorunlu), yetki belgesi no, MERSİS no, iletişim. Yetki belgesi **isteğe bağlı**; zorunlu kılmak, ürünün kimin yayımlayabileceğine karar vermesi olurdu — K3'ün tam olarak uzak durduğu yargı
+- [ ] **Tapu durumu** — bilerek yapılmadı. `feature_catalog.category` yalnız interior/exterior/systems/community kabul ediyor ve tapu bunların hiçbiri değil; "İç mekân" altına koymak kategorilerin anlamsız olduğunu öğretirdi. Kendi kategorisini ister, o da ayrı bir karar
+- [ ] **Aidatlı canlı koşu** — yeni alanların gerçek model çağrısıyla metne nasıl girdiği ölçülmedi (Faz 6'nın son maddesiyle aynı kapıda bekliyor)
 
 ---
 
@@ -807,7 +828,7 @@ Genel duyurudan önce hepsi tamamlanmalı:
 - [ ] **Abonelik şartı (A16.9):** ödeme açılınca üretim aktif/deneme aboneliği ister
 - [ ] Sızdırılmış şifre koruması (Auth → Password security; HaveIBeenPwned) — Pro plana geçince açılmalı
 - [ ] Site ikonu hâlâ Next.js'in varsayılanı (`app/favicon.ico`) — ürün logosu gelince değişmeli
-- [ ] Vercel ortam değişkenleri `.env.example` adlarıyla girilmeli: `SUPABASE_SECRET_KEY` (eski `.env.local`'daki `SUPABASE_SERVICE_ROLE_KEY` adı kodda okunmuyor), `NEXT_PUBLIC_SITE_URL` gerçek alan adı
+- [x] Vercel ortam değişkenleri `.env.example` adlarıyla girildi — 2026-12-08, canlı: **https://listing-suite-five.vercel.app**. `.env.local`'daki `SUPABASE_SERVICE_ROLE_KEY`, Vercel'e kodun okuduğu adla (`SUPABASE_SECRET_KEY`) yazıldı. `NEXT_PUBLIC_SITE_URL` sitemap'ten doğrulandı. Not: `NEXT_PUBLIC_` önekli bir değişken Vercel'de "Secret" tipinde kaydedilemiyor (önek değeri tarayıcıya açıyor), "Config" olmalı — kaydedilmiş bir secret sonradan çevrilemediği için silip yeniden eklemek gerekti
 - [x] Güvenlik başlıkları, robots.txt, sitemap.xml, Open Graph, markalı 404/hata sayfaları, WCAG AA kontrast — `de172c5`
 - [x] K7: ifşa bloğu çıktı ekranında görünmüyor ve Copy'ye girmiyordu — `8c88cb3`
 - [x] Haiku önbelleği hiç çalışmıyordu (eşik 4096) — `ae84c9b`

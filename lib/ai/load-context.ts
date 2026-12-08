@@ -42,7 +42,7 @@ export async function loadListingContext(
     supabase
       .from("listings")
       .select(
-        "country_code, admin_area, locality, postal_code, address_line, property_type, beds, baths, rooms, area_sqm, lot_sqm, year_built, price_minor_units, currency_code",
+        "country_code, admin_area, locality, postal_code, address_line, property_type, beds, baths, rooms, area_sqm, lot_sqm, year_built, price_minor_units, monthly_dues_minor_units, currency_code",
       )
       .eq("id", listingId)
       .maybeSingle(),

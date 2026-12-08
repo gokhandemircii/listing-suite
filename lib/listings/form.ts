@@ -21,9 +21,12 @@ import {
 } from "@/lib/units/convert";
 
 export const PROPERTY_TYPES = [
-  "house",
   "apartment",
+  "house",
+  "villa",
+  "duplex",
   "condo",
+  "summer_house",
   "townhouse",
   "land",
   "commercial",
@@ -31,14 +34,20 @@ export const PROPERTY_TYPES = [
 export type PropertyType = (typeof PROPERTY_TYPES)[number];
 
 export const PROPERTY_TYPE_LABELS: Readonly<Record<PropertyType, string>> = {
-  // Turkish listing categories, mapped onto the existing enum (A16.11). The
-  // enum itself is unchanged and the fit is not perfect: "condo" is labelled
-  // Rezidans because that is the nearest category a Turkish agent files under,
-  // and Turkey's own types — yazlik, villa — have no slot yet. Adding them is
-  // a migration, and phase 6 deliberately leaves it to a later phase.
-  house: "Müstakil ev",
+  // Turkish listing categories. Migration 0022 added villa, summer_house and
+  // duplex, which the enum had no slot for; the six that came before stay,
+  // because narrowing a check constraint means deciding what happens to the
+  // rows that no longer pass it.
+  //
+  // "duplex" is the Turkish dubleks — one dwelling over two floors — not the
+  // North American duplex, which is two dwellings in one building. Same slug,
+  // different thing; the label is what settles it.
   apartment: "Daire",
+  house: "Müstakil ev",
+  villa: "Villa",
+  duplex: "Dubleks",
   condo: "Rezidans",
+  summer_house: "Yazlık",
   townhouse: "Sıra ev",
   land: "Arsa",
   commercial: "İşyeri",
@@ -92,6 +101,7 @@ export type ListingFormInput = {
   lotUnit: string;
   yearBuilt: string;
   price: string;
+  monthlyDues: string;
   currencyCode: string;
   portalReference: string;
   status: string;
@@ -112,6 +122,7 @@ export type ListingValues = {
   lot_sqm: number | null;
   year_built: number | null;
   price_minor_units: number | null;
+  monthly_dues_minor_units: number | null;
   currency_code: string;
   portal_reference: string | null;
   status: ListingStatus;
@@ -284,6 +295,29 @@ export function parseListingForm(
     }
   }
 
+  // Aidat, in the same currency as the price — a service charge billed in some
+  // other currency is not a case this product has, so there is no second
+  // currency field to disagree with the first one. Left blank it stays null,
+  // and null is not zero: a listing that recorded no service charge must
+  // produce text that says nothing about one, where 0 would invite "aidat yok"
+  // (K2).
+  let monthlyDuesMinorUnits: number | null = null;
+  if (input.monthlyDues.trim() !== "" && !errors.currencyCode) {
+    const parsed = parseMoney(input.monthlyDues, currencyCode);
+    if (parsed.ok) {
+      monthlyDuesMinorUnits = parsed.minorUnits;
+    } else if (parsed.reason === "too_many_decimals") {
+      errors.monthlyDues =
+        parsed.allowedDecimals === 0
+          ? `${currencyCode} tutarlarında kuruş hanesi yoktur.`
+          : `${currencyCode} tutarlarında en fazla ${parsed.allowedDecimals} ondalık hane olabilir.`;
+    } else if (parsed.reason === "too_large") {
+      errors.monthlyDues = "Bu aidat fazla büyük. Rakamları kontrol edin.";
+    } else {
+      errors.monthlyDues = "Bir sayı girin, örneğin 1.750 ya da 1750.";
+    }
+  }
+
   if (Object.keys(errors).length > 0) return { ok: false, errors };
 
   // Every field was checked above; the guards narrow the union types.
@@ -307,6 +341,7 @@ export function parseListingForm(
       lot_sqm: lotSqm,
       year_built: yearBuilt,
       price_minor_units: priceMinorUnits,
+      monthly_dues_minor_units: monthlyDuesMinorUnits,
       currency_code: currencyCode,
       portal_reference: portalReference === "" ? null : portalReference,
       status,

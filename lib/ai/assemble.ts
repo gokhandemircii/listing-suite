@@ -66,6 +66,11 @@ export function renderFactsBody(facts: PromptFacts): string {
     line("Lot size", facts.specs.lotArea),
     line("Year built", facts.specs.yearBuilt),
     line("Price", facts.price),
+    // Aidat. Absent when none was recorded, and absence here is the whole
+    // mechanism: a line that is not in this block is a thing the copy may not
+    // say (K2), so an unrecorded service charge produces text that is silent
+    // about one rather than text that says there is none.
+    line("Monthly service charge", facts.monthlyDues),
   ].filter((entry): entry is string => entry !== null);
 
   sections.push(

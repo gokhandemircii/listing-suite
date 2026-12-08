@@ -62,6 +62,8 @@ export type ListingContext = {
   };
   unitPreference: UnitPreference;
   price?: { minorUnits: number; currencyCode: string };
+  /** Aidat. Same currency as the price; absent means it was never recorded. */
+  monthlyDues?: { minorUnits: number; currencyCode: string };
   features: ContextFeature[];
   photos: { roomLabel?: string; isVirtuallyStaged: boolean }[];
   agent: { name: string; phone?: string };
@@ -93,6 +95,7 @@ export type ContextSources = {
     lot_sqm: number | null;
     year_built: number | null;
     price_minor_units: number | null;
+    monthly_dues_minor_units: number | null;
     currency_code: string;
   };
   features: {
@@ -131,6 +134,9 @@ const PROPERTY_TYPES = new Set([
   "townhouse",
   "land",
   "commercial",
+  "villa",
+  "summer_house",
+  "duplex",
 ]);
 
 function optional(value: string | null): string | undefined {
@@ -227,6 +233,13 @@ export function buildListingContext(sources: ContextSources): ContextResult {
     };
   }
 
+  if (listing.monthly_dues_minor_units !== null) {
+    context.monthlyDues = {
+      minorUnits: listing.monthly_dues_minor_units,
+      currencyCode: listing.currency_code,
+    };
+  }
+
   if (sources.brand?.primary_color && sources.brand.secondary_color) {
     context.brand = {
       primaryColor: sources.brand.primary_color,
@@ -286,6 +299,8 @@ export type PromptFacts = {
     yearBuilt?: number;
   };
   price?: string;
+  /** Already formatted in the listing's currency, like `price`. */
+  monthlyDues?: string;
   features: string[];
   photoRooms: string[];
   hasVirtuallyStagedPhotos: boolean;
@@ -340,6 +355,13 @@ export function promptFacts(context: ListingContext): PromptFacts {
 
   if (context.price) {
     facts.price = formatPrice(context.price.minorUnits, context.price.currencyCode);
+  }
+
+  if (context.monthlyDues) {
+    facts.monthlyDues = formatPrice(
+      context.monthlyDues.minorUnits,
+      context.monthlyDues.currencyCode,
+    );
   }
 
   return facts;

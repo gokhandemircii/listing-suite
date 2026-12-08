@@ -340,6 +340,23 @@ export function ListingForm({
         </div>
 
         <Field
+          label="Aidat (aylık)"
+          name="monthlyDues"
+          optional
+          hint="Fiyatla aynı para biriminde. Boş bırakırsanız metinlerde aidattan hiç söz edilmez."
+          error={error("monthlyDues")}
+        >
+          <input
+            id="monthlyDues"
+            name="monthlyDues"
+            type="text"
+            inputMode="decimal"
+            defaultValue={initial.monthlyDues}
+            className={fieldClass}
+          />
+        </Field>
+
+        <Field
           label="Portal ilan numarası"
           name="portalReference"
           optional
@@ -542,12 +559,15 @@ function Field({
   label,
   name,
   optional,
+  hint,
   error,
   children,
 }: {
   label: string;
   name: string;
   optional?: boolean;
+  /** One line under the input. For a field whose blank state means something. */
+  hint?: string;
   error?: string;
   children: React.ReactNode;
 }) {
@@ -563,6 +583,9 @@ function Field({
         )}
       </label>
       {children}
+      {hint && (
+        <p className="text-xs text-black/60 dark:text-white/50">{hint}</p>
+      )}
       {error && (
         <p className="text-xs text-red-600 dark:text-red-400">{error}</p>
       )}

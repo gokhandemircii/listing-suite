@@ -423,6 +423,7 @@ export type Database = {
           id: string
           locality: string
           lot_sqm: number | null
+          monthly_dues_minor_units: number | null
           portal_reference: string | null
           postal_code: string | null
           price_minor_units: number | null
@@ -446,6 +447,7 @@ export type Database = {
           id?: string
           locality: string
           lot_sqm?: number | null
+          monthly_dues_minor_units?: number | null
           portal_reference?: string | null
           postal_code?: string | null
           price_minor_units?: number | null
@@ -469,6 +471,7 @@ export type Database = {
           id?: string
           locality?: string
           lot_sqm?: number | null
+          monthly_dues_minor_units?: number | null
           portal_reference?: string | null
           postal_code?: string | null
           price_minor_units?: number | null

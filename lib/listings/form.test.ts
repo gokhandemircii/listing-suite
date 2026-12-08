@@ -18,6 +18,7 @@ function input(overrides: Partial<ListingFormInput> = {}): ListingFormInput {
     lotUnit: "sqm",
     yearBuilt: "",
     price: "",
+    monthlyDues: "",
     currencyCode: "GBP",
     portalReference: "",
     status: "",
@@ -217,5 +218,78 @@ describe("status", () => {
     }
     expect(errors(parseListingForm(input({ status: "archived" }), METRIC)).status)
       .toBeDefined();
+  });
+});
+
+describe("aidat", () => {
+  const TRY_INPUT = { currencyCode: "TRY" as const };
+
+  it("is stored in minor units of the listing's own currency", () => {
+    const parsed = values(
+      parseListingForm(input({ ...TRY_INPUT, monthlyDues: "1.750" }), METRIC),
+    );
+    expect(parsed.monthly_dues_minor_units).toBe(175000);
+    expect(parsed.currency_code).toBe("TRY");
+  });
+
+  it("left blank stays null, and null is not zero", () => {
+    // The distinction is load-bearing for K2: a listing that recorded no
+    // service charge must produce copy that says nothing about one, where 0
+    // would invite "aidat yok" — a claim nobody made.
+    const parsed = values(parseListingForm(input({ monthlyDues: "" }), METRIC));
+    expect(parsed.monthly_dues_minor_units).toBeNull();
+
+    const zero = values(parseListingForm(input({ monthlyDues: "0" }), METRIC));
+    expect(zero.monthly_dues_minor_units).toBe(0);
+  });
+
+  it("follows the currency's own decimal rule, like the price does", () => {
+    expect(
+      errors(
+        parseListingForm(
+          input({ currencyCode: "JPY", monthlyDues: "1750.25" }),
+          METRIC,
+        ),
+      ).monthlyDues,
+    ).toBeDefined();
+  });
+
+  it("rejects text where a number belongs", () => {
+    expect(
+      errors(parseListingForm(input({ monthlyDues: "bilinmiyor" }), METRIC))
+        .monthlyDues,
+    ).toBeDefined();
+  });
+});
+
+describe("property types", () => {
+  it("accepts the Turkish categories added in 0022", () => {
+    for (const propertyType of ["villa", "summer_house", "duplex"]) {
+      expect(
+        values(parseListingForm(input({ propertyType }), METRIC)).property_type,
+      ).toBe(propertyType);
+    }
+  });
+
+  it("still accepts the six that came before, so old listings stay valid", () => {
+    for (const propertyType of [
+      "house",
+      "apartment",
+      "condo",
+      "townhouse",
+      "land",
+      "commercial",
+    ]) {
+      expect(
+        values(parseListingForm(input({ propertyType }), METRIC)).property_type,
+      ).toBe(propertyType);
+    }
+  });
+
+  it("rejects anything else", () => {
+    expect(
+      errors(parseListingForm(input({ propertyType: "castle" }), METRIC))
+        .propertyType,
+    ).toBeDefined();
   });
 });
