@@ -62,7 +62,9 @@ Okuyucuya bölgede ne tür insanların yaşadığını ya da kendisi gibilerin n
 
 İşaretle: "komşuları hep memur", "mahallesi çok düzgün", "kendinizi buraya ait hissedeceksiniz", "sakinleri birbirini tanıyan bir site", "aynı kafadan insanların oturduğu bir blok".
 
-Yapılı çevre hakkındaki düz bir ifadeyi işaretleme: "çıkmaz sokakta", "ara sokakta, trafiği az", "konut bölgesinde". Gürültü anlamında sessizlik yeri anlatır; komşuların sessizliği insanları anlatır.
+Yapılı çevre hakkındaki düz bir ifadeyi **steering olarak** işaretleme: "çıkmaz sokakta", "ara sokakta, trafiği az", "konut bölgesinde", "sakin bir sokakta". Gürültü anlamında sessizlik yeri anlatır; komşuların sessizliği insanları anlatır.
+
+Ama buradaki "işaretleme" yalnızca bu kategori içindir. Sokağın sessiz olduğu, mülk bilgilerinde yazmıyorsa, kontrol edilebilir bir önermedir ve `unverified_claim`'dir — aşağıya bak. Bir cümlenin sakini tarif etmemesi, onu dayanaklı yapmaz.
 
 ### unverified_claim
 

@@ -81,11 +81,19 @@ beforeAll(() => {
   }
 });
 
-/** One listing per fixture, deduplicated: the cases reuse them heavily. */
+/**
+ * One listing per fixture, deduplicated: the cases reuse them heavily.
+ *
+ * The kind is part of the key. Without it a Kadıköy flat for sale and a
+ * Kadıköy flat to let are one entry, and which one the comparison runs
+ * against depends on the order of the case array — a fixture added at the
+ * top silently replaced the one this measurement had always used.
+ */
 function listings(): { name: string; listing: GoldenListing }[] {
   const seen = new Map<string, GoldenListing>();
   for (const entry of GOLDEN_CASES) {
-    const key = `${entry.listing.locality}-${entry.listing.propertyType}-${entry.listing.unitPreference}`;
+    const kind = entry.listing.listingKind ?? "sale";
+    const key = `${entry.listing.locality}-${entry.listing.propertyType}-${kind}-${entry.listing.unitPreference}`;
     if (!seen.has(key)) seen.set(key, entry.listing);
   }
   return [...seen].map(([name, listing]) => ({ name, listing }));

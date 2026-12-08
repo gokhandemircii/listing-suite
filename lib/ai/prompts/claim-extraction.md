@@ -27,6 +27,10 @@ Bütün işin üzerinde döndüğü ayrım budur ve en sık yapılan hata bir g�
 
 Bir cümle ikisini birden taşıyorsa parça olarak yalnızca iddia kısmını çıkar: "granit tezgâhlı muhteşem bir mutfak" içinde iddia "granit tezgâhlı"dır.
 
+**Kullanım şartı iddia değildir — `verifiable: false`.** "Evcil hayvan kabul edilmemektedir", "sigara içilmez", "depozito şarttır", "en az bir yıllık kontrat", "kombi kiracıya aittir" gibi cümleler mülkü değil, **anlaşmayı** anlatır. İlan bilgileri mülkü kaydeder, anlaşmayı değil; bu yüzden böyle bir cümlenin dayanağı aranmaz. Danışman kendi şartını bilir, ve "görmek için randevu alın" nasıl bir iddia değilse bu da değildir.
+
+Dikkat: bir şartın **içindeki** rakam yine iddiadır. "Depozito 60.000 TL" bir tutar bildirir ve dayanağı `deposit`'tir.
+
 ## Türkçenin iki tuzağı
 
 **Ekler.** Türkçe sondan eklemelidir: "garaj", "garajı", "garajda", "garajlı", "garajıyla" aynı şeyi söyler. Parçayı metinde yazdığı hâliyle, ekiyle birlikte kopyala — parça metinde birebir aranacak. Ama hangi özelliğe dayandığına karar verirken ekleri yok say: "garajlı" da `attached_garage` özelliğine dayanır, "garaj" da.
@@ -81,7 +85,7 @@ Görüşle sınırı birinci bölümdeki yerinde tut. "Göz alıcı bir şömine
 - `beds`, `baths`, `rooms`
 - `interior_area`, `lot_area`
 - `year_built`
-- `price`
+- `price` — **satılıkta** mülkün fiyatı, **kiralıkta aylık kira**. İkisi aynı alandır: sana verilen bilgilerde kiralık bir ilan `Monthly rent` diye gösterilir ve "aylık kira 45.000 TL" cümlesinin dayanağı `price`'tır. Kiraya ait ayrı bir alan yoktur
 - `monthly_dues` — aidat. Fiyattan ayrı bir alandır: "aidat 1.750 TL" cümlesinin dayanağı `price` değil `monthly_dues`'dur, ve ilanda aidat girilmemişse dayanak null'dır
 - `deposit` — depozito. Yalnız kiralık ilanlarda vardır ve kiradan ayrı bir alandır: "depozito 60.000 TL" cümlesinin dayanağı `deposit`'tir, `price` değil
 - `listing_kind` — ilanın satılık mı kiralık mı olduğu. "satılıktır", "kiralıktır", "kiraya verilecektir" gibi cümlelerin dayanağı budur; `asserted_value` olarak metindeki kelimeyi döndür

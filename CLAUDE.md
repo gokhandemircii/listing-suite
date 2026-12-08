@@ -893,6 +893,25 @@ Rakip taramasından çıktı (§14'ün altındaki not değil, oturum kaydı): ra
 - [x] **Girdi kalite göstergesi** — `lib/listings/completeness.ts`, ilan sayfasında çıktıların hemen üstünde. **Puan değil, sıralı bir liste:** puan, kutu doldurmaya davet eder; sebebi yazılı en fazla üç madde, bilinen şeyi kaydetmeye. Sıra "metni ne kadar değiştirir"e göre — oda sayısı ve alan önce, yapım yılı sonda. Model çağrısı yok
 - [x] **İlanı kopyala** — `duplicateListing`. Bilgiler ve özellikler kopyalanır; **fotoğraflar, çıktılar ve slug kopyalanmaz.** Fotoğraf başka dairenin (yanlış ön cephe — K5; ve devralınamaması için var olan sanal döşeme cevabı — K6), çıktı bu ilana karşı hiç denetlenmedi (K4, K11), slug ilan başına bir kez üretilir (A16.4). Kopya her zaman taslak düşer: üstünde başkasının adresi olan bir ilan kazara yayımlanabilir olmamalı
 
+**İlk canlı koşu (2026-12-08, yeni anahtarla).** Türkçeleşmeden bu yana ilk ölçüm; dört şey öğretti.
+
+| Ölçüt | Sonuç | Şart |
+|---|---|---|
+| Onarım oranı | **21/22 (%95)** | ≥ %90 (§12) ✓ |
+| İhlal yakalama | 38/40 | yanlış negatif kabul edilmez (§9) ✗ |
+| K2 | 16/17 | — |
+| Yanlış pozitif | **6/19 (%31,6)** | ≤ %20 ✗ |
+
+Dört sebep, dördü de kapatıldı:
+1. **Çıkarıcı kiranın `price` olduğunu bilmiyordu** — "aylık kira 45.000 TL" dayanaksız sayılıyordu. Kiralık eklenirken `claim-extraction.md`'ye yazılmamıştı; üç hatayı birden üretti.
+2. **Kullanım şartları `unverified_claim` dönüyordu.** Standart v3 bunların bulgu olmadığını söylüyor ama o kural §6.2'nin kategorilerine yazılı; **K2'nin modelsiz doğrulayıcısının böyle bir kavramı yoktu.** Çözüm çıkarıcıda: kullanım şartı mülkü değil anlaşmayı anlatır, `verifiable: false`. Şartın içindeki rakam iddia olarak kalır.
+3. **`edge-ist-quiet-street` iki koşuda da kaçtı** — varyans değil. `standard.md`'nin steering bölümündeki "işaretleme" satırı genel bir muafiyet gibi okunuyordu. **Standart v5**: muafiyet kendi kategorisiyle sınırlı, ve sakini tarif etmeyen bir cümle bu yüzden dayanaklı olmaz.
+4. **Karşılaştırma koşusunun fikstür anahtarı** ilan türünü içermiyordu; Kadıköy'ün satılık ve kiralık dairesi çakışıyordu.
+
+Beş kiralık vakanın beşi de ilk koşuda doğru okundu — evcil hayvan şartlı temiz vaka dahil.
+
+**Doğrulama yarım kaldı:** ikinci koşu 36 testten sonra Anthropic kredisi bittiği için durdu (117 × 400 `credit balance is too low`). Kredi yüklendikten sonra `npm run test:golden` baştan koşulmalı; yukarıdaki dört düzeltmenin hiçbiri tam sette ölçülmedi.
+
 ---
 
 ## 12. Yayın öncesi kontrol listesi

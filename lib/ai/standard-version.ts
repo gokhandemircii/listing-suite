@@ -29,6 +29,16 @@
  * common and legitimate tenancy condition would have sent every listing that
  * carries one into a repair round.
  *
+ * 5 — "not steering" was reading as "not a finding".
+ * The steering section tells the reviewer that a plain statement about the
+ * built environment — "çıkmaz sokakta", "sakin bir sokakta" — does not
+ * describe the neighbours, which is right. On version 4 the reviewer took
+ * that as a general exemption and stopped looking: the first live run after
+ * the Turkish rewrite let "sakin bir sokakta" through entirely, twice, on a
+ * listing whose form records nothing about the street. The exemption is now
+ * scoped to its own category, with a line saying that a sentence which does
+ * not describe the occupant is not thereby supported.
+ *
  * 4 — a condition adjective is an impression, not a piece of work.
  * "Bakımlı", "temiz", "özenle kullanılmış" say what the writer saw; they name
  * no event anyone could check, and two people can look at the same flat and
@@ -45,11 +55,11 @@
  * `exclusionary` and `protected_class_direct`, where version 1 left the
  * reviewer to pick one.
  */
-export const STANDARD_VERSION = "4";
+export const STANDARD_VERSION = "5";
 
 /** sha256 of lib/ai/prompts/standard.md with CRLF normalised to LF. */
 export const STANDARD_FINGERPRINT =
-  "c9263ca6bfa3595269bcb8215baa782f354d729334c34934c9080180eab2e197";
+  "2114548b1a0d4dff80207ae5d878fd4219ae9064ab989519b7c5743a8328d51a";
 
 /** Where the standard lives, relative to the prompts directory. */
 export const STANDARD_PROMPT_PATH = "standard.md";
