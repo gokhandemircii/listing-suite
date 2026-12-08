@@ -73,6 +73,7 @@ export default async function AppLayout({
               <NavLink href="/settings/billing">Abonelik</NavLink>
               <NavLink href="/settings/disclosure">Zorunlu bilgiler</NavLink>
             <NavLink href="/settings/portal">İlan uzunluğu</NavLink>
+              <NavLink href="/settings/data">Verilerim</NavLink>
             </nav>
 
             <div className="flex min-w-0 items-center gap-4">
@@ -96,6 +97,7 @@ export default async function AppLayout({
             <NavLink href="/settings/billing">Abonelik</NavLink>
             <NavLink href="/settings/disclosure">Zorunlu bilgiler</NavLink>
             <NavLink href="/settings/portal">İlan uzunluğu</NavLink>
+            <NavLink href="/settings/data">Verilerim</NavLink>
           </nav>
         </div>
       </header>
