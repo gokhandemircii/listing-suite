@@ -6,30 +6,40 @@ import {
   isPrintTooSmall,
   MAX_PHOTO_UPLOAD_BYTES,
   MAX_PHOTO_UPLOAD_MB,
+  PHOTO_JPEG_QUALITY,
   PHOTO_MAX_EDGE,
   PHOTO_MIN_EDGE,
 } from "./upload-limits";
 
+/** file_size_limit on the staging bucket, migration 0023. */
+const STAGING_BUCKET_LIMIT = 30 * 1024 * 1024;
+
 /**
  * The hosting platform refuses a function request body over 4.5 MB with a 413,
- * before any of our code runs — so this is not a limit we choose, it is one we
- * stay under. It said 12 MB once, and the cost was not a rejected upload: the
- * request died at the edge, the server action threw, and the upload screen sat
- * on "1. yükleniyor…" with nothing to read. A cap we cannot honour is worse
- * than a smaller one we can.
+ * before any of our code runs. The photograph no longer travels in one — the
+ * browser uploads it to storage directly — and this constant is kept only to
+ * state what must stay true: nothing we send through a server action may
+ * approach it. It is why the cap could finally be a judgement about
+ * photographs rather than about hosting.
  */
 const PLATFORM_REQUEST_BODY_LIMIT = 4.5 * 1024 * 1024;
 
 describe("photo upload limits", () => {
-  it("stays under the request body limit the platform enforces", () => {
-    expect(MAX_PHOTO_UPLOAD_BYTES).toBeLessThan(PLATFORM_REQUEST_BODY_LIMIT);
+  it("stays under the staging bucket's own limit", () => {
+    // Storage refuses the object above this, and its refusal is not a
+    // sentence anyone can read. Ours is, so ours has to come first.
+    expect(MAX_PHOTO_UPLOAD_BYTES).toBeLessThan(STAGING_BUCKET_LIMIT);
   });
 
-  it("leaves room for the multipart envelope and the other fields", () => {
-    // The listing id, the K6 answer and the room label ride in the same body.
-    // They are small, but the cap is on all of it, so the margin is real.
-    const margin = PLATFORM_REQUEST_BODY_LIMIT - MAX_PHOTO_UPLOAD_BYTES;
-    expect(margin).toBeGreaterThan(256 * 1024);
+  it("is a cap on photographs, not on what a request body can hold", () => {
+    // If this ever fits inside a server action body again, someone has
+    // quietly put the photograph back through the server and capped it at
+    // what hosting allows — which is the bug this whole path removed.
+    expect(MAX_PHOTO_UPLOAD_BYTES).toBeGreaterThan(PLATFORM_REQUEST_BODY_LIMIT);
+  });
+
+  it("clears a 24-megapixel JPEG with room to spare", () => {
+    expect(MAX_PHOTO_UPLOAD_BYTES).toBeGreaterThan(15 * 1024 * 1024);
   });
 
   it("states the cap in the same number the screens print", () => {
@@ -47,8 +57,24 @@ describe("photo upload limits", () => {
     expect(isAcceptedPhotoType("")).toBe(false);
   });
 
-  it("keeps one conservative long edge for every portal", () => {
-    expect(PHOTO_MAX_EDGE).toBe(2048);
+  it("stores a long edge that can still be printed after a crop", () => {
+    // The flyer draws its hero about 523pt wide. 150 dpi needs ~1090px, and
+    // the stored object is the only source the flyer has.
+    const FLYER_HERO_POINTS = 523;
+    const PRINT_DPI = 150;
+    const needed = (FLYER_HERO_POINTS / 72) * PRINT_DPI;
+    expect(PHOTO_MAX_EDGE).toBeGreaterThan(needed * 2);
+  });
+
+  it("encodes for print, not for a phone screen", () => {
+    expect(PHOTO_JPEG_QUALITY).toBeGreaterThanOrEqual(90);
+    expect(PHOTO_JPEG_QUALITY).toBeLessThan(100);
+  });
+
+  it("warns well below what it stores", () => {
+    // Otherwise every photograph the pipeline shrinks would warn about
+    // itself, and the warning would stop meaning anything.
+    expect(PHOTO_MIN_EDGE).toBeLessThan(PHOTO_MAX_EDGE);
   });
 });
 

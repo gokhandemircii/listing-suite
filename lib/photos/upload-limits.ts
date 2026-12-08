@@ -10,8 +10,30 @@
 /** Private bucket created in migration 0006. */
 export const PHOTO_BUCKET = "listing-photos";
 
-/** Section 7.4: one conservative long edge for every portal. */
-export const PHOTO_MAX_EDGE = 2048;
+/**
+ * Section 7.4: one long edge for every portal.
+ *
+ * 2048 while a photograph could not reach the server at all — the stored file
+ * was usually smaller than this anyway. 2560 now, because the same object is
+ * the portal set AND the flyer's hero, and the flyer is printed: 2560 across
+ * a 523pt hero is about 350 dpi, which survives a crop. Portals downscale
+ * what they are given, so the larger file costs them nothing.
+ *
+ * It costs US storage, and that is the honest trade: roughly 1.6x the bytes
+ * per photo, against a free tier of 1 GB (section 12 already calls for Pro
+ * before real user data).
+ */
+export const PHOTO_MAX_EDGE = 2560;
+
+/**
+ * JPEG quality for the stored object.
+ *
+ * 85 is the usual default and the usual default is tuned for web pages. This
+ * file gets printed. 90 with mozjpeg lands near the same file size as a plain
+ * 85 encode, and 4:4:4 chroma keeps window frames, railings and brickwork
+ * from smearing — the edges a property photograph is made of.
+ */
+export const PHOTO_JPEG_QUALITY = 90;
 
 /**
  * Below this long edge a photo is too small to print, and we say so.
@@ -39,20 +61,25 @@ export function isPrintTooSmall(width: number, height: number): boolean {
 export const PHOTO_CONTENT_TYPE = "image/jpeg";
 export const PHOTO_EXTENSION = "jpg";
 
+/** Where the browser puts the original, before the server resizes it. */
+export const PHOTO_UPLOAD_BUCKET = "listing-photo-uploads";
+
 /**
- * What one request may carry, and it is the hosting platform that decides.
+ * How large a photograph may be, now that the hosting platform no longer
+ * decides it.
  *
- * This said 12 MB, and next.config.ts raised the server action body limit to
- * 15 MB to match. Neither number was ever reachable in production: Vercel caps
- * a function's request body at 4.5 MB and answers 413 above it, before any of
- * our code runs. So a large photo did not get our "too big" message — the
- * request died at the edge, the action threw, and the upload screen froze on
- * the photo that failed. Promising 12 MB was worse than promising 4.
+ * This was 12 MB, then 4. Neither was a judgement about photographs: a file
+ * used to travel inside a server action, and the platform refuses a function
+ * request body over 4.5 MB before any of our code runs — so 12 was a promise
+ * production broke, and 4 was the truth but rejected ordinary camera files.
  *
- * 4 MB rather than 4.5: the multipart envelope, the listing id and the two
- * small fields ride in the same body, and the cap is on all of it.
+ * The browser now uploads the original straight to storage with a signed
+ * upload URL (migration 0023) and the server reads it from there, so no
+ * request body carries a photograph any more. What is left is a real
+ * judgement: 25 MB is past any 24-megapixel JPEG, and stays under the
+ * bucket's own 30 MB so the message the agent reads is ours.
  */
-export const MAX_PHOTO_UPLOAD_MB = 4;
+export const MAX_PHOTO_UPLOAD_MB = 25;
 export const MAX_PHOTO_UPLOAD_BYTES = MAX_PHOTO_UPLOAD_MB * 1024 * 1024;
 
 /**

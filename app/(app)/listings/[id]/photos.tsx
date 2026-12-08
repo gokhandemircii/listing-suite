@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import type { PhotoView } from "@/lib/photos/sets";
+import { createClient } from "@/lib/supabase/client";
 import {
   ACCEPTED_PHOTO_UPLOAD_TYPES,
   MAX_PHOTO_UPLOAD_BYTES,
@@ -13,10 +14,11 @@ import {
 } from "@/lib/photos/upload-limits";
 
 import {
+  createPhotoUploadTicket,
   deletePhoto,
   movePhoto,
+  saveListingPhoto,
   setFrontExterior,
-  uploadListingPhoto,
 } from "./photo-actions";
 
 type Pending = {
@@ -125,45 +127,66 @@ export function Photos({
     const queue = [...pendingRef.current];
     const failed: Pending[] = [];
 
+    const storage = createClient();
+
     try {
-      // One request per photo. A batch of phone photos would run past the
-      // request body limit long before it reached the server.
+      // One photo at a time, and in two steps each. The file itself goes
+      // straight from here to storage with a signed URL: a server action's
+      // request body is capped at 4.5 MB by the platform, which is less than
+      // a camera photograph, so anything that went through the server could
+      // never be large enough to print well.
       for (let index = 0; index < queue.length; index++) {
         const item = queue[index];
         if (!item || item.staged === null) continue;
 
-        setProgress(`${queue.length} fotoğraftan ${index + 1}. yükleniyor…`);
+        const position = `${queue.length} fotoğraftan ${index + 1}.`;
+        setProgress(`${position} yükleniyor…`);
 
-        const formData = new FormData();
-        formData.set("listingId", listingId);
-        formData.set("photo", item.file);
-        formData.set("virtuallyStaged", item.staged);
-        formData.set("roomLabel", item.roomLabel);
-
-        // The action returns its failures; it does not throw them. What throws
-        // here is the request itself — the platform refusing an oversized body
-        // with a 413, a timeout, a dropped connection. Without this catch the
-        // rejection escaped upload() entirely: `busy` stayed true, the counter
-        // froze on the photo that failed, and the agent was left looking at
-        // "1. yükleniyor…" forever with nothing to read and nothing to click.
-        let result: Awaited<ReturnType<typeof uploadListingPhoto>>;
+        // Every await below can throw, not just return a failure: a dropped
+        // connection, a timeout, a refused body. Without this the rejection
+        // escaped upload() entirely — busy stayed true, the counter froze on
+        // the photo that failed, and the agent was left reading "1.
+        // yükleniyor…" forever with nothing to click.
         try {
-          result = await uploadListingPhoto(formData);
+          const ticket = await createPhotoUploadTicket(listingId);
+          if (!ticket.ok) {
+            failed.push(item);
+            setError(ticket.error);
+            continue;
+          }
+
+          const sent = await storage.storage
+            .from(ticket.bucket)
+            .uploadToSignedUrl(ticket.path, ticket.token, item.file, {
+              contentType: item.file.type,
+            });
+
+          if (sent.error) {
+            failed.push(item);
+            setError(`"${item.file.name}" yüklenemedi. Tekrar deneyin.`);
+            continue;
+          }
+
+          setProgress(`${position} kaydediliyor…`);
+
+          const formData = new FormData();
+          formData.set("listingId", listingId);
+          formData.set("uploadPath", ticket.path);
+          formData.set("virtuallyStaged", item.staged);
+          formData.set("roomLabel", item.roomLabel);
+
+          const result = await saveListingPhoto(formData);
+          if (result.ok) {
+            URL.revokeObjectURL(item.previewUrl);
+          } else {
+            failed.push(item);
+            setError(result.error ?? "Bir fotoğraf yüklenemedi.");
+          }
         } catch {
           failed.push(item);
           setError(
-            `"${item.file.name}" sunucuya ulaşmadı. Dosya büyükse ` +
-              `${MAX_PHOTO_UPLOAD_MB} MB altına indirip tekrar deneyin; ` +
-              `değilse bağlantınızı kontrol edin.`,
+            `"${item.file.name}" yüklenirken bağlantı koptu. Tekrar deneyin.`,
           );
-          continue;
-        }
-
-        if (result.ok) {
-          URL.revokeObjectURL(item.previewUrl);
-        } else {
-          failed.push(item);
-          setError(result.error ?? "Bir fotoğraf yüklenemedi.");
         }
       }
     } finally {
@@ -204,15 +227,19 @@ export function Photos({
                     // dimensions are not in the database and reading them
                     // would mean fetching every stored object on every page
                     // load; the grid has already decoded them anyway.
-                    onLoad={(event) =>
+                    onLoad={(event) => {
+                      // Read before the setter: React clears currentTarget
+                      // once the handler returns, and the updater below runs
+                      // later, so reaching for it in there throws.
+                      const size = {
+                        width: event.currentTarget.naturalWidth,
+                        height: event.currentTarget.naturalHeight,
+                      };
                       setStoredPixels((current) => ({
                         ...current,
-                        [photo.id]: {
-                          width: event.currentTarget.naturalWidth,
-                          height: event.currentTarget.naturalHeight,
-                        },
-                      }))
-                    }
+                        [photo.id]: size,
+                      }));
+                    }}
                   />
                 ) : (
                   <span className="text-xs text-black/60 dark:text-white/60">
@@ -331,14 +358,13 @@ export function Photos({
                     className="h-full w-full object-cover"
                     // The preview already decodes the file, so its own
                     // dimensions are the cheapest reading of them there is.
-                    onLoad={(event) =>
-                      update(item.key, {
-                        pixels: {
-                          width: event.currentTarget.naturalWidth,
-                          height: event.currentTarget.naturalHeight,
-                        },
-                      })
-                    }
+                    onLoad={(event) => {
+                      const pixels = {
+                        width: event.currentTarget.naturalWidth,
+                        height: event.currentTarget.naturalHeight,
+                      };
+                      update(item.key, { pixels });
+                    }}
                   />
                 </div>
 

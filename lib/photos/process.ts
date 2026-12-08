@@ -2,7 +2,7 @@ import "server-only";
 
 import sharp from "sharp";
 
-import { PHOTO_MAX_EDGE } from "./upload-limits";
+import { PHOTO_JPEG_QUALITY, PHOTO_MAX_EDGE } from "./upload-limits";
 
 /**
  * Resize and re-encode a listing photo before it reaches storage.
@@ -28,7 +28,17 @@ export async function processListingPhoto(
       fit: "inside",
       withoutEnlargement: true,
     })
-    .jpeg({ quality: 85 });
+    // mozjpeg and 4:4:4 chroma, because this object is printed as well as
+    // published: the default 4:2:0 throws away three quarters of the colour
+    // detail, which is invisible on a phone and visible on a window frame in
+    // a brochure. Neither setting alters what the photograph shows — they
+    // decide how faithfully it is written down, which is the opposite of
+    // what K1 forbids.
+    .jpeg({
+      quality: PHOTO_JPEG_QUALITY,
+      mozjpeg: true,
+      chromaSubsampling: "4:4:4",
+    });
 
   return new Uint8Array(await encoded.toBuffer());
 }

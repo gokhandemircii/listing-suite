@@ -643,7 +643,13 @@ Bu adım atlanamaz ve devre dışı bırakılamaz. Adım 1'in `false` işaretlem
 
 Tek yüklemeden iki set üretilir, **piksel değiştirilmeden** (K1):
 
-**Portal-safe:** bindirme yok, filigran yok, logo yok, yazı yok (K5). Sıralama: `is_front_exterior = true` olan ilk. Uzun kenar için tek bir muhafazakâr varsayılan (2048 px) kullanılır; portaller arasında limit değişir, kullanıcı isterse değiştirir.
+**Portal-safe:** bindirme yok, filigran yok, logo yok, yazı yok (K5). Sıralama: `is_front_exterior = true` olan ilk. Uzun kenar **2560 px**, JPEG q90 (mozjpeg, 4:4:4); portaller arasında limit değişir, kullanıcı isterse değiştirir.
+
+**Neden 2048 değil:** aynı dosya hem portalın hem **broşürün** kaynağı ve broşür basılıyor. 523pt genişliğindeki kapak görseli 150 dpi'da ~1090 px ister; 2560 bunu kırpmadan sonra bile karşılar. Portaller verileni küçültür, yani büyük dosya onlara bir şeye mal olmuyor — **bize depolama olarak mal oluyor** (foto başına ~1,6 kat, §12'deki Pro planı maddesi bunu da kapsıyor). 4:2:0 renk altörneklemesi telefonda görünmez, basılı broşürde pencere doğramasında görünür.
+
+**Fotoğraf tarayıcıdan doğrudan depoya yüklenir.** Sunucu eyleminin istek gövdesi platformda 4,5 MB'ta kesiliyor ve bir fotoğraf makinesi dosyası bundan büyük — yani sunucudan geçen hiçbir fotoğraf iyi basılacak kadar büyük olamazdı. Tarayıcı orijinali imzalı yükleme adresiyle `listing-photo-uploads` kovasına koyar (0023), sunucu oradan okur, `sharp` ile boyutlandırır, sonucu `listing-photos`'a yazar ve orijinali siler. Sınır artık bir barındırma sınırı değil, bir karar: **25 MB**.
+
+K1 ve K6 yerinde: piksele hâlâ yalnız `/lib/photos/process.ts` ve `/lib/brand/process.ts` dokunuyor, ve geçici kovadaki bir dosyanın `listing_photos` satırı yoktur — sanal döşeme sorusu satır yazılmadan önce cevaplanır.
 
 **Marketing-safe:** marka çerçevesi, logo, fiyat/adres yazısı serbest. `third_party_virtually_staged = true` olan fotoğraflara görünür "Virtually Staged" etiketi zorunlu, kaldırılamaz (K6).
 
@@ -819,7 +825,7 @@ Genel duyurudan önce hepsi tamamlanmalı:
 - [x] K7 ifşa bloğu boşken üretim başlamıyor — tek üretim girişi (`generateOutputs`) `buildListingContext`'ten geçiyor, boş/boşluk blok modelden önce reddediliyor, birim testli
 - [ ] Supabase Site URL gerçek alan adı, ve "Confirm signup" şablonu `token_hash` akışına geçirildi (§5) — cihaz değiştiren kullanıcı doğrulama yapabiliyor, gerçek bir e-posta ile test edildi
 - [x] Anthropic anahtarı istemci bundle'ında yok (build çıktısında grep) — anahtar boş olduğu için sahte bir işaret anahtarıyla build alındı; `.next/static`'te işaret, değişken adı, `sk-ant` ve API adresi yok
-- [ ] **Supabase Pro plan — ilk gerçek kullanıcı verisinden önce. Artık sunum tarihi de bir sebep:** proje iki kez duraklandı (2026-09-22 ve 2026-11-17 sonrası; ikincisinde şablon modu tarayıcıda doğrulanamadı). Geliştirme arası 7 günü geçerse sunum sabahı aynı duvara çarpılır. Sebep duraklatma değil: ücretsiz plan yalnız 7 gün **hiç** işlem görmeyen projeyi durduruyor (2026-09-22'de geliştirme arasında oldu, geri açılış veri kaybetmedi); aktif beta projeyi uyanık tutar. Asıl sebepler: (1) ücretsiz depolama 1 GB ≈ 50 ilan (2048 px JPEG, ilan başına ~25 foto), (2) gerçek kullanıcı verisi için yedek — plan sayfasında doğrula
+- [ ] **Supabase Pro plan — ilk gerçek kullanıcı verisinden önce. Artık sunum tarihi de bir sebep:** proje iki kez duraklandı (2026-09-22 ve 2026-11-17 sonrası; ikincisinde şablon modu tarayıcıda doğrulanamadı). Geliştirme arası 7 günü geçerse sunum sabahı aynı duvara çarpılır. Sebep duraklatma değil: ücretsiz plan yalnız 7 gün **hiç** işlem görmeyen projeyi durduruyor (2026-09-22'de geliştirme arasında oldu, geri açılış veri kaybetmedi); aktif beta projeyi uyanık tutar. Asıl sebepler: (1) ücretsiz depolama 1 GB ≈ **30 ilan** (2560 px JPEG q90, ilan başına ~25 foto — §7.4'teki kalite kararı bu sayıyı 50'den buraya çekti), (2) gerçek kullanıcı verisi için yedek — plan sayfasında doğrula
 - [x] Altın test seti geçiyor, onarım oranı ≥ %90 — 2026-09-23, standart v2 + nitelikler (`b758745`): **85/85, onarım 20/20 (%100)**, yanlış pozitif 2/16. Dönem düzeltmesinden sonra (`01c0bfe`) temiz yarı yeniden: **1/16**. Kalan tek yanlış pozitif koşudan koşuya değişiyor (Haiku çıkarma varyansı), bütçenin (%20) altında. Her standart değişikliğinden sonra yeniden koşulur
 - [ ] En az bir avukat kullanım şartlarını ve ürün metnini okudu (ABD + İngiltere/AB perspektifi)
 

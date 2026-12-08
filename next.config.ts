@@ -44,16 +44,16 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: {
       // Server actions cap the request body at 1 MB by default, which a logo
-      // or a phone photo goes past without being anything unusual. Listing
-      // photos are uploaded one request at a time for exactly this reason.
+      // goes past without being anything unusual.
       //
-      // This said 15mb, which was a number with no meaning: the platform
-      // refuses a function request body over 4.5 MB and answers 413 before
-      // any of this runs, so raising Next's own limit past that only moved
-      // the failure somewhere we could not report it. 5mb leaves this limit
-      // just above the one that actually bites, so the cap the agent is told
-      // about is the real one — /lib/photos/upload-limits.ts (4 MB) and
-      // /lib/brand/assets.ts.
+      // Listing photographs do not come through here at all any more: the
+      // browser uploads them straight to storage with a signed URL, because
+      // the platform refuses a function request body over 4.5 MB and a
+      // camera file is larger than that. What is left riding in a body is
+      // the brand kit's logo and headshot, capped at 2 MB each in
+      // /lib/brand/assets.ts — so 5mb is this limit sitting just above the
+      // one that actually bites, rather than the 15mb it claimed before,
+      // which the platform had never honoured.
       bodySizeLimit: "5mb",
     },
   },

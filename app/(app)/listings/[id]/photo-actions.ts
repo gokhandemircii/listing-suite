@@ -10,6 +10,7 @@ import {
   PHOTO_BUCKET,
   PHOTO_CONTENT_TYPE,
   PHOTO_EXTENSION,
+  PHOTO_UPLOAD_BUCKET,
 } from "@/lib/photos/upload-limits";
 import { createClient } from "@/lib/supabase/server";
 
@@ -49,7 +50,54 @@ function randomObjectName(): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-export async function uploadListingPhoto(
+export type PhotoUploadTicket =
+  | { ok: true; bucket: string; path: string; token: string }
+  | { ok: false; error: string };
+
+/**
+ * Step one of two: permission to put one original into the staging bucket.
+ *
+ * The photograph does not travel through here. A server action's request body
+ * is capped by the platform at 4.5 MB, which is less than a camera file, so
+ * the browser uploads to storage directly with the signed URL this returns
+ * (migration 0023) and the server reads it back in step two.
+ *
+ * What this still decides is who may write where: the ticket is issued by the
+ * agent's own client, for a path under their own id, for a listing they own.
+ * A signed URL is a key to one object, not to the bucket.
+ */
+export async function createPhotoUploadTicket(
+  listingId: string,
+): Promise<PhotoUploadTicket> {
+  const current = await session();
+  if (!current) {
+    return { ok: false, error: "Oturumunuzun süresi doldu. Tekrar giriş yapın." };
+  }
+  if (listingId === "" || !(await ownsListing(current, listingId))) {
+    return { ok: false, error: "İlan bulunamadı." };
+  }
+
+  const path = `${current.userId}/${listingId}/${randomObjectName()}`;
+  const { data, error } = await current.supabase.storage
+    .from(PHOTO_UPLOAD_BUCKET)
+    .createSignedUploadUrl(path);
+
+  if (error || !data) {
+    return { ok: false, error: "Yükleme başlatılamadı. Tekrar deneyin." };
+  }
+
+  return { ok: true, bucket: PHOTO_UPLOAD_BUCKET, path: data.path, token: data.token };
+}
+
+/**
+ * Step two: read the original the browser staged, resize it, keep the result.
+ *
+ * The original is deleted either way. It exists only so that sharp has
+ * something to read, and keeping it would double what every listing costs in
+ * storage while giving nobody anything — the stored object is the photograph
+ * (K1: a proportional resize and a format conversion, nothing else).
+ */
+export async function saveListingPhoto(
   formData: FormData,
 ): Promise<PhotoActionResult> {
   const current = await session();
@@ -61,8 +109,10 @@ export async function uploadListingPhoto(
   }
 
   // K6. "yes" or "no" and nothing else — no default, no falling back to false.
-  // An unanswered question stops the upload here, before the column that
-  // cannot hold an unanswered one is ever reached.
+  // An unanswered question stops this here, before the column that cannot
+  // hold an unanswered one is ever reached. The staged original is not a
+  // photo of anything until this row exists, which is why splitting the
+  // upload in two does not loosen the rule.
   const staged = String(formData.get("virtuallyStaged") ?? "");
   if (staged !== "yes" && staged !== "no") {
     return {
@@ -71,14 +121,28 @@ export async function uploadListingPhoto(
     };
   }
 
-  const file = formData.get("photo");
-  if (!(file instanceof File) || file.size === 0) {
-    return { ok: false, error: "Yüklemek için bir fotoğraf seçin." };
+  // Only ever a path this agent could have been given a ticket for. A path
+  // from somewhere else is refused here, and would be refused again by the
+  // storage policy — but saying so here keeps the reason readable.
+  const uploadPath = String(formData.get("uploadPath") ?? "");
+  if (!uploadPath.startsWith(`${current.userId}/${listingId}/`)) {
+    return { ok: false, error: "Yükleme bulunamadı. Fotoğrafı tekrar seçin." };
   }
-  // Kept as a second gate, not the first one: a body this large is refused by
-  // the platform before it reaches us, so in production this branch is mostly
-  // unreachable and the message the agent actually reads is the client's.
-  if (file.size > MAX_PHOTO_UPLOAD_BYTES) {
+
+  const discardOriginal = async () => {
+    await current.supabase.storage.from(PHOTO_UPLOAD_BUCKET).remove([uploadPath]);
+  };
+
+  const { data: original, error: downloadError } = await current.supabase.storage
+    .from(PHOTO_UPLOAD_BUCKET)
+    .download(uploadPath);
+
+  if (downloadError || !original) {
+    return { ok: false, error: "Yüklenen dosya okunamadı. Tekrar deneyin." };
+  }
+
+  if (original.size > MAX_PHOTO_UPLOAD_BYTES) {
+    await discardOriginal();
     return {
       ok: false,
       error:
@@ -86,14 +150,16 @@ export async function uploadListingPhoto(
         `Daha küçük bir dosya seçin.`,
     };
   }
-  if (!isAcceptedPhotoType(file.type)) {
+  if (!isAcceptedPhotoType(original.type)) {
+    await discardOriginal();
     return { ok: false, error: "Bu dosya okuyabileceğimiz bir fotoğraf değil." };
   }
 
   let bytes: Uint8Array;
   try {
-    bytes = await processListingPhoto(await file.arrayBuffer());
+    bytes = await processListingPhoto(await original.arrayBuffer());
   } catch {
+    await discardOriginal();
     return { ok: false, error: "Bu fotoğraf okunamadı. JPEG olarak deneyin." };
   }
 
@@ -103,8 +169,11 @@ export async function uploadListingPhoto(
     .upload(path, bytes, { contentType: PHOTO_CONTENT_TYPE, upsert: false });
 
   if (uploadError) {
+    await discardOriginal();
     return { ok: false, error: "Fotoğraf yüklenemedi. Tekrar deneyin." };
   }
+
+  await discardOriginal();
 
   const { data: last } = await current.supabase
     .from("listing_photos")
