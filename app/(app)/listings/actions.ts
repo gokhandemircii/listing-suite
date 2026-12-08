@@ -39,6 +39,7 @@ const rawSchema = z.object({
   lotUnit: z.string().max(16),
   yearBuilt: z.string().max(8),
   price: z.string().max(32),
+  monthlyDues: z.string().max(32),
   currencyCode: z.string().max(8),
   portalReference: z.string().max(200),
   status: z.string().max(16),
@@ -50,6 +51,19 @@ function readForm(formData: FormData): unknown {
     fields[key] = String(formData.get(key) ?? "");
   }
   return fields;
+}
+
+/**
+ * The parsed fields, typed as the form input rather than cast to it.
+ *
+ * This used to be `raw.data as ListingFormInput` at both call sites, and the
+ * cast is what let a field be added to the form and to the parser while this
+ * whitelist never learned to read it: the parser then called .trim() on
+ * undefined and the whole action threw. An annotation fails to compile
+ * instead, which is the point — rawSchema and ListingFormInput have to agree.
+ */
+function formFields(data: z.infer<typeof rawSchema>): ListingFormInput {
+  return data;
 }
 
 type CatalogEntry = {
@@ -226,7 +240,7 @@ export async function createListing(
   // A new listing is always a draft. Status is changed from the listing page,
   // deliberately, rather than being something to get wrong while typing.
   const parsed = parseListingForm(
-    { ...(raw.data as ListingFormInput), status: "draft" },
+    { ...formFields(raw.data), status: "draft" },
     { unitPreference: context.unitPreference },
   );
   if (!parsed.ok) {
@@ -296,7 +310,7 @@ export async function updateListing(
     return { error: "Girdiğiniz bilgileri kontrol edin.", fieldErrors: EMPTY_FIELD_ERRORS };
   }
 
-  const parsed = parseListingForm(raw.data as ListingFormInput, {
+  const parsed = parseListingForm(formFields(raw.data), {
     unitPreference: context.unitPreference,
   });
   if (!parsed.ok) {
