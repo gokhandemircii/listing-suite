@@ -3,7 +3,9 @@ import { redirect } from "next/navigation";
 
 import {
   isPaying,
+  PLAN_LABEL,
   STATUS_LABEL,
+  type Plan,
   SUBSCRIPTION_STATUSES,
   type SubscriptionStatus,
 } from "@/lib/billing/events";
@@ -51,8 +53,9 @@ export default async function BillingPage() {
         {subscription && status ? (
           <>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <span className="text-sm font-medium capitalize">
-                {subscription.plan} planı
+              <span className="text-sm font-medium">
+                {PLAN_LABEL[subscription.plan as Plan] ?? subscription.plan}{" "}
+                planı
               </span>
               <span
                 className={`rounded px-2 py-0.5 text-xs ${

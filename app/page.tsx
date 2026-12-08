@@ -70,18 +70,20 @@ const LIMITS = [
 ];
 
 /**
- * Shown prices. One currency, USD, by decision A16.5 — regional pricing waits
- * for beta data, and TRY pricing is deliberately out of phase 6's scope.
+ * Shown prices, in lira by decision A16.12: the market is Turkey, so the
+ * buyer sees the currency they think in. This replaces A16.5's single-USD
+ * rule, which was taken while the product was English.
  *
- * These are display only. What is actually charged is whatever the Paddle
- * price the env vars point at says, because Paddle is the merchant of record
- * and it invoices in the agent's own country. Change a figure here and the
- * Paddle price with it, or the page and the checkout disagree.
+ * Nothing in the schema changes with it. `subscriptions` stores no currency
+ * and never did — Paddle is the merchant of record, so what is charged is
+ * whatever the Paddle price the env vars point at says, and it invoices in
+ * the agent's own country. These figures are display only: change one here
+ * and the Paddle price with it, or the page and the checkout disagree.
  */
 const PLANS = [
   {
     name: "Solo",
-    price: "$29",
+    price: "₺990",
     cadence: "/ ay",
     blurb: "Tek emlakçı. Kendi ilanları, kendi marka kiti.",
     features: [
@@ -93,13 +95,13 @@ const PLANS = [
     featured: true,
   },
   {
-    name: "Takım",
-    price: "$79",
+    name: "Ofis",
+    price: "₺2.490",
     cadence: "/ ay",
-    blurb: "Üç koltuk. Her emlakçı kendi hesabıyla çalışır, fatura tek.",
+    blurb: "Üç koltuk. Her danışman kendi hesabıyla çalışır, fatura tek.",
     features: [
-      "Solo'daki her şey",
-      "3 koltuk",
+      "Solo’daki her şey",
+      "3 danışman koltuğu",
       "Tek fatura, tek abonelik",
       "Koltuk ekleme talep üzerine",
     ],
@@ -143,8 +145,16 @@ const FAQ = [
     a: "İlanla birlikte fotoğrafları, üretilmiş çıktıları ve kayıtları gider. Bu veritabanı düzeyinde zorlanıyor, bir temizlik işine bırakılmıyor.",
   },
   {
-    q: "Ödeme nasıl işliyor?",
-    a: "Satıcı Paddle'dır: faturayı o keser, satış vergisini bulunduğunuz ülkede o kaydeder ve öder. Kart bilgileriniz bize hiç gelmez. Aboneliği istediğiniz an Paddle üzerinden iptal edersiniz.",
+    q: "Ödeme ve fatura nasıl işliyor?",
+    a: "Satıcı Paddle’dır: faturayı o keser, satış vergisini o kaydeder ve öder. Kart bilgileriniz bize hiç gelmez. Taahhüt yoktur; aboneliği istediğiniz an iptal edersiniz.",
+  },
+  {
+    q: "Sahibinden, Emlakjet gibi portallara bağlanıyor mu?",
+    a: "Hayır, ve bu bilinçli. Hiçbir portaldan veri çekmiyor, hiçbir portala otomatik ilan basmıyoruz. Üretilen metni kopyalayıp kendi portal hesabınıza siz yapıştırırsınız — hangi portalın hangi alanına ne gireceğine siz karar verirsiniz.",
+  },
+  {
+    q: "Kişisel verilerim ne oluyor?",
+    a: "Hesap bilgileriniz ve ilan verileriniz işlenir; aydınlatma metni veri sorumlusunu ve yurt dışına aktarımı ayrı ayrı bildirir. Hesabınızı veya bir ilanı sildiğinizde ona ait kayıtlar da silinir.",
   },
   {
     q: "Çıktıları olduğu gibi yayımlayabilir miyim?",
@@ -378,9 +388,9 @@ export default function Home() {
           ))}
         </div>
         <p className="mt-6 max-w-2xl text-xs leading-relaxed text-[#f2efe9]/45">
-          Fiyatlar ABD doları üzerindendir. Satıcı Paddle’dır: faturayı o keser
-          ve satış vergisini bulunduğunuz ülkede o kaydeder. Günlük sınır adil
-          kullanım içindir ve 24 saat içinde yenilenir.
+          Fiyatlara KDV dahil değildir. Satıcı Paddle’dır: faturayı o keser ve
+          satış vergisini kaydeder. Günlük sınır adil kullanım içindir ve 24
+          saat içinde yenilenir. Taahhüt yok, istediğiniz an iptal edersiniz.
         </p>
       </section>
 

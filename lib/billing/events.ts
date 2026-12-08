@@ -11,6 +11,19 @@ import { z } from "zod";
 export const PLANS = ["solo", "team"] as const;
 export type Plan = (typeof PLANS)[number];
 
+/**
+ * What each plan is called on screen. The stored value stays English, like
+ * every other identifier (section 8); only the label is Turkish.
+ *
+ * "team" shows as "Ofis" because that is what a Turkish estate agency calls
+ * itself, and because the plan is seat billing rather than a shared
+ * workspace (A16.1) — "Takım" would promise sharing that does not exist.
+ */
+export const PLAN_LABEL: Readonly<Record<Plan, string>> = {
+  solo: "Solo",
+  team: "Ofis",
+};
+
 /** Paddle's own vocabulary, stored as it sends it. */
 export const SUBSCRIPTION_STATUSES = [
   "active",
