@@ -9,9 +9,11 @@ import {
 import { countryOptions, currencyOptions } from "@/lib/geo/display";
 import { CURRENCIES } from "@/lib/money/currencies";
 import { systemLines } from "@/lib/ai/system-lines";
+import { completenessSuggestions } from "@/lib/listings/completeness";
 import { createClient } from "@/lib/supabase/server";
 import type { UnitPreference } from "@/lib/units/convert";
 
+import { duplicateListing } from "../actions";
 import { ListingForm } from "../listing-form";
 import { loadLatestOutputs } from "../outputs-queries";
 import {
@@ -101,6 +103,23 @@ export default async function ListingPage({
     language: "en",
   });
 
+  // Section 6.4's rare path is usually a thin listing rather than a hard
+  // sentence: a writer with four facts pads, and padding is what the K2 check
+  // catches. Saying so before generation is cheaper than a repair round, and
+  // it costs no model call.
+  const suggestions = completenessSuggestions({
+    featureCount: selectedFeatures.length,
+    photoCount: photos.length,
+    hasFrontExterior: photos.some((photo) => photo.isFrontExterior),
+    labelledPhotoCount: photos.filter(
+      (photo) => (photo.roomLabel ?? "").trim() !== "",
+    ).length,
+    hasArea: listing.area_sqm !== null,
+    hasPrice: listing.price_minor_units !== null,
+    hasYearBuilt: listing.year_built !== null,
+    hasRoomCounts: listing.beds !== null || listing.rooms !== null,
+  });
+
   return (
     <main className="ui-page max-w-3xl">
       <Link
@@ -164,6 +183,26 @@ export default async function ListingPage({
         </div>
       )}
 
+      {suggestions.length > 0 && (
+        <div className="mt-14 border-t border-line pt-12">
+          <h2 className="ui-section-title">Metni neler iyileştirir</h2>
+          <p className="ui-sub mt-1.5 max-w-prose">
+            Metinler yalnızca buraya girdiklerinizden yazılır. Aşağıdakiler
+            eksik; eklerseniz çıktılar belirgin biçimde değişir.
+          </p>
+          <ul className="mt-4 flex flex-col gap-3">
+            {suggestions.map((suggestion) => (
+              <li key={suggestion.key} className="flex flex-col gap-0.5">
+                <span className="text-[15px]">{suggestion.label}</span>
+                <span className="text-[13px] text-ink-faint">
+                  {suggestion.why}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <div className="mt-14 border-t border-line pt-12">
         <Outputs
           listingId={listing.id}
@@ -186,7 +225,23 @@ export default async function ListingPage({
         <FlyerLinks listingId={listing.id} />
       </div>
 
+      {/* Same building, next flat. The copy takes the facts and the
+          features and leaves the photographs, the outputs and the page
+          address behind — see duplicateListing. */}
       <div className="mt-14 border-t border-line pt-10">
+        <form action={duplicateListing}>
+          <input type="hidden" name="listingId" value={listing.id} />
+          <button type="submit" className="btn btn-sm">
+            Bu ilanı kopyala
+          </button>
+        </form>
+        <p className="mt-2 text-xs text-ink-faint">
+          Bilgileri ve özellikleri taslak bir ilana kopyalar. Fotoğraflar ve
+          yazılmış metinler kopyalanmaz.
+        </p>
+      </div>
+
+      <div className="mt-10 border-t border-line pt-10">
         <DeleteListing listingId={listing.id} address={listing.address_line} />
         <p className="mt-2 text-xs text-ink-faint">
           İlanı ve ondan üretilen her şeyi siler.

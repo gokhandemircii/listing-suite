@@ -400,3 +400,94 @@ async function removeListingFiles(
 }
 
 const STORAGE_PAGE = 100;
+
+/**
+ * A second listing in the same building.
+ *
+ * Turkish agents take a whole block at a time, and the flats differ by a floor
+ * number and a room count. Copying the row and its features turns twenty
+ * minutes of retyping into one edit.
+ *
+ * What is NOT copied, and why:
+ *
+ * - Photographs. They are of a different flat. A copy would carry the wrong
+ *   front exterior (K5) and, worse, the staging answers of another property
+ *   (K6) — a question that exists precisely so it cannot be inherited.
+ * - Outputs and their reviews. A text written about one flat is not a draft
+ *   of the text about another; a review record pointing at copy that was
+ *   never checked against this listing would be a false record (K4, K11).
+ * - The slug. The page address is minted once per listing (A16.4).
+ *
+ * The copy lands as a draft whatever the original was, because a listing with
+ * someone else's address on it must not be publishable by accident.
+ */
+export async function duplicateListing(formData: FormData): Promise<void> {
+  const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub;
+  if (typeof userId !== "string") redirect("/login");
+
+  const sourceId = String(formData.get("listingId") ?? "");
+  if (sourceId === "") redirect("/listings");
+
+  // RLS limits this to the caller's own rows, so someone else's listing comes
+  // back empty and reads as not found.
+  const { data: source } = await supabase
+    .from("listings")
+    .select(
+      "country_code, admin_area, locality, postal_code, address_line, property_type, listing_kind, beds, baths, rooms, area_sqm, lot_sqm, year_built, price_minor_units, monthly_dues_minor_units, deposit_minor_units, currency_code",
+    )
+    .eq("id", sourceId)
+    .maybeSingle();
+
+  if (!source) redirect("/listings");
+
+  let listingId: string | null = null;
+
+  for (let attempt = 0; attempt < 3 && listingId === null; attempt++) {
+    const slug = buildListingSlug(
+      {
+        addressLine: source.address_line,
+        locality: source.locality,
+        propertyType: source.property_type,
+      },
+      randomSlugSuffix(),
+    );
+
+    const { data, error } = await supabase
+      .from("listings")
+      .insert({
+        ...source,
+        agent_id: userId,
+        slug,
+        status: "draft",
+        // Not copied: this is a different unit, and carrying the old number
+        // would point two listings at one portal advert.
+        portal_reference: null,
+      })
+      .select("id")
+      .single();
+
+    if (data) {
+      listingId = data.id;
+    } else if (error?.code !== "23505") {
+      redirect(`/listings/${sourceId}`);
+    }
+  }
+
+  if (listingId === null) redirect(`/listings/${sourceId}`);
+
+  const { data: features } = await supabase
+    .from("listing_features")
+    .select("feature_id, value_numeric, value_option, extent, position, orientation")
+    .eq("listing_id", sourceId);
+
+  if (features && features.length > 0) {
+    await supabase
+      .from("listing_features")
+      .insert(features.map((row) => ({ ...row, listing_id: listingId })));
+  }
+
+  revalidatePath("/listings");
+  redirect(`/listings/${listingId}`);
+}

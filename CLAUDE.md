@@ -890,8 +890,8 @@ Rakip taramasından çıktı (§14'ün altındaki not değil, oturum kaydı): ra
 - [x] **Portal profilleri** — `lib/listings/portals.ts` + `/settings/portal`. `agents.default_description_limit` ilk migration'dan beri vardı ve hiçbir ekran onu değiştiremiyordu; her ilan 1000 karaktere yazılıyordu çünkü varsayılan oydu. Saklanan şey sayı, portal değil: bir portal sınırını değiştirdiğinde geçen ay yazılmış ilan sessizce uzamamalı. K8 ihlali değil: veri çekmiyoruz, bir tablo tutuyoruz
 - [x] **WhatsApp mesajı (0027)** — sekizinci metin çıktısı. `whatsapp_message`, 700 karakter; sınır platformdan değil telefondan geliyor. Şablon modunda da yazılır, İngilizceye de çevrilir
 - [x] **İkinci versiyon** — tip başına "Yeniden yaz" zaten vardı; eksik olan **üsluptu**. `lib/ai/tone.ts`: olağan / sade / sıcak / üst segment. Talimat **cache kırılma noktasının altına**, ilan verisiyle birlikte yazılır — değişken bir satır üstte her çağrıda cache'i ıskalar (§3). Üslup hiçbir kuralı gevşetmez: aynı kapalı özellik listesinden yazılır, doğrulayıcı ve standart aynen koşar, ve bir test hiçbir üslup talimatının sakini tarif etmeye davet etmediğini zorlar
-- [ ] **Girdi kalite göstergesi** — §6.4'ün nadir yolu çoğunlukla ince girdiden tetikleniyor; hangi alanın metni en çok iyileştireceğini model çağırmadan söyle
-- [ ] **İlanı kopyala** — aynı bloktaki ikinci daire
+- [x] **Girdi kalite göstergesi** — `lib/listings/completeness.ts`, ilan sayfasında çıktıların hemen üstünde. **Puan değil, sıralı bir liste:** puan, kutu doldurmaya davet eder; sebebi yazılı en fazla üç madde, bilinen şeyi kaydetmeye. Sıra "metni ne kadar değiştirir"e göre — oda sayısı ve alan önce, yapım yılı sonda. Model çağrısı yok
+- [x] **İlanı kopyala** — `duplicateListing`. Bilgiler ve özellikler kopyalanır; **fotoğraflar, çıktılar ve slug kopyalanmaz.** Fotoğraf başka dairenin (yanlış ön cephe — K5; ve devralınamaması için var olan sanal döşeme cevabı — K6), çıktı bu ilana karşı hiç denetlenmedi (K4, K11), slug ilan başına bir kez üretilir (A16.4). Kopya her zaman taslak düşer: üstünde başkasının adresi olan bir ilan kazara yayımlanabilir olmamalı
 
 ---
 
