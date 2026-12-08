@@ -273,6 +273,9 @@ listings
                                         -- null = girilmedi, 0 DEĞİL
   currency_code text not null           -- ISO 4217
   portal_reference text                 -- MLS no / portal ilan no — serbest, opsiyonel
+  description_limit integer             -- 0028, §7.2: bu ilana özel uzunluk.
+                                        -- null = hesabın varsayılanı geçerli,
+                                        -- varsayılanın KOPYASI değil
   status text not null default 'draft'
     check (status in ('draft','active','pending','sold'))
   created_at timestamptz default now()
@@ -654,7 +657,7 @@ Dokuzu da Türkçe üretilir. Sekiz metin çıktısı ayrıca İngilizceye çevr
 
 `whatsapp_message` (0027) ilan metni değil: vitrin değil, tek kişiye giden mesaj. Türk emlakçısı mülkü WhatsApp'tan gönderiyor ve eldeki en yakın çıktı olan kısa açıklama arama sonucunda göz gezdirilmek için yazılmış. **Tip listesi iki tabloda birden duruyor** — `assets.type` ve `standards_reviews.asset_type` — ve K11 yüzünden önce ikincisi yazılır: review'ın check'ini güncellemeyi unutan bir çıktı tipi hiç üretilemez ve sebebi görünmez.
 
-**`listing_description` sınırı nerede ayarlanır:** portaller farklı limit koyar (yaygın olarak 750 / 1000 / 2000). Varsayılan `agents.default_description_limit`, üretim ekranında ilan bazında override edilebilir. Sınır prompt'a yazılır **ve** üretim sonrası kodda kontrol edilir; aşan çıktı yeniden üretilir, kırpılmaz (üst sınır 3 deneme, sonra hata).
+**`listing_description` sınırı nerede ayarlanır:** portaller farklı limit koyar (yaygın olarak 750 / 1000 / 2000). Varsayılan `agents.default_description_limit`, üretim ekranında ilan bazında override edilebilir (`listings.description_limit`, 0028). Override **null'dır, varsayılanın kopyası değil**: kendi uzunluğu verilmemiş bir ilan hesap portal profili değişince onu takip etmeli, verilmiş olan takip etmemeli — kopya yazsaydık ikisi ayırt edilemezdi. Sınır prompt'a yazılır **ve** üretim sonrası kodda kontrol edilir; aşan çıktı yeniden üretilir, kırpılmaz (üst sınır 3 deneme, sonra hata).
 
 **Modele verilen sınır, portalın sınırı değildir.** Portal yayımlanan alanı sayar; ifşa bloğu (K7) ve varsa sanal döşeme satırı (K6) da o alanda yayımlanır. Dolayısıyla modele verilen bütçe `limit − (ek metnin uzunluğu)` olur — `bodyCharacterBudget()`. Modelden tam sınır kadar isteyip üstüne ek yapmak her seferinde sınırı aşar. İfşa bloğu alanı yiyip 200 karakterin altına düşürüyorsa üretim hiç başlamaz ve kullanıcıya sebebi söylenir.
 

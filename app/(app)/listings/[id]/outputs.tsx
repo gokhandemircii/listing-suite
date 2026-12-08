@@ -13,6 +13,11 @@ import {
 } from "@/lib/ai/outputs";
 import { withSystemLines } from "@/lib/ai/system-lines";
 import { TONES } from "@/lib/ai/tone";
+import {
+  MAX_DESCRIPTION_LIMIT,
+  MIN_DESCRIPTION_LIMIT,
+  profileForLimit,
+} from "@/lib/listings/portals";
 import { formatDateTimeTr } from "@/lib/text/dates";
 
 import type { OutputVersion, SavedOutput } from "../outputs-queries";
@@ -26,6 +31,7 @@ import {
   acceptOutput,
   editOutput,
   generateOutputs,
+  setDescriptionLimit,
   type OutputsState,
 } from "./output-actions";
 
@@ -53,6 +59,7 @@ export function Outputs({
   history,
   suffix,
   descriptionLimit,
+  listingLimit,
 }: {
   listingId: string;
   /** Only to name a downloaded file after the listing it belongs to. */
@@ -62,8 +69,10 @@ export function Outputs({
   history: Partial<Record<TextOutputType, OutputVersion[]>>;
   /** K6 and K7 lines the system adds under every output. */
   suffix: string;
-  /** The agent's own limit for the listing description (section 7.2). */
+  /** What the description is written to: this listing's figure, or the account's. */
   descriptionLimit: number;
+  /** Null when the listing follows the account rather than carrying its own. */
+  listingLimit: number | null;
 }) {
   const [state, generateAction, generating] = useActionState(
     generateOutputs,
@@ -119,6 +128,11 @@ export function Outputs({
             Yalnızca yukarıdaki bilgilerden yazıldı, başka hiçbir şeyden değil.
             Yayımlamadan önce gözden geçirin.
           </p>
+          <DescriptionLimit
+            listingId={listingId}
+            effective={descriptionLimit}
+            own={listingLimit}
+          />
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -610,5 +624,75 @@ function OutputHistory({
         ))}
       </div>
     </details>
+  );
+}
+
+/**
+ * This listing's description length (section 7.2).
+ *
+ * The spec has said since the first migration that the account default "can
+ * be overridden per listing on the generation screen", and no screen could.
+ * A Hepsiemlak listing with 2000 characters to spend and a short one meant
+ * for anywhere were both written to whichever single number the account held.
+ *
+ * Empty clears it, and clearing is not the same as typing the account's
+ * current figure: a listing that follows the account must keep following it
+ * when the portal profile changes.
+ */
+function DescriptionLimit({
+  listingId,
+  effective,
+  own,
+}: {
+  listingId: string;
+  effective: number;
+  own: number | null;
+}) {
+  const [state, action, saving] = useActionState(
+    setDescriptionLimit,
+    EMPTY_OUTPUTS_STATE,
+  );
+  const profile = profileForLimit(effective);
+
+  return (
+    <div className="mt-3">
+      <form action={action} className="flex flex-wrap items-center gap-2">
+        <input type="hidden" name="listingId" value={listingId} />
+        <label
+          htmlFor="descriptionLimit"
+          className="text-xs text-ink-faint"
+        >
+          İlan metni uzunluğu
+        </label>
+        <input
+          id="descriptionLimit"
+          name="descriptionLimit"
+          type="text"
+          inputMode="numeric"
+          defaultValue={own === null ? "" : String(own)}
+          placeholder={String(effective)}
+          aria-describedby="descriptionLimitHint"
+          className="ui-field tnum h-8 w-20 py-0 text-xs"
+        />
+        <button type="submit" disabled={saving} className={smallButton}>
+          {saving ? "Kaydediliyor…" : "Kaydet"}
+        </button>
+      </form>
+
+      <p id="descriptionLimitHint" className="mt-1.5 text-xs text-ink-faint">
+        {own === null
+          ? `Boş: hesabınızdaki ${effective} karakter geçerli${
+              profile ? ` (${profile.label})` : ""
+            }. Bu ilana ayrı bir uzunluk vermek isterseniz yazın.`
+          : `Bu ilan ${own} karaktere yazılıyor. Hesabınızdaki uzunluğa dönmek için kutuyu boşaltın.`}{" "}
+        {MIN_DESCRIPTION_LIMIT}–{MAX_DESCRIPTION_LIMIT} arası.
+      </p>
+
+      {state.error && (
+        <p role="alert" className="ui-error mt-1.5">
+          {state.error}
+        </p>
+      )}
+    </div>
   );
 }

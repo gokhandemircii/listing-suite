@@ -24,6 +24,10 @@ import {
 } from "@/lib/ai/outputs";
 import { checkQuota, QUOTA_WINDOW_MS, type QuotaDecision } from "@/lib/ai/quota";
 import { writeFromTemplate } from "@/lib/ai/template-writer";
+import {
+  DEFAULT_DESCRIPTION_LIMIT,
+  parseDescriptionLimit,
+} from "@/lib/listings/portals";
 import { createClient } from "@/lib/supabase/server";
 
 import { loadLatestOutputs } from "../outputs-queries";
@@ -92,8 +96,42 @@ async function withinQuota(
  * Only the listing description is configurable per agent (section 7.2); the
  * rest carry the ceiling their format imposes.
  */
-function limitFor(type: TextOutputType, agentDefault: number): number {
-  return characterLimitFor(type, agentDefault);
+function limitFor(type: TextOutputType, descriptionLimit: number): number {
+  return characterLimitFor(type, descriptionLimit);
+}
+
+/**
+ * The description length this listing is written to.
+ *
+ * Section 7.2: the agent's own figure, overridden per listing. The override
+ * is null far more often than not, and null means "follow the account" rather
+ * than "1000" — a listing that has never been given a length of its own must
+ * change when the account's portal profile changes, and one that has been
+ * given a length must not.
+ */
+async function descriptionLimitFor(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  listingId: string,
+  userId: string,
+): Promise<number> {
+  const [{ data: agent }, { data: listing }] = await Promise.all([
+    supabase
+      .from("agents")
+      .select("default_description_limit")
+      .eq("id", userId)
+      .maybeSingle(),
+    supabase
+      .from("listings")
+      .select("description_limit")
+      .eq("id", listingId)
+      .maybeSingle(),
+  ]);
+
+  return (
+    listing?.description_limit ??
+    agent?.default_description_limit ??
+    DEFAULT_DESCRIPTION_LIMIT
+  );
 }
 
 const generatePayload = z.object({
@@ -152,13 +190,11 @@ export async function generateOutputs(
     return failure("İlan bulunamadı.");
   }
 
-  const { data: agent } = await current.supabase
-    .from("agents")
-    .select("default_description_limit")
-    .eq("id", current.userId)
-    .maybeSingle();
-
-  const agentDefault = agent?.default_description_limit ?? 1000;
+  const descriptionLimit = await descriptionLimitFor(
+    current.supabase,
+    parsed.data.listingId,
+    current.userId,
+  );
   const context = loaded.context;
 
   const types: TextOutputType[] =
@@ -172,7 +208,7 @@ export async function generateOutputs(
     types.map((type) => ({
       type,
       label: OUTPUT_SPECS[type].label,
-      body: writeFromTemplate(type, promptFacts(context), limitFor(type, agentDefault)),
+      body: writeFromTemplate(type, promptFacts(context), limitFor(type, descriptionLimit)),
     }));
 
   if (modelMode() === "template") {
@@ -183,7 +219,7 @@ export async function generateOutputs(
   if (!quota.ok) return failure(quota.message);
 
   const inputs: ProduceInput[] = types.map((type) => {
-    const characterLimit = limitFor(type, agentDefault);
+    const characterLimit = limitFor(type, descriptionLimit);
     return {
       supabase: current.supabase,
       listingId: parsed.data.listingId,
@@ -387,13 +423,11 @@ export async function translateOutputs(
     return failure("İlan bulunamadı.");
   }
 
-  const { data: agent } = await current.supabase
-    .from("agents")
-    .select("default_description_limit")
-    .eq("id", current.userId)
-    .maybeSingle();
-
-  const agentDefault = agent?.default_description_limit ?? 1000;
+  const descriptionLimit = await descriptionLimitFor(
+    current.supabase,
+    parsed.data.listingId,
+    current.userId,
+  );
 
   const turkish = await loadLatestOutputs(
     current.supabase,
@@ -415,7 +449,7 @@ export async function translateOutputs(
         listingId: parsed.data.listingId,
         assetType: type,
         context: loaded.context,
-        characterLimit: limitFor(type, agentDefault),
+        characterLimit: limitFor(type, descriptionLimit),
         source: source.content.body,
         toContent: (body: string) => ({ ...OUTPUT_SPECS[type].parse(body) }),
       },
@@ -443,4 +477,52 @@ export async function translateOutputs(
   revalidatePath(`/listings/${parsed.data.listingId}`);
 
   return { ...EMPTY_OUTPUTS_STATE, failures };
+}
+
+const limitPayload = z.object({
+  listingId: z.string().uuid(),
+  /** Empty means "follow the account" — the column goes back to null. */
+  descriptionLimit: z.string(),
+});
+
+/**
+ * Sets, or clears, this listing's own description length (section 7.2).
+ *
+ * Nothing is regenerated here. The number decides what the next generation
+ * is written to, and the readout under each card recomputes against it, so an
+ * agent who lowers the limit sees at once which stored text no longer fits —
+ * without three model calls they did not ask for.
+ */
+export async function setDescriptionLimit(
+  _previous: OutputsState,
+  formData: FormData,
+): Promise<OutputsState> {
+  const current = await session();
+  if (!current) return failure("Oturumunuzun süresi doldu. Tekrar giriş yapın.");
+
+  const parsed = limitPayload.safeParse({
+    listingId: formData.get("listingId"),
+    descriptionLimit: formData.get("descriptionLimit"),
+  });
+  if (!parsed.success) return failure("İlan bulunamadı.");
+
+  const raw = parsed.data.descriptionLimit.trim();
+  let value: number | null = null;
+
+  if (raw !== "") {
+    const limit = parseDescriptionLimit(raw);
+    if (!limit.ok) return failure(limit.message);
+    value = limit.limit;
+  }
+
+  const { error } = await current.supabase
+    .from("listings")
+    .update({ description_limit: value })
+    .eq("id", parsed.data.listingId)
+    .eq("agent_id", current.userId);
+
+  if (error) return failure("Kaydedilemedi. Lütfen tekrar deneyin.");
+
+  revalidatePath(`/listings/${parsed.data.listingId}`);
+  return EMPTY_OUTPUTS_STATE;
 }

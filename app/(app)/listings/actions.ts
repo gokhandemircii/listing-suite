@@ -435,7 +435,7 @@ export async function duplicateListing(formData: FormData): Promise<void> {
   const { data: source } = await supabase
     .from("listings")
     .select(
-      "country_code, admin_area, locality, postal_code, address_line, property_type, listing_kind, beds, baths, rooms, area_sqm, lot_sqm, year_built, price_minor_units, monthly_dues_minor_units, deposit_minor_units, currency_code",
+      "country_code, admin_area, locality, postal_code, address_line, property_type, listing_kind, beds, baths, rooms, area_sqm, lot_sqm, year_built, price_minor_units, monthly_dues_minor_units, deposit_minor_units, currency_code, description_limit",
     )
     .eq("id", sourceId)
     .maybeSingle();
