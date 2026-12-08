@@ -13,6 +13,28 @@ export const PHOTO_BUCKET = "listing-photos";
 /** Section 7.4: one conservative long edge for every portal. */
 export const PHOTO_MAX_EDGE = 2048;
 
+/**
+ * Below this long edge a photo is too small to print, and we say so.
+ *
+ * The resize never enlarges (K1 and /lib/photos/process.ts): a small file is
+ * stored at the size it arrived. That is the correct behaviour — inventing
+ * pixels is exactly what this product does not do — but it means a thumbnail
+ * saved off a portal goes through the whole pipeline without complaint and
+ * then fills the flyer's hero at about fifty times its own width. Three such
+ * photos reached production, at 100x75 and 259x194, and nothing anywhere told
+ * the agent why their brochure looked soft.
+ *
+ * 1000 because the flyer draws the hero about 523pt wide, which needs roughly
+ * 1090px to print at 150 dpi, and most portals ask for a 1024px long edge.
+ * It is a warning and not a rule: the agent may have only this photograph,
+ * and refusing it would be the product deciding what they may publish.
+ */
+export const PHOTO_MIN_EDGE = 1000;
+
+export function isPrintTooSmall(width: number, height: number): boolean {
+  return Math.max(width, height) < PHOTO_MIN_EDGE;
+}
+
 /** JPEG: a photograph has nothing transparent, and every portal takes it. */
 export const PHOTO_CONTENT_TYPE = "image/jpeg";
 export const PHOTO_EXTENSION = "jpg";

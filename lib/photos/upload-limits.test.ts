@@ -3,9 +3,11 @@ import { describe, expect, it } from "vitest";
 import {
   ACCEPTED_PHOTO_UPLOAD_TYPES,
   isAcceptedPhotoType,
+  isPrintTooSmall,
   MAX_PHOTO_UPLOAD_BYTES,
   MAX_PHOTO_UPLOAD_MB,
   PHOTO_MAX_EDGE,
+  PHOTO_MIN_EDGE,
 } from "./upload-limits";
 
 /**
@@ -47,5 +49,31 @@ describe("photo upload limits", () => {
 
   it("keeps one conservative long edge for every portal", () => {
     expect(PHOTO_MAX_EDGE).toBe(2048);
+  });
+});
+
+describe("isPrintTooSmall", () => {
+  it("catches the thumbnails that reached production", () => {
+    // Real sizes, read back out of storage: a portal thumbnail saved to disk
+    // and uploaded as if it were the photograph. Stored unchanged, because
+    // the resize never enlarges, then stretched across the flyer's hero.
+    expect(isPrintTooSmall(100, 75)).toBe(true);
+    expect(isPrintTooSmall(259, 194)).toBe(true);
+  });
+
+  it("passes a photograph that can be printed", () => {
+    expect(isPrintTooSmall(1600, 1067)).toBe(false);
+    expect(isPrintTooSmall(PHOTO_MAX_EDGE, 1536)).toBe(false);
+  });
+
+  it("measures the long edge, whichever way round the photo is", () => {
+    // A portrait shot of a stairwell is as printable as a landscape one.
+    expect(isPrintTooSmall(900, 1400)).toBe(false);
+    expect(isPrintTooSmall(1400, 900)).toBe(false);
+  });
+
+  it("warns rather than refuses, so the boundary is a warning boundary", () => {
+    expect(isPrintTooSmall(PHOTO_MIN_EDGE, 1)).toBe(false);
+    expect(isPrintTooSmall(PHOTO_MIN_EDGE - 1, 1)).toBe(true);
   });
 });

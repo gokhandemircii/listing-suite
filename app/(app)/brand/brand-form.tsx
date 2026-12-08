@@ -4,7 +4,6 @@ import { useActionState, useEffect, useRef, useState } from "react";
 
 import {
   ACCEPTED_BRAND_UPLOAD_TYPES,
-  MAX_BRAND_UPLOAD_BYTES,
   MAX_BRAND_UPLOAD_MB,
   type BrandAssetKind,
 } from "@/lib/brand/assets";

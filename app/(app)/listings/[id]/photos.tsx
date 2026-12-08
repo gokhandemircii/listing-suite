@@ -8,6 +8,8 @@ import {
   ACCEPTED_PHOTO_UPLOAD_TYPES,
   MAX_PHOTO_UPLOAD_BYTES,
   MAX_PHOTO_UPLOAD_MB,
+  PHOTO_MIN_EDGE,
+  isPrintTooSmall,
 } from "@/lib/photos/upload-limits";
 
 import {
@@ -24,6 +26,8 @@ type Pending = {
   /** null until the agent answers. K6 — there is no default. */
   staged: "yes" | "no" | null;
   roomLabel: string;
+  /** Read off the preview image once it loads; null until then. */
+  pixels: { width: number; height: number } | null;
 };
 
 const fieldClass =
@@ -49,6 +53,9 @@ export function Photos({
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [storedPixels, setStoredPixels] = useState<
+    Record<string, { width: number; height: number }>
+  >({});
 
   // Object URLs outlive the render that made them, so they are revoked when
   // the component goes away rather than left for the browser to keep.
@@ -81,6 +88,7 @@ export function Photos({
         previewUrl: URL.createObjectURL(file),
         staged: null,
         roomLabel: "",
+        pixels: null,
       }));
 
     setError(
@@ -192,6 +200,19 @@ export function Photos({
                     src={photo.url}
                     alt={photo.roomLabel ?? "İlan fotoğrafı"}
                     className="h-full w-full object-cover"
+                    // Measured in the browser rather than on the server. The
+                    // dimensions are not in the database and reading them
+                    // would mean fetching every stored object on every page
+                    // load; the grid has already decoded them anyway.
+                    onLoad={(event) =>
+                      setStoredPixels((current) => ({
+                        ...current,
+                        [photo.id]: {
+                          width: event.currentTarget.naturalWidth,
+                          height: event.currentTarget.naturalHeight,
+                        },
+                      }))
+                    }
                   />
                 ) : (
                   <span className="text-xs text-black/60 dark:text-white/60">
@@ -199,6 +220,16 @@ export function Photos({
                   </span>
                 )}
               </div>
+
+              {(() => {
+                const size = storedPixels[photo.id];
+                if (!size || !isPrintTooSmall(size.width, size.height)) return null;
+                return (
+                  <p className="text-xs text-amber-700 dark:text-amber-400">
+                    {size.width}×{size.height} piksel — broşürde bulanık çıkar.
+                  </p>
+                );
+              })()}
 
               <div className="flex flex-wrap gap-1">
                 {photo.isFrontExterior && (
@@ -298,6 +329,16 @@ export function Photos({
                     src={item.previewUrl}
                     alt=""
                     className="h-full w-full object-cover"
+                    // The preview already decodes the file, so its own
+                    // dimensions are the cheapest reading of them there is.
+                    onLoad={(event) =>
+                      update(item.key, {
+                        pixels: {
+                          width: event.currentTarget.naturalWidth,
+                          height: event.currentTarget.naturalHeight,
+                        },
+                      })
+                    }
                   />
                 </div>
 
@@ -305,6 +346,16 @@ export function Photos({
                   <span className="truncate text-xs text-black/60 dark:text-white/60">
                     {item.file.name}
                   </span>
+
+                  {item.pixels &&
+                    isPrintTooSmall(item.pixels.width, item.pixels.height) && (
+                      <p className="text-xs text-amber-700 dark:text-amber-400">
+                        Bu fotoğraf {item.pixels.width}×{item.pixels.height}{" "}
+                        piksel. Broşürde ve portal setinde bulanık çıkar —
+                        uzun kenarı en az {PHOTO_MIN_EDGE} piksel olan
+                        orijinalini yükleyin. Fotoğrafı büyütmüyoruz.
+                      </p>
+                    )}
 
                   <fieldset className="flex flex-wrap items-center gap-3">
                     <legend className="sr-only">
