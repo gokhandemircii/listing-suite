@@ -11,6 +11,7 @@ import {
   brandAssetPath,
   isAcceptedBrandUploadType,
   MAX_BRAND_UPLOAD_BYTES,
+  MAX_BRAND_UPLOAD_MB,
   type BrandAssetKind,
 } from "@/lib/brand/assets";
 import { BRAND_FONTS, normalizeHexColor } from "@/lib/brand/colors";
@@ -81,7 +82,7 @@ export async function saveBrandKit(
       return {
         error:
           `${BRAND_ASSET_LABELS[kind]} dosyası ` +
-          `${MAX_BRAND_UPLOAD_BYTES / (1024 * 1024)} MB sınırını aşıyor. Daha küçük bir ` +
+          `${MAX_BRAND_UPLOAD_MB} MB sınırını aşıyor. Daha küçük bir ` +
           `dosya seçin.`,
         saved: false,
       };

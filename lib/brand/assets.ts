@@ -63,11 +63,18 @@ export const BRAND_ASSET_SPECS: Readonly<Record<BrandAssetKind, BrandAssetSpec>>
 
 /**
  * Cap on the file picked in the browser, not on what gets stored — the stored
- * object is always the resized output, which is far smaller. Kept in step with
- * the bucket limit in migration 0003 and the server action body limit in
- * next.config.ts; all three have to allow the same file.
+ * object is always the resized output, which is far smaller.
+ *
+ * This was 8 MB, chosen to match the bucket limit in migration 0003 and the
+ * server action body limit in next.config.ts. It missed the limit that
+ * actually decides: the hosting platform refuses a function request body over
+ * 4.5 MB with a 413, before this code runs. The logo and the headshot are
+ * posted by the same form, in one body, so the cap has to be per file AND
+ * leave room for both — hence 2 and not 4. The bucket limit stays where it
+ * is; a ceiling nothing can reach costs nothing.
  */
-export const MAX_BRAND_UPLOAD_BYTES = 8 * 1024 * 1024;
+export const MAX_BRAND_UPLOAD_MB = 2;
+export const MAX_BRAND_UPLOAD_BYTES = MAX_BRAND_UPLOAD_MB * 1024 * 1024;
 
 export const ACCEPTED_BRAND_UPLOAD_TYPES = [
   "image/png",

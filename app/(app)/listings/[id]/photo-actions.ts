@@ -6,6 +6,7 @@ import { processListingPhoto } from "@/lib/photos/process";
 import {
   isAcceptedPhotoType,
   MAX_PHOTO_UPLOAD_BYTES,
+  MAX_PHOTO_UPLOAD_MB,
   PHOTO_BUCKET,
   PHOTO_CONTENT_TYPE,
   PHOTO_EXTENSION,
@@ -74,12 +75,15 @@ export async function uploadListingPhoto(
   if (!(file instanceof File) || file.size === 0) {
     return { ok: false, error: "Yüklemek için bir fotoğraf seçin." };
   }
+  // Kept as a second gate, not the first one: a body this large is refused by
+  // the platform before it reaches us, so in production this branch is mostly
+  // unreachable and the message the agent actually reads is the client's.
   if (file.size > MAX_PHOTO_UPLOAD_BYTES) {
     return {
       ok: false,
       error:
-        `Fotoğraf ${MAX_PHOTO_UPLOAD_BYTES / (1024 * 1024)} MB sınırını ` +
-        `aşıyor. Daha küçük bir dosya seçin.`,
+        `Fotoğraf ${MAX_PHOTO_UPLOAD_MB} MB sınırını aşıyor. ` +
+        `Daha küçük bir dosya seçin.`,
     };
   }
   if (!isAcceptedPhotoType(file.type)) {

@@ -44,13 +44,17 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: {
       // Server actions cap the request body at 1 MB by default, which a logo
-      // or a phone photo goes past without being anything unusual. Sized for
-      // ONE upload plus its multipart envelope: MAX_PHOTO_UPLOAD_BYTES is
-      // 12 MB and listing photos are uploaded one request at a time for
-      // exactly this reason — a batch of them would never fit under any
-      // sensible limit. The caps that produce a message the user can act on
-      // are the ones in /lib/photos/upload-limits.ts and /lib/brand/assets.ts.
-      bodySizeLimit: "15mb",
+      // or a phone photo goes past without being anything unusual. Listing
+      // photos are uploaded one request at a time for exactly this reason.
+      //
+      // This said 15mb, which was a number with no meaning: the platform
+      // refuses a function request body over 4.5 MB and answers 413 before
+      // any of this runs, so raising Next's own limit past that only moved
+      // the failure somewhere we could not report it. 5mb leaves this limit
+      // just above the one that actually bites, so the cap the agent is told
+      // about is the real one — /lib/photos/upload-limits.ts (4 MB) and
+      // /lib/brand/assets.ts.
+      bodySizeLimit: "5mb",
     },
   },
 };

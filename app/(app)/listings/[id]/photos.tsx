@@ -7,6 +7,7 @@ import type { PhotoView } from "@/lib/photos/sets";
 import {
   ACCEPTED_PHOTO_UPLOAD_TYPES,
   MAX_PHOTO_UPLOAD_BYTES,
+  MAX_PHOTO_UPLOAD_MB,
 } from "@/lib/photos/upload-limits";
 
 import {
@@ -65,13 +66,30 @@ export function Photos({
 
   function addFiles(files: FileList | null) {
     if (!files) return;
-    const added: Pending[] = Array.from(files).map((file, index) => ({
-      key: `${Date.now()}-${index}-${file.name}`,
-      file,
-      previewUrl: URL.createObjectURL(file),
-      staged: null,
-      roomLabel: "",
-    }));
+
+    // Checked here rather than at upload time. The server checks it too, but
+    // the server never sees an oversized body — the platform refuses it first
+    // (see MAX_PHOTO_UPLOAD_BYTES), so the only place this can be said in
+    // words the agent can act on is before the request is made.
+    const chosen = Array.from(files);
+    const tooLarge = chosen.filter((file) => file.size > MAX_PHOTO_UPLOAD_BYTES);
+    const added: Pending[] = chosen
+      .filter((file) => file.size <= MAX_PHOTO_UPLOAD_BYTES)
+      .map((file, index) => ({
+        key: `${Date.now()}-${index}-${file.name}`,
+        file,
+        previewUrl: URL.createObjectURL(file),
+        staged: null,
+        roomLabel: "",
+      }));
+
+    setError(
+      tooLarge.length === 0
+        ? null
+        : `${tooLarge.length} fotoğraf ${MAX_PHOTO_UPLOAD_MB} MB sınırını ` +
+            `aştığı için eklenmedi: ${tooLarge.map((file) => file.name).join(", ")}.`,
+    );
+
     track([...pendingRef.current, ...added]);
     if (inputRef.current) inputRef.current.value = "";
   }
@@ -99,33 +117,55 @@ export function Photos({
     const queue = [...pendingRef.current];
     const failed: Pending[] = [];
 
-    // One request per photo. A batch of phone photos would run past the server
-    // action body limit long before it reached the server.
-    for (let index = 0; index < queue.length; index++) {
-      const item = queue[index];
-      if (!item || item.staged === null) continue;
+    try {
+      // One request per photo. A batch of phone photos would run past the
+      // request body limit long before it reached the server.
+      for (let index = 0; index < queue.length; index++) {
+        const item = queue[index];
+        if (!item || item.staged === null) continue;
 
-      setProgress(`Uploading ${index + 1} of ${queue.length}…`);
+        setProgress(`${queue.length} fotoğraftan ${index + 1}. yükleniyor…`);
 
-      const formData = new FormData();
-      formData.set("listingId", listingId);
-      formData.set("photo", item.file);
-      formData.set("virtuallyStaged", item.staged);
-      formData.set("roomLabel", item.roomLabel);
+        const formData = new FormData();
+        formData.set("listingId", listingId);
+        formData.set("photo", item.file);
+        formData.set("virtuallyStaged", item.staged);
+        formData.set("roomLabel", item.roomLabel);
 
-      const result = await uploadListingPhoto(formData);
-      if (result.ok) {
-        URL.revokeObjectURL(item.previewUrl);
-      } else {
-        failed.push(item);
-        setError(result.error ?? "Bir fotoğraf yüklenemedi.");
+        // The action returns its failures; it does not throw them. What throws
+        // here is the request itself — the platform refusing an oversized body
+        // with a 413, a timeout, a dropped connection. Without this catch the
+        // rejection escaped upload() entirely: `busy` stayed true, the counter
+        // froze on the photo that failed, and the agent was left looking at
+        // "1. yükleniyor…" forever with nothing to read and nothing to click.
+        let result: Awaited<ReturnType<typeof uploadListingPhoto>>;
+        try {
+          result = await uploadListingPhoto(formData);
+        } catch {
+          failed.push(item);
+          setError(
+            `"${item.file.name}" sunucuya ulaşmadı. Dosya büyükse ` +
+              `${MAX_PHOTO_UPLOAD_MB} MB altına indirip tekrar deneyin; ` +
+              `değilse bağlantınızı kontrol edin.`,
+          );
+          continue;
+        }
+
+        if (result.ok) {
+          URL.revokeObjectURL(item.previewUrl);
+        } else {
+          failed.push(item);
+          setError(result.error ?? "Bir fotoğraf yüklenemedi.");
+        }
       }
+    } finally {
+      // Whatever happened above, the form has to come back. The photos that
+      // did not make it stay in the list so they can be retried.
+      track(failed);
+      setBusy(false);
+      setProgress(null);
+      router.refresh();
     }
-
-    track(failed);
-    setBusy(false);
-    setProgress(null);
-    router.refresh();
   }
 
   return (
@@ -242,7 +282,7 @@ export function Photos({
           className="text-sm file:mr-3 file:rounded-md file:border file:border-black/15 file:bg-transparent file:px-3 file:py-1.5 file:text-sm dark:file:border-white/20 dark:file:text-white"
         />
         <p className="text-xs text-black/60 dark:text-white/50">
-          Fotoğraf başına en fazla {MAX_PHOTO_UPLOAD_BYTES / (1024 * 1024)} MB.
+          Fotoğraf başına en fazla {MAX_PHOTO_UPLOAD_MB} MB.
         </p>
 
         {pending.length > 0 && (

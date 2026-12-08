@@ -57,10 +57,22 @@ describe("brand asset specs", () => {
   it("keeps both outputs within the bucket file size limit", () => {
     // 8 MB in migration 0003. The specs only shrink an image, so an input
     // under the cap cannot produce an output over it.
-    expect(MAX_BRAND_UPLOAD_BYTES).toBe(8 * 1024 * 1024);
+    expect(MAX_BRAND_UPLOAD_BYTES).toBeLessThanOrEqual(8 * 1024 * 1024);
     for (const kind of BRAND_ASSET_KINDS) {
       expect(BRAND_ASSET_SPECS[kind].maxEdge).toBeGreaterThan(0);
     }
+  });
+
+  it("lets both files ride in one request body", () => {
+    // The logo and the headshot are posted by the same form, and the hosting
+    // platform refuses a function request body over 4.5 MB with a 413 before
+    // any of our code runs. Two files at the cap, plus the colours and the
+    // multipart envelope, have to stay under that — so the cap is not just
+    // "small enough", it is "small enough twice over".
+    const PLATFORM_REQUEST_BODY_LIMIT = 4.5 * 1024 * 1024;
+    expect(BRAND_ASSET_KINDS.length * MAX_BRAND_UPLOAD_BYTES).toBeLessThan(
+      PLATFORM_REQUEST_BODY_LIMIT,
+    );
   });
 });
 

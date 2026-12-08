@@ -17,8 +17,21 @@ export const PHOTO_MAX_EDGE = 2048;
 export const PHOTO_CONTENT_TYPE = "image/jpeg";
 export const PHOTO_EXTENSION = "jpg";
 
-/** Phone photos are large. What gets stored is far smaller than this. */
-export const MAX_PHOTO_UPLOAD_BYTES = 12 * 1024 * 1024;
+/**
+ * What one request may carry, and it is the hosting platform that decides.
+ *
+ * This said 12 MB, and next.config.ts raised the server action body limit to
+ * 15 MB to match. Neither number was ever reachable in production: Vercel caps
+ * a function's request body at 4.5 MB and answers 413 above it, before any of
+ * our code runs. So a large photo did not get our "too big" message — the
+ * request died at the edge, the action threw, and the upload screen froze on
+ * the photo that failed. Promising 12 MB was worse than promising 4.
+ *
+ * 4 MB rather than 4.5: the multipart envelope, the listing id and the two
+ * small fields ride in the same body, and the cap is on all of it.
+ */
+export const MAX_PHOTO_UPLOAD_MB = 4;
+export const MAX_PHOTO_UPLOAD_BYTES = MAX_PHOTO_UPLOAD_MB * 1024 * 1024;
 
 /**
  * HEIC is here because that is what an iPhone produces by default, and an

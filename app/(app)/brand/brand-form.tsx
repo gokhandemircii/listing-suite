@@ -5,6 +5,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import {
   ACCEPTED_BRAND_UPLOAD_TYPES,
   MAX_BRAND_UPLOAD_BYTES,
+  MAX_BRAND_UPLOAD_MB,
   type BrandAssetKind,
 } from "@/lib/brand/assets";
 import { BRAND_FONTS, normalizeHexColor, type BrandFont } from "@/lib/brand/colors";
@@ -216,7 +217,7 @@ function AssetField({
         className="text-sm file:mr-3 file:rounded-md file:border file:border-black/15 file:bg-transparent file:px-3 file:py-1.5 file:text-sm dark:file:border-white/20 dark:file:text-white"
       />
       <p className="text-xs text-black/60 dark:text-white/50">
-        {hint} En fazla {MAX_BRAND_UPLOAD_BYTES / (1024 * 1024)} MB.
+        {hint} En fazla {MAX_BRAND_UPLOAD_MB} MB.
       </p>
     </div>
   );
