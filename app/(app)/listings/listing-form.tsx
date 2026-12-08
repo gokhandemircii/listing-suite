@@ -26,6 +26,7 @@ import {
   PROPERTY_TYPE_LABELS,
   PROPERTY_TYPES,
 } from "@/lib/listings/form";
+import { formatRoomPattern, parseRoomPattern } from "@/lib/listings/rooms";
 import {
   QUALIFIER_KIND_LABELS,
   QUALIFIER_OPTIONS,
@@ -111,6 +112,35 @@ export function ListingForm({
   });
 
   const [lotUnit, setLotUnit] = useState(initial.lotUnit);
+
+  /* Bedrooms and total rooms are held here because the "3+1" shortcut writes
+     into both of them, and the shortcut in turn shows what they hold. The two
+     boxes remain the ones that get submitted. */
+  const [beds, setBeds] = useState(initial.beds);
+  const [rooms, setRooms] = useState(initial.rooms);
+  const [roomPattern, setRoomPattern] = useState(() =>
+    formatRoomPattern({ beds: initial.beds, rooms: initial.rooms }),
+  );
+
+  function typeRoomPattern(value: string) {
+    setRoomPattern(value);
+    const read = parseRoomPattern(value);
+    if (!read) return;
+    setBeds(read.beds);
+    setRooms(read.rooms);
+  }
+
+  // A hand-typed count re-derives the shortcut, so the two never disagree on
+  // screen. An entry that is not a room pattern simply empties it.
+  function typeBeds(value: string) {
+    setBeds(value);
+    setRoomPattern(formatRoomPattern({ beds: value, rooms }));
+  }
+
+  function typeRooms(value: string) {
+    setRooms(value);
+    setRoomPattern(formatRoomPattern({ beds, rooms: value }));
+  }
 
   // What the agent typed into the catalogue's search box. It never removes a
   // checkbox from the form — a hidden checkbox still submits, and an unmounted
@@ -276,6 +306,26 @@ export function ListingForm({
           </Field>
         </div>
 
+        <div className="mb-4">
+          <label htmlFor="roomPattern" className="ui-label">
+            Oda sayısı <span className="ui-optional">(3+1 gibi)</span>
+          </label>
+          <input
+            id="roomPattern"
+            type="text"
+            inputMode="text"
+            maxLength={7}
+            placeholder="3+1"
+            value={roomPattern}
+            onChange={(event) => typeRoomPattern(event.target.value)}
+            className={`${fieldClass} sm:w-32`}
+          />
+          <p className="mt-1.5 text-xs text-ink-faint">
+            Kaydedilmeyen bir kısayol: aşağıdaki iki kutuyu doldurur. 3+1
+            yazarsanız yatak odası 3, toplam oda 4 olur.
+          </p>
+        </div>
+
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label="Yatak odası" name="beds" optional error={error("beds")}>
             <input
@@ -283,7 +333,8 @@ export function ListingForm({
               name="beds"
               type="text"
               inputMode="decimal"
-              defaultValue={initial.beds}
+              value={beds}
+              onChange={(event) => typeBeds(event.target.value)}
               className={fieldClass}
             />
           </Field>
@@ -305,7 +356,8 @@ export function ListingForm({
               name="rooms"
               type="text"
               inputMode="decimal"
-              defaultValue={initial.rooms}
+              value={rooms}
+              onChange={(event) => typeRooms(event.target.value)}
               className={fieldClass}
             />
           </Field>
