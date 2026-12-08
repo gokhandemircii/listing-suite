@@ -164,6 +164,25 @@ export function formatPrice(
 }
 
 /**
+ * A listing's price with what it is a price FOR.
+ *
+ * Section 5 keeps one money column: when listing_kind is 'rent' the figure is
+ * the monthly rent. A rent printed as a bare amount beside a sale price reads
+ * as a sale price — 45.000 TL looks like a very cheap flat rather than a very
+ * normal rent — so the cadence travels with the number everywhere it is shown
+ * as plain text.
+ */
+export function formatListingPrice(
+  minorUnits: number,
+  currencyCode: string,
+  listingKind: string,
+  locale = "tr-TR",
+): string {
+  const amount = formatPrice(minorUnits, currencyCode, locale);
+  return listingKind === "rent" ? `${amount} / ay` : amount;
+}
+
+/**
  * Value for a form field: no symbol, no grouping, so it parses back exactly.
  *
  * The decimal point becomes a comma, because parseMoney reads what it is

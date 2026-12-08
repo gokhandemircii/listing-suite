@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  formatListingPrice,
   formatMoney,
   formatPrice,
   isSupportedCurrency,
@@ -184,5 +185,19 @@ describe("formatPrice", () => {
   it("never rounds a fractional amount away", () => {
     // 450.000,01 must not become 450.000.
     expect(formatPrice(45_000_001, "GBP")).toBe("£450.000,01");
+  });
+});
+
+describe("formatListingPrice", () => {
+  it("leaves a sale price as it is", () => {
+    expect(formatListingPrice(875_000_000, "TRY", "sale")).toBe("₺8.750.000");
+  });
+
+  it("says a rent is monthly, because the column is shared (section 5)", () => {
+    expect(formatListingPrice(4_500_000, "TRY", "rent")).toBe("₺45.000 / ay");
+  });
+
+  it("treats an unrecognised kind as a sale, which is the column default", () => {
+    expect(formatListingPrice(4_500_000, "TRY", "")).toBe("₺45.000");
   });
 });

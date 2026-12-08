@@ -229,6 +229,7 @@ export default async function ListingPage({
       <div className="mt-14 border-t border-line pt-12">
         <EnglishOutputs
           listingId={listing.id}
+          slug={listing.slug}
           turkish={savedOutputs}
           english={englishOutputs}
           suffix={englishSuffix}

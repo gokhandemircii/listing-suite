@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 
+import { bundleFileName, buildOutputBundle } from "@/lib/ai/bundle";
 import { OUTPUT_SPECS, TEXT_OUTPUT_TYPES, type TextOutputType } from "@/lib/ai/outputs";
 import { withSystemLines } from "@/lib/ai/system-lines";
 
@@ -35,11 +36,14 @@ const smallButton = "btn btn-sm";
  */
 export function EnglishOutputs({
   listingId,
+  slug,
   turkish,
   english,
   suffix,
 }: {
   listingId: string;
+  /** Only to name a downloaded file after the listing it belongs to. */
+  slug: string;
   /** Which types exist in Turkish — the only ones there is anything to translate. */
   turkish: Partial<Record<TextOutputType, SavedOutput>>;
   english: Partial<Record<TextOutputType, SavedOutput>>;
@@ -54,6 +58,41 @@ export function EnglishOutputs({
   const translatable = TEXT_OUTPUT_TYPES.filter((type) => turkish[type]);
   const done = TEXT_OUTPUT_TYPES.filter((type) => english[type]).length;
 
+  /* The same bundle the Turkish section offers. An agent sending the English
+     set to a buyer is sending all of it, not one card at a time. */
+  const bundle = () =>
+    buildOutputBundle(
+      TEXT_OUTPUT_TYPES.filter((type) => english[type]).map((type) => ({
+        label: OUTPUT_SPECS[type].label,
+        body: english[type]!.content.body,
+      })),
+      suffix,
+    );
+
+  const [copiedAll, setCopiedAll] = useState(false);
+
+  async function copyAll() {
+    try {
+      await navigator.clipboard.writeText(bundle());
+      setCopiedAll(true);
+      setTimeout(() => setCopiedAll(false), 2000);
+    } catch {
+      setCopiedAll(false);
+    }
+  }
+
+  function downloadAll() {
+    const blob = new Blob(["﻿" + bundle()], {
+      type: "text/plain;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = bundleFileName(slug, "en");
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <section className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -65,20 +104,33 @@ export function EnglishOutputs({
           </p>
         </div>
 
-        <form action={action}>
-          <input type="hidden" name="listingId" value={listingId} />
-          <button
-            type="submit"
-            disabled={translating || translatable.length === 0}
-            className={smallButton}
-          >
-            {translating
-              ? "Çevriliyor…"
-              : done > 0
-                ? "Hepsini yeniden çevir"
-                : "İngilizce de yaz"}
-          </button>
-        </form>
+        <div className="flex flex-wrap items-center gap-2">
+          {done > 0 && (
+            <>
+              <button type="button" onClick={copyAll} className={smallButton}>
+                {copiedAll ? "Kopyalandı" : "Hepsini kopyala"}
+              </button>
+              <button type="button" onClick={downloadAll} className={smallButton}>
+                Dosya olarak indir
+              </button>
+            </>
+          )}
+
+          <form action={action}>
+            <input type="hidden" name="listingId" value={listingId} />
+            <button
+              type="submit"
+              disabled={translating || translatable.length === 0}
+              className={smallButton}
+            >
+              {translating
+                ? "Çevriliyor…"
+                : done > 0
+                  ? "Hepsini yeniden çevir"
+                  : "İngilizce de yaz"}
+            </button>
+          </form>
+        </div>
       </div>
 
       {translatable.length === 0 && (

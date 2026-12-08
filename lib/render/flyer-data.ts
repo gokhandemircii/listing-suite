@@ -10,7 +10,7 @@
 import { describeFeature, type ListingContext } from "@/lib/ai/context";
 import { COUNTRIES } from "@/lib/geo/countries";
 import { PROPERTY_TYPE_LABELS } from "@/lib/listings/form";
-import { formatPrice } from "@/lib/money/format";
+import { formatListingPrice } from "@/lib/money/format";
 import { VIRTUALLY_STAGED_NOTICE } from "@/lib/photos/sets";
 import { formatInteriorArea, formatLotArea } from "@/lib/units/convert";
 
@@ -139,9 +139,11 @@ export function flyerContent(
     // one place nobody can hover for a tooltip: the "/ ay" has to be on the
     // paper or the number reads as a sale price.
     price: context.price
-      ? context.listingKind === "rent"
-        ? `${formatPrice(context.price.minorUnits, context.price.currencyCode)} / ay`
-        : formatPrice(context.price.minorUnits, context.price.currencyCode)
+      ? formatListingPrice(
+          context.price.minorUnits,
+          context.price.currencyCode,
+          context.listingKind,
+        )
       : null,
     specs: flyerSpecs(context),
     headline: headlineSource,

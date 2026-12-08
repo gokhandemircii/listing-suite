@@ -14,7 +14,7 @@ import {
   type ListingStatus,
   type PropertyType,
 } from "@/lib/listings/form";
-import { formatPrice } from "@/lib/money/format";
+import { formatListingPrice } from "@/lib/money/format";
 import { createClient } from "@/lib/supabase/server";
 import { formatInteriorArea, type UnitPreference } from "@/lib/units/convert";
 
@@ -201,9 +201,10 @@ export default async function ListingsPage({
                         ? formatInteriorArea(listing.area_sqm, unitPreference)
                         : null,
                       listing.price_minor_units !== null
-                        ? formatPrice(
+                        ? formatListingPrice(
                             listing.price_minor_units,
                             listing.currency_code,
+                            listing.listing_kind,
                           )
                         : null,
                     ]
