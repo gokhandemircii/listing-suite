@@ -148,6 +148,9 @@ async function exportFlyer(
       .select("type, content, version")
       .eq("listing_id", listingId)
       .in("type", ["listing_description", "short_description"])
+      // The flyer is a Turkish document: its labels, its footnotes and the
+      // staging notice are all written in Turkish.
+      .eq("language", "tr")
       .order("version", { ascending: false }),
     supabase
       .from("brand_kits")

@@ -103,6 +103,7 @@ export type Database = {
           content: Json
           created_at: string
           id: string
+          language: string
           listing_id: string
           needs_attention: boolean
           review_id: string
@@ -114,6 +115,7 @@ export type Database = {
           content: Json
           created_at?: string
           id?: string
+          language?: string
           listing_id: string
           needs_attention?: boolean
           review_id: string
@@ -125,6 +127,7 @@ export type Database = {
           content?: Json
           created_at?: string
           id?: string
+          language?: string
           listing_id?: string
           needs_attention?: boolean
           review_id?: string
@@ -543,6 +546,7 @@ export type Database = {
           country_code: string
           id: string
           input_text: string
+          language: string | null
           listing_id: string
           model_id: string
           reviewed_at: string
@@ -555,6 +559,7 @@ export type Database = {
           country_code: string
           id?: string
           input_text: string
+          language?: string | null
           listing_id: string
           model_id: string
           reviewed_at?: string
@@ -567,6 +572,7 @@ export type Database = {
           country_code?: string
           id?: string
           input_text?: string
+          language?: string | null
           listing_id?: string
           model_id?: string
           reviewed_at?: string
@@ -795,6 +801,7 @@ export type Database = {
           p_country_code: string
           p_findings: Json
           p_input_text: string
+          p_language?: string
           p_listing_id: string
           p_model_id: string
           p_round: number

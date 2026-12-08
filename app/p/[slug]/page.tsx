@@ -75,6 +75,9 @@ const loadPage = cache(async (slug: string) => {
         .select("content, version")
         .eq("listing_id", listing.id)
         .eq("type", "landing_page")
+        // The public page is Turkish; an English rendering of the same output
+        // is for the agent to send, not something served at this URL.
+        .eq("language", "tr")
         .order("version", { ascending: false })
         .limit(1),
       supabase

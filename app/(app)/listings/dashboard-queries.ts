@@ -131,6 +131,10 @@ export async function loadDashboard(
       .from("assets")
       .select("listing_id, type, version, needs_attention")
       .in("listing_id", [...listingIds])
+      // Turkish is what "written" counts. An English rendering is made from
+      // an output that already exists, so counting it would report progress
+      // the agent has not made.
+      .eq("language", "tr")
       .order("version", { ascending: false }),
     supabase
       .from("listing_photos")

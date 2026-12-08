@@ -10,9 +10,15 @@
  * Pure module.
  */
 
-import { VIRTUALLY_STAGED_NOTICE } from "@/lib/photos/sets";
+import {
+  VIRTUALLY_STAGED_NOTICE,
+  VIRTUALLY_STAGED_NOTICE_EN,
+} from "@/lib/photos/sets";
 
 export const SYSTEM_LINE_SEPARATOR = "\n\n";
+
+/** Mirrors the check on assets.language. */
+export type OutputLanguage = "tr" | "en";
 
 /**
  * K6: a staging notice when any photograph was virtually staged by a third
@@ -21,9 +27,20 @@ export const SYSTEM_LINE_SEPARATOR = "\n\n";
 export function systemLines(input: {
   disclosureBlock: string;
   anyVirtuallyStaged: boolean;
+  /**
+   * Which language the copy above these lines is in. Only the staging notice
+   * follows it; the disclosure block is printed as entered either way (K7).
+   */
+  language?: OutputLanguage;
 }): string {
   const parts: string[] = [];
-  if (input.anyVirtuallyStaged) parts.push(VIRTUALLY_STAGED_NOTICE);
+  if (input.anyVirtuallyStaged) {
+    parts.push(
+      input.language === "en"
+        ? VIRTUALLY_STAGED_NOTICE_EN
+        : VIRTUALLY_STAGED_NOTICE,
+    );
+  }
   const block = input.disclosureBlock.trim();
   if (block !== "") parts.push(block);
   return parts.join(SYSTEM_LINE_SEPARATOR);

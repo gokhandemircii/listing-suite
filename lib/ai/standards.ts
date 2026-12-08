@@ -158,6 +158,12 @@ export type RecordedReview = {
   countryCode: string;
   modelId: string;
   standardVersion: string;
+  /**
+   * The language of the reviewed text. Null is not a default so much as a
+   * record of absence: rows written before the column existed never knew,
+   * and writing 'tr' into them would be a guess stored as evidence (K4).
+   */
+  language: "tr" | "en" | null;
 };
 
 /**
@@ -191,6 +197,9 @@ export async function recordReview(
     p_standard_version: review.standardVersion,
     p_model_id: review.modelId,
     p_findings: findings,
+    // Omitted rather than sent as null: the generated signature makes a
+    // defaulted argument optional, and the default is null anyway.
+    p_language: review.language ?? undefined,
   });
 
   if (error) {

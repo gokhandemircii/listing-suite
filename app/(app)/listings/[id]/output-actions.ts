@@ -10,7 +10,9 @@ import { modelMode } from "@/lib/ai/model-mode";
 import {
   produceAssets,
   storeEditedAsset,
+  translateAssets,
   type ProduceInput,
+  type TranslateInput,
 } from "@/lib/ai/orchestrate";
 import {
   characterLimitFor,
@@ -22,6 +24,8 @@ import {
 import { checkQuota, QUOTA_WINDOW_MS, type QuotaDecision } from "@/lib/ai/quota";
 import { writeFromTemplate } from "@/lib/ai/template-writer";
 import { createClient } from "@/lib/supabase/server";
+
+import { loadLatestOutputs } from "../outputs-queries";
 
 export type OutputsState = {
   /** One message per output that did not make it. */
@@ -233,6 +237,7 @@ export async function acceptOutput(formData: FormData): Promise<void> {
     .select("content, version, review_id")
     .eq("listing_id", listingId)
     .eq("type", type)
+    .eq("language", "tr")
     .order("version", { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -242,6 +247,7 @@ export async function acceptOutput(formData: FormData): Promise<void> {
   await current.supabase.from("assets").insert({
     listing_id: listingId,
     type,
+    language: "tr",
     version: latest.version + 1,
     content: latest.content,
     source: "edited",
@@ -305,4 +311,119 @@ export async function editOutput(
 
   revalidatePath(`/listings/${parsed.data.listingId}`);
   return EMPTY_OUTPUTS_STATE;
+}
+
+const translatePayload = z.object({
+  listingId: z.string().uuid(),
+  /** Absent means every output that exists in Turkish. */
+  only: z.string().optional(),
+});
+
+/**
+ * Renders the accepted Turkish outputs in English (A16.13).
+ *
+ * The source is what is stored, not what a model writes here: only an output
+ * that already exists in Turkish can be translated, because the English
+ * inherits its correctness from a text that has been verified claim by claim
+ * (section 7.3) and reviewed against the standard. Nothing to inherit from,
+ * nothing to translate — and saying so is more useful than quietly writing a
+ * second, unverified description.
+ *
+ * Template mode has no English half. A rule-based writer producing English
+ * sentences from Turkish listing data would be a second writer to maintain
+ * for a preview that is never stored anyway (K11).
+ */
+export async function translateOutputs(
+  _previous: OutputsState,
+  formData: FormData,
+): Promise<OutputsState> {
+  const current = await session();
+  if (!current) return failure("Oturumunuzun süresi doldu. Tekrar giriş yapın.");
+
+  const parsed = translatePayload.safeParse({
+    listingId: formData.get("listingId"),
+    only: formData.get("only") ?? undefined,
+  });
+  if (!parsed.success) return failure("İlan bulunamadı.");
+
+  if (modelMode() === "template") {
+    return failure(
+      "İngilizce çıktı için bir model anahtarı gerekiyor; şu an şablon modundasınız.",
+    );
+  }
+
+  const loaded = await loadListingContext(
+    current.supabase,
+    parsed.data.listingId,
+    current.userId,
+  );
+
+  if (!loaded.ok) {
+    if (loaded.reason === "missing_disclosure") {
+      return {
+        ...EMPTY_OUTPUTS_STATE,
+        needsDisclosure: true,
+        error:
+          "Önce zorunlu bilgi bloğunuzu tanımlayın — ürettiğiniz her metnin altına basılır.",
+      };
+    }
+    return failure("İlan bulunamadı.");
+  }
+
+  const { data: agent } = await current.supabase
+    .from("agents")
+    .select("default_description_limit")
+    .eq("id", current.userId)
+    .maybeSingle();
+
+  const agentDefault = agent?.default_description_limit ?? 1000;
+
+  const turkish = await loadLatestOutputs(
+    current.supabase,
+    parsed.data.listingId,
+    "tr",
+  );
+
+  const wanted: TextOutputType[] =
+    parsed.data.only && isTextOutputType(parsed.data.only)
+      ? [parsed.data.only]
+      : [...TEXT_OUTPUT_TYPES];
+
+  const inputs: TranslateInput[] = wanted.flatMap((type) => {
+    const source = turkish[type];
+    if (!source) return [];
+    return [
+      {
+        supabase: current.supabase,
+        listingId: parsed.data.listingId,
+        assetType: type,
+        context: loaded.context,
+        characterLimit: limitFor(type, agentDefault),
+        source: source.content.body,
+        toContent: (body: string) => ({ ...OUTPUT_SPECS[type].parse(body) }),
+      },
+    ];
+  });
+
+  if (inputs.length === 0) {
+    return failure("Önce Türkçe çıktıları üretin; İngilizce onlardan çevrilir.");
+  }
+
+  // A translation chain records its own round-0 review, so it counts against
+  // the same ceiling for the same reason (A16.9).
+  const quota = await withinQuota(current.supabase, inputs.length);
+  if (!quota.ok) return failure(quota.message);
+
+  const results = await translateAssets(inputs);
+
+  const failures = results
+    .filter((entry) => !entry.result.ok)
+    .map((entry) => ({
+      type: OUTPUT_SPECS[entry.assetType as TextOutputType]?.label ?? entry.assetType,
+      message: entry.result.ok ? "" : entry.result.message,
+    }));
+
+  revalidatePath(`/listings/${parsed.data.listingId}`);
+
+  return { ...EMPTY_OUTPUTS_STATE, failures };
 }

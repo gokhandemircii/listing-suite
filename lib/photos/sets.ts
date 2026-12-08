@@ -72,6 +72,18 @@ export function marketingSet(photos: readonly PhotoForSet[]): MarketingPhoto[] {
 export const VIRTUALLY_STAGED_NOTICE =
   "Bu ilandaki bazı fotoğraflar sanal olarak döşenmiştir.";
 
+/**
+ * The same notice for an English rendering of the copy.
+ *
+ * Written here rather than translated at run time for the reason K6 gives: a
+ * standard notice a model paraphrased stops being a standard notice. The
+ * disclosure block (K7) is NOT given the same treatment — it carries a trade
+ * name and a licence number, and those are printed as the agent entered them
+ * whatever language the copy is in.
+ */
+export const VIRTUALLY_STAGED_NOTICE_EN =
+  "Some photographs in this listing have been virtually staged.";
+
 export function needsStagedNotice(photos: readonly PhotoForSet[]): boolean {
   return photos.some((photo) => photo.isVirtuallyStaged);
 }

@@ -11,7 +11,7 @@
  * to change the figures is not the same as checking that it did not.
  */
 
-import { parseTurkishNumberWords } from "./turkish";
+import { lowerTr, parseTurkishNumberWords, TR_LETTERS } from "./turkish";
 
 /**
  * Thousands and decimal separators are swapped between the two languages:
@@ -113,8 +113,35 @@ export function parseEnglishNumberWords(text: string): number | null {
 const NUMBER_WORD_RUN =
   /\b(?:(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion)(?:\s+and\s+|\s+|-)?)+/gi;
 
-const TR_NUMBER_WORD_RUN =
-  /(?:(?:sıfır|bir|iki|üç|dört|beş|altı|yedi|sekiz|dokuz|on|yirmi|otuz|kırk|elli|altmış|yetmiş|seksen|doksan|yüz|bin|milyon|milyar)(?:\s+)?)+/gi;
+const TR_NUMBER_WORDS =
+  "sıfır|bir|iki|üç|dört|beş|altı|yedi|sekiz|dokuz|on|yirmi|otuz|kırk|" +
+  "elli|altmış|yetmiş|seksen|doksan|yüz|bin|milyon|milyar";
+
+/**
+ * Turkish number words, and only where they are words.
+ *
+ * `` is no good here: it treats ç, ğ, ı, ö, ş and ü as non-letters, so it
+ * puts a boundary in the middle of Turkish words. Without a working boundary
+ * this pattern read "bina" as bin (1000), "balkon" as on (10) and "birlikte"
+ * as bir (1) — which is how a first live run reported the same three phantom
+ * figures missing from every single output. Lookarounds over a Turkish letter
+ * class instead, the same fix the rest of lib/text uses.
+ */
+const TR_NUMBER_WORD_RUN = new RegExp(
+  `(?<![${TR_LETTERS}])(?:(?:${TR_NUMBER_WORDS})(?![${TR_LETTERS}])\\s*)+`,
+  "g",
+);
+
+/**
+ * Turkish "bir" is also the indefinite article: "bir salonu var" is "it has a
+ * living room", not "it has one living room". Counted as a figure it turns
+ * every sentence that contains an "a" into a number the translation dropped.
+ * English already drops its own "a" for this reason; inside a longer run
+ * ("bir milyon", "yüz bir") the word is a figure again and stays.
+ */
+function isBareArticle(run: string): boolean {
+  return run.trim().toLocaleLowerCase("tr") === "bir";
+}
 
 /**
  * Every number a text states, however it states it.
@@ -130,7 +157,13 @@ export function numbersIn(text: string, language: "tr" | "en"): number[] {
   const parseWords =
     language === "en" ? parseEnglishNumberWords : parseTurkishNumberWords;
 
+  // Case-folded for Turkish rather than matched with the /i flag: "İ" and "i"
+  // are not a case pair under the default rules, so a capitalised "İki" at the
+  // start of a sentence would slip past. Digits are untouched by the fold.
+  if (language === "tr") remaining = lowerTr(remaining);
+
   remaining = remaining.replace(runs, (run) => {
+    if (language === "tr" && isBareArticle(run)) return run;
     const value = parseWords(run);
     if (value === null) return run;
     found.push(value);

@@ -103,3 +103,44 @@ describe("numberDrift", () => {
     expect(drift).toEqual({ added: [], dropped: [] });
   });
 });
+
+describe("Turkish number words are words, not substrings", () => {
+  // Every one of these produced a phantom figure on the first live run: the
+  // pattern had no usable word boundary, so "bina" was 1000, "balkon" was 10
+  // and "birlikte" was 1 — and all seven outputs were recorded as having
+  // dropped the same three numbers.
+  it.each([
+    ["bina", "bin"],
+    ["binanın", "bin"],
+    ["balkon", "on"],
+    ["konum", "on"],
+    ["salonu", "on"],
+    ["birlikte", "bir"],
+    ["yüzme havuzu", "yüz"],
+    ["ikinci", "iki"],
+    ["onuncu", "on"],
+  ])("reads no figure out of %s", (word) => {
+    expect(numbersIn(word, "tr")).toEqual([]);
+  });
+
+  it("still reads the words when they are words", () => {
+    expect(numbersIn("iki yatak odası", "tr")).toEqual([2]);
+    expect(numbersIn("beş milyon lira", "tr")).toEqual([5_000_000]);
+    expect(numbersIn("İki balkon", "tr")).toEqual([2]);
+  });
+
+  it("does not count the indefinite article as the figure one", () => {
+    // "bir salonu var" is "it has a living room", not "it has one".
+    expect(numbersIn("geniş bir salonu var", "tr")).toEqual([]);
+    expect(numbersIn("bir milyon lira", "tr")).toEqual([1_000_000]);
+  });
+
+  it("reports no drift for a sentence that states no figures", () => {
+    const drift = numberDrift(
+      "Binanın balkonlu, geniş bir salonu var.",
+      "The building has a wide living room with a balcony.",
+      { sourceLanguage: "tr", translationLanguage: "en" },
+    );
+    expect(drift).toEqual({ added: [], dropped: [] });
+  });
+});

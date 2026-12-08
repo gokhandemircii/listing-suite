@@ -12,6 +12,7 @@ import {
   type Finding,
   type FindingCategory,
 } from "@/lib/ai/standards-schema";
+import type { OutputLanguage } from "@/lib/ai/system-lines";
 import type { createClient } from "@/lib/supabase/server";
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
@@ -55,15 +56,20 @@ function toFindings(
  * Versions accumulate rather than replace (section 5), so "newest" is the
  * highest version per type. Read in two queries rather than one per type: a
  * listing has few versions, and the findings only matter for the rare path.
+ *
+ * One language at a time. Each counts its own versions, so a single pass over
+ * both would let an English version 2 shadow a Turkish version 5.
  */
 export async function loadLatestOutputs(
   supabase: ServerClient,
   listingId: string,
+  language: OutputLanguage = "tr",
 ): Promise<Partial<Record<TextOutputType, SavedOutput>>> {
   const { data: rows } = await supabase
     .from("assets")
     .select("type, content, version, source, needs_attention, review_id")
     .eq("listing_id", listingId)
+    .eq("language", language)
     .order("version", { ascending: false });
 
   const latest: Partial<Record<TextOutputType, SavedOutput>> = {};

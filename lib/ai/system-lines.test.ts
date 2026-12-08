@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { VIRTUALLY_STAGED_NOTICE } from "@/lib/photos/sets";
+import {
+  VIRTUALLY_STAGED_NOTICE,
+  VIRTUALLY_STAGED_NOTICE_EN,
+} from "@/lib/photos/sets";
 
 import { bodyCharacterBudget, outputSuffix } from "./assemble";
 import type { ListingContext } from "./context";
@@ -58,5 +61,51 @@ describe("the lines the system adds (K6, K7)", () => {
 
   it("adds nothing when there is nothing to add", () => {
     expect(withSystemLines("  Body.  ", "")).toBe("Body.");
+  });
+
+  it("states the staging notice in the language of the copy above it", () => {
+    const en = systemLines({
+      disclosureBlock: DISCLOSURE,
+      anyVirtuallyStaged: true,
+      language: "en",
+    });
+
+    expect(en.startsWith(VIRTUALLY_STAGED_NOTICE_EN)).toBe(true);
+    expect(en).not.toContain(VIRTUALLY_STAGED_NOTICE);
+  });
+
+  it("prints the disclosure block verbatim under English copy too", () => {
+    // K7: a trade name and a licence number are what the agent entered. A
+    // translated licence number is a wrong licence number.
+    for (const language of ["tr", "en"] as const) {
+      expect(
+        systemLines({
+          disclosureBlock: DISCLOSURE,
+          anyVirtuallyStaged: true,
+          language,
+        }).endsWith(DISCLOSURE),
+      ).toBe(true);
+    }
+  });
+
+  it("budgets an English body for the English notice", () => {
+    const limit = 1000;
+    const budget = bodyCharacterBudget(context(true), limit, "en");
+    const body = "x".repeat(budget);
+
+    expect(
+      withSystemLines(body, outputSuffix(context(true), "en")).length,
+    ).toBeLessThanOrEqual(limit);
+  });
+
+  it("leaves the Turkish path untouched when no language is given", () => {
+    for (const staged of [true, false]) {
+      expect(outputSuffix(context(staged))).toBe(
+        outputSuffix(context(staged), "tr"),
+      );
+      expect(bodyCharacterBudget(context(staged), 1000)).toBe(
+        bodyCharacterBudget(context(staged), 1000, "tr"),
+      );
+    }
   });
 });

@@ -22,7 +22,11 @@ Emlakçılar (satıcı tarafı, listing agent) için bir SaaS. Emlakçı bir ila
 
 **Mimari ülke-nötr kalır — ürün değil.** Türkiye'yi hedefliyoruz ama §5'in kanonik kuralları (ISO 3166-1 ülke kodu, ISO 4217 para birimi, kanonik m², kanonik minor unit) **yerinde durur ve gevşetilmez**. "Nasılsa hepsi Türkiye" diye `country_code`'u atmak ya da fiyatı float yapmak, geri alınması en pahalı iki karardır. K7 ifşa bloğunun Türkiye şablonu yok; Türk kullanıcı ilk günden serbest blokla çalışır — zaten böyle tasarlanmıştı.
 
-**Tek dilli.** i18n katmanı, sözlük dosyası, locale yönlendirmesi **yok**. Çok dilli çıktı hâlâ kapsam dışı (§10): iki dil, her promptun iki sürümü ve altın setin iki sürümü demek.
+**Arayüz tek dilli.** i18n katmanı, sözlük dosyası, locale yönlendirmesi **yok** ve olmayacak: emlakçı Türk, ekranı Türkçe.
+
+**Çıktının ikinci bir dili var: İngilizce (A16.13).** Bu i18n değil, bir çıktı. Sekiz çıktı Türkçe üretilir; emlakçı isterse kabul ettiği Türkçe metin İngilizceye **çevrilir** — yeniden üretilmez. Ayrım maliyetin tamamıdır: Türkçe metin ilana karşı iddia iddia doğrulandı ve standarda karşı denetlendi (§6, §7.3), kaynaktan fazlasını söylemeyen bir İngilizce metin ikisini de devralır. İngilizceyi sıfırdan yazsaydık kendi doğrulayıcısı, kendi iddia çıkarıcısı ve kendi altın seti gerekirdi — §10'un "çok dilli çıktı kapsam dışı" derken kastettiği şey tam olarak buydu.
+
+Dolayısıyla İngilizce yolda tek yeni hata sınıfı var: çevirinin kaynakta olmayan bir şey söylemesi. Denetlenen de bu — denetçi iki metni birden okur (`translation-review.md`), sayılar ise modelsiz karşılaştırılır (`lib/text/numbers.ts`).
 
 **Bu bir hukuk ürünü değildir.** Hiçbir ülkenin hukukuna uygunluk denetlemiyoruz, iddia etmiyoruz, ima etmiyoruz. Yaptığımız şey: evi anlatan, evde kimin oturacağını anlatmayan metin üretmek. Bu disiplin çoğu ülkede işi güvenli tarafta tutar ama bu bir hukuki sonuç değil, bir yazım standardıdır (K3).
 
@@ -337,8 +341,15 @@ assets
   source text not null check (source in ('generated','repaired','edited'))
   needs_attention boolean not null default false   -- §6.4 nadir yolu
   review_id uuid NOT NULL references standards_reviews   -- K11
+  language text not null default 'tr'              -- 0024, A16.13
+    check (language in ('tr','en'))
   created_at timestamptz default now()
-  unique (listing_id, type, version)
+  unique (listing_id, type, language, version)
+  -- Her dil kendi sürümünü sayar. İngilizce metin, Türkçenin yeni bir sürümü
+  -- değil; aynı ilanın başka bir çıktısı. Ortak sayaç "sürüm 4"ü dili
+  -- bilmeden anlamsız hale getirirdi.
+  -- Varsayılan 'tr': 0024 öncesi yazılmış her satır Türkçeydi ve bu bir
+  -- tahmin değil, kaydın kendisi (ürün o tarihte tek dilliydi).
 
 -- Standart denetimi — APPEND ONLY, hiç UPDATE yok (K4)
 standards_reviews
@@ -351,6 +362,9 @@ standards_reviews
   country_code text not null  -- bağlam olarak modele verilen ülke (§6.2)
   standard_version text not null
   model_id text not null
+  language text                -- 0024: 'tr' | 'en'; null = kaydedilmedi
+                               -- K4: sütun eklenmeden önceki satırlara 'tr'
+                               -- yazmak bir tahmini kanıt diye saklamak olurdu
   reviewed_at timestamptz default now()
 
 standards_findings
@@ -623,11 +637,39 @@ Bu kural bir yorum değil, bir fonksiyon: **`promptFacts(context)`** modele gide
 | `landing_page` | Tek-mülk sayfası içeriği | — |
 | `viewing_invite` | Açık ev / viewing daveti | — |
 
+Sekizi de Türkçe üretilir. Yedi metin çıktısı ayrıca İngilizceye çevrilebilir (§7.2.1); `flyer` çevrilmez, çünkü bir PDF belgesidir ve etiketleri, dipnotları Türkçedir.
+
 **`listing_description` sınırı nerede ayarlanır:** portaller farklı limit koyar (yaygın olarak 750 / 1000 / 2000). Varsayılan `agents.default_description_limit`, üretim ekranında ilan bazında override edilebilir. Sınır prompt'a yazılır **ve** üretim sonrası kodda kontrol edilir; aşan çıktı yeniden üretilir, kırpılmaz (üst sınır 3 deneme, sonra hata).
 
 **Modele verilen sınır, portalın sınırı değildir.** Portal yayımlanan alanı sayar; ifşa bloğu (K7) ve varsa sanal döşeme satırı (K6) da o alanda yayımlanır. Dolayısıyla modele verilen bütçe `limit − (ek metnin uzunluğu)` olur — `bodyCharacterBudget()`. Modelden tam sınır kadar isteyip üstüne ek yapmak her seferinde sınırı aşar. İfşa bloğu alanı yiyip 200 karakterin altına düşürüyorsa üretim hiç başlamaz ve kullanıcıya sebebi söylenir.
 
 **`viewing_invite` neden bu adı taşıyor:** "open house" ABD/Kanada/Avustralya kalıbı; İngiltere ve Avrupa'nın çoğunda karşılığı "viewing". Tek bir çıktı tipi ikisini de karşılar, metin ülkeye göre uygun terimi seçer.
+
+### 7.2.1 İngilizce çıktı (A16.13)
+
+Yedi metin çıktısının her biri, **kabul edilmiş Türkçe sürümünden** İngilizceye çevrilebilir. Ayrı bir çıktı tipi değil, aynı tipin `language = 'en'` satırı.
+
+Zincir §6.1'in aynısı, iki farkla:
+
+```
+çevir (sonnet-5, translate.md)
+  ├─ sayı karşılaştırması (modelsiz, lib/text/numbers.ts)  ┐ paralel
+  └─ standart denetimi + çeviri eki (sonnet-5)             ┘
+  → bulgu varsa onarım (repair.md, İngilizce talimatıyla), en çok 2 tur
+```
+
+1. **`verify.ts` koşmaz.** Türkçe okur — çıkarıcısı, ek toleransı, sayı okuması. İngilizce düzyazıya doğrultulduğunda her cümleyi desteksiz sayardı. Yerine geçen şey daha dar ve daha güçlü: kaynak zaten ilana karşı doğrulandı, o yüzden İngilizcenin yanlış olmasının tek yeni yolu **kaynakta olmayanı söylemek**. Denetçiye iki metin birden verilir (`translation-review.md`, kendi parmak iziyle) ve `unverified_claim` ilana değil **kaynağa** karşı ölçülür.
+2. **Eksiltme bulgu değildir.** Çeviri bir ayrıntıyı atlarsa `info` yazılır ve onarım tetiklenmez: eksik bir cümle alıcıyı yanıltmaz, uydurulmuş bir cümle yanıltır.
+
+**Sayılar modelsiz karşılaştırılır.** Çeviride mükemmel okunan tek hata türü yanlış sayıdır — "a living room of 45 m²" kusursuz İngilizcedir ve 45'i kimse yazmamıştır. `numberDrift()` iki metnin sayı çoklu kümesini çıkarır (rakam, yazıyla, `3+1`, binlik ayracı iki yönde de), eklenen her sayı `block`'tur. Her onarım turunda yeniden koşar: bulguyu silerken sayı uyduran bir onarım tam olarak budur.
+
+**Birim çevrilmez.** 120 m² İngilizce metinde de 120 m²'dir; emlakçının biriminde biçimlenmiş sayı zaten `promptFacts`'ten geliyor ve çeviriye sq ft hesabı yaptırmak §5'in kanonik kuralını modele devretmek olurdu.
+
+**K6 ve K7 İngilizcede.** Sanal döşeme satırının İngilizce bir eşi var (`VIRTUALLY_STAGED_NOTICE_EN`) ve kodda sabit: modelin paraphrase ettiği standart bir uyarı artık standart değildir. İfşa bloğu **çevrilmez** — ticaret unvanı ve yetki belgesi numarası emlakçının girdiği hâliyle basılır, çevrilmiş bir lisans numarası yanlış lisans numarasıdır.
+
+**İngilizce metin düzenlenemez.** Düzenlenirse karşı denetlendiği Türkçenin bir karşılığı olmaktan çıkar. Değiştirmenin yolu Türkçeyi değiştirip yeniden çevirmek. Aynı sebeple broşür, public sayfa ve pano sayımı Türkçeye sabitlenmiştir.
+
+**Şablon modunun İngilizcesi yok.** Anahtarsız kural tabanlı bir İngilizce yazıcı, hiç kaydedilmeyen bir önizleme için bakımı yapılacak ikinci bir yazıcı demekti (K11).
 
 ### 7.3 K2 doğrulaması — kod düzeyinde
 
@@ -711,7 +753,9 @@ Bunlar v1'de **yok**. Talep gelirse "kapsam dışı, §10" de ve yapma:
 - AI ile fotoğraf düzenleme / sanal döşeme (K1)
 - **Ülkeye özgü hukuki kural setleri ve hukuki uygunluk denetimi** (K3) — tek evrensel yazım standardı var, hukuk denetimi yok
 - **Hukuki tavsiye, sözleşme metni, ifşa yükümlülüğü danışmanlığı**
-- **Çok dilli çıktı / i18n katmanı** — ürün ve çıktılar yalnız Türkçe (A16.11). İngilizce sürümü geri getirmek yeni bir madde açmayı gerektirir
+- **i18n katmanı / çok dilli arayüz** — arayüz yalnız Türkçe (A16.11). İngilizce çıktı bunun istisnası değil: ayrı bir çıktı, ayrı bir buton, aynı Türkçe arayüzün içinde (A16.13)
+- **İngilizceyi sıfırdan üretmek** — İngilizce yalnız kabul edilmiş Türkçe metinden çevrilir. Native üretim, İngilizce bir doğrulayıcı ve İngilizce bir altın set demek (A16.13)
+- **Üçüncü bir dil** — iki dil bir çeviri geçişi, üç dil bir dil matrisi. Yeni bir madde açmayı gerektirir
 - **Türkiye'ye özgü şema varsayımları** — "nasılsa hepsi TRY / hepsi m² / hepsi TR" diye kanonik kuralları gevşetmek (§1, §5)
 - **Takım içi ilan paylaşımı / ortak marka kiti** — `team` planı v1'de yalnız koltuk faturalamasıdır (§5)
 - Sosyal medyaya doğrudan yayın (OAuth, platform onayı — ayrı proje)
@@ -807,6 +851,19 @@ Faz 6 ürünü Türkçeleştirdi ama şemaya dokunmadı; bu faz şemanın eksikl
 - [x] **K7 Türkiye şablonu** — `lib/disclosures/templates/tr.ts`: ticaret unvanı (zorunlu), yetki belgesi no, MERSİS no, iletişim. Yetki belgesi **isteğe bağlı**; zorunlu kılmak, ürünün kimin yayımlayabileceğine karar vermesi olurdu — K3'ün tam olarak uzak durduğu yargı
 - [ ] **Tapu durumu** — bilerek yapılmadı. `feature_catalog.category` yalnız interior/exterior/systems/community kabul ediyor ve tapu bunların hiçbiri değil; "İç mekân" altına koymak kategorilerin anlamsız olduğunu öğretirdi. Kendi kategorisini ister, o da ayrı bir karar
 - [ ] **Aidatlı canlı koşu** — yeni alanların gerçek model çağrısıyla metne nasıl girdiği ölçülmedi (Faz 6'nın son maddesiyle aynı kapıda bekliyor)
+
+---
+
+### Faz 8 — İngilizce çıktı (A16.13, 2026-12-08)
+
+- [x] **Şema (0024, 0025)** — `assets.language` (not null, varsayılan `'tr'`, unique artık dili de kapsıyor), `standards_reviews.language` (nullable: eski satırlar bilmiyordu), `record_standards_review` 10. argümanı öğrendi. Geri doldurma tarihe bakar: 2026-11-17'den (A16.11) önce yazılmış satırlar `'en'`, çünkü ürün o gün İngilizceydi — canlıda 37 `en` / 26 `tr`. Review satırlarının 87'si `null`: sütun yokken yazıldılar ve `'tr'` yazmak bir tahmini kanıt diye saklamak olurdu (K4)
+- [x] **Sayı katmanı** — `lib/text/numbers.ts`: binlik ayracı iki yönde (5.000.000 / 5,000,000), yazıyla sayılar, `3+1`, ve `numberDrift()` çoklu küme farkı. Modelsiz, çünkü yanlış sayı kusursuz düzyazı içinde saklanır
+- [x] **Çeviri geçişi** — `lib/ai/translate.ts` + `prompts/translate.md`. Ek ekleme, ek düşürme, sayıya dokunma, yer adlarını çevirme, ayrıştırıcı anahtarlarını (`SHOT:`/`SAY:`/`SUBJECT:`…) aynen bırak. Türkiye'ye özgü terimler eşlendi: aidat → monthly service charge, dubleks → duplex (tek seferlik parantez)
+- [x] **Çeviri denetimi** — `prompts/translation-review.md`, `standard.md`'nin üstüne eklenen ikinci bir sabit önek (kendi parmak izi, `STANDARD_VERSION` değişmedi: standart değişmedi, uygulanma bağlamı değişti). `unverified_claim` kaynağa karşı ölçülür; diğer kategoriler İngilizce metne doğrudan uygulanır
+- [x] **Zincir** — `translateAsset` / `translateAssets`. Tur sayacı 0'dan başlar (başka dilde başka metin), her tur kendi review'ını `language = 'en'` ile yazar, K11 aynen geçerli
+- [x] **Arayüz** — ilan sayfasında ayrı bir "İngilizce çıktılar" bölümü, "İngilizce de yaz" düğmesi ve tip başına "Bunu çevir". Salt okunur: düzenleme Türkçe tarafta
+- [ ] **Canlı koşu** — gerçek bir ilanla yedi çıktının çevirisi ölçülmedi; Faz 6'nın son maddesiyle aynı kapıda (anahtar)
+- [ ] **İngilizce altın set** — çeviri için ayrı vakalar yok. Türkçe set standardı ölçüyor, çeviri geçişini ölçmüyor: eklenen sayı, eklenen özellik, İngilizce emlakçı klişeleri ("sought-after", "boasts") kendi vakalarını hak ediyor
 
 ---
 
@@ -922,6 +979,7 @@ Kayıt olarak duruyor; bir daha tartışılmaz, değişmesi gerekirse yeni bir m
 | A16.10 | **Davet, profil oluşturulurken harcanır**, kayıtta değil: kod kayıt metadata'sında taşınır, `agents` INSERT tetikleyicisi atomik harcar (0018). Kayıt Supabase'in herkese açık uç noktası olduğu için sunucu eylemindeki kontrol kapı değildi | §5, 0018 |
 | A16.7 | `server-only` eklendi. K9 artık build zamanında zorlanıyor — client component'ten import build'i patlatıyor, test edildi | §15 |
 | A16.12 | **Fiyatlandırma TRY** (Gökhan, 2026-12-08). A16.5'in tek-USD kuralı, ürün İngilizceyken alınmıştı; pazar Türkiye olunca alıcı düşündüğü para birimini görmeli. Planlar: Solo ₺990/ay, **Ofis** ₺2.490/ay (3 koltuk) — "team" kelimesi arayüzde "Ofis" oldu, Türk emlak ofisinin kendi adı budur; kodda `team` kalır. **Şema değişmez:** `subscriptions` zaten para birimi saklamıyor, satıcı Paddle ve faturayı o keser. Sayfadaki rakam yalnız gösterimdir; Paddle fiyatıyla birlikte değiştirilir, yoksa sayfa ile ödeme ekranı çelişir. §5'in kanonik kuralları (ISO 4217, minor unit) **ilan fiyatları için aynen durur** — bu karar yalnız aboneliği ilgilendirir | §5, Faz 3, `app/page.tsx` |
+| A16.13 | **İngilizce çıktı eklendi, çeviriyle** (Gökhan, 2026-12-08). Türkiye'deki Türkçe okumayan alıcı ve kiracılara ulaşmak için. **Native üretim değil, çeviri:** Türkçe metin zaten iddia iddia doğrulanmış ve denetlenmiş, onu aşmayan bir İngilizce metin ikisini de devralır; sıfırdan üretim İngilizce bir doğrulayıcı, çıkarıcı ve altın set isterdi. **Arayüz Türkçe kalır** — A16.11 değişmedi, bu bir i18n katmanı değil bir çıktı. Türkçe tarafa dokunulmadı: her yeni parametrenin varsayılanı `'tr'`, broşür/public sayfa/pano Türkçeye sabitlendi | §1, §5, §7.2.1, §10, Faz 8 |
 | A16.11 | **Ürün Türkçeleşiyor, hedef pazar Türkiye** (Gökhan, 2026-11-17). Kapsam: arayüz + üretilen sekiz çıktı. **Tek dilli** — i18n katmanı yok, İngilizce sürüm `34d9c81`'de kalıyor. Kod, şema ve yorumlar İngilizce kalır; §5'in kanonik kuralları gevşetilmez. §6.2'nin standardı aynen durur ve Türk piyasa alışkanlığının tersine çalışır — bilinçli karar, gerekçesi §6.2'de | §1, §6.2, §6.3, §8, §10, §14, Faz 6 |
 
 <!-- BEGIN:nextjs-agent-rules -->

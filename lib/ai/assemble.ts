@@ -10,9 +10,14 @@ import { PROPERTY_TYPE_LABELS } from "@/lib/listings/form";
 
 import type { ListingContext, PromptFacts } from "./context";
 import type { Finding } from "./standards-schema";
-import { systemLines, withSystemLines } from "./system-lines";
+import {
+  systemLines,
+  withSystemLines,
+  type OutputLanguage,
+} from "./system-lines";
 
 export { systemLines, withSystemLines } from "./system-lines";
+export type { OutputLanguage } from "./system-lines";
 
 const SEPARATOR = "\n\n";
 
@@ -252,10 +257,14 @@ export function renderTranslationReviewInput(
  * produces a wrong licence number, and a staging notice a model paraphrased
  * would stop being a standard notice.
  */
-export function outputSuffix(context: ListingContext): string {
+export function outputSuffix(
+  context: ListingContext,
+  language: OutputLanguage = "tr",
+): string {
   return systemLines({
     disclosureBlock: context.disclosureBlock,
     anyVirtuallyStaged: context.photos.some((photo) => photo.isVirtuallyStaged),
+    language,
   });
 }
 
@@ -270,14 +279,16 @@ export function outputSuffix(context: ListingContext): string {
 export function bodyCharacterBudget(
   context: ListingContext,
   characterLimit: number,
+  language: OutputLanguage = "tr",
 ): number {
-  const suffix = outputSuffix(context);
+  const suffix = outputSuffix(context, language);
   return characterLimit - suffix.length - SEPARATOR.length;
 }
 
 export function assembleListingOutput(
   body: string,
   context: ListingContext,
+  language: OutputLanguage = "tr",
 ): string {
-  return withSystemLines(body, outputSuffix(context));
+  return withSystemLines(body, outputSuffix(context, language));
 }

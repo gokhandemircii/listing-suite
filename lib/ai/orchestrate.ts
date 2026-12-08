@@ -3,7 +3,11 @@ import "server-only";
 import type { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/types";
 
-import { assembleListingOutput, bodyCharacterBudget } from "./assemble";
+import {
+  assembleListingOutput,
+  bodyCharacterBudget,
+  type OutputLanguage,
+} from "./assemble";
 import type { ListingContext } from "./context";
 import { repairText } from "./repair";
 import { recordReview, reviewAgainstStandard } from "./standards";
@@ -13,6 +17,7 @@ import {
   type AssetType,
   type Finding,
 } from "./standards-schema";
+import { translateText, translationNumberFindings } from "./translate";
 import { verifyAgainstListing } from "./verify";
 import { mergeFindings } from "./verify-schema";
 
@@ -117,6 +122,7 @@ export async function produceAsset(input: ProduceInput): Promise<ProduceResult> 
       countryCode: context.address.countryCode,
       modelId: review.modelId,
       standardVersion: review.standardVersion,
+      language: "tr",
     });
 
     // No review, no output. There is no fallback here by design (K11).
@@ -219,6 +225,10 @@ export async function storeEditedAsset(
     countryCode: context.address.countryCode,
     modelId: review.modelId,
     standardVersion: review.standardVersion,
+    // Hand editing is a Turkish-side affair: the edit box sits on the Turkish
+    // text, and verifyAgainstListing above reads Turkish. An English rendering
+    // is re-made from the Turkish rather than edited in place.
+    language: "tr",
   });
 
   if (reviewId === null) {
@@ -260,21 +270,29 @@ async function storeAsset(input: {
   source: AssetSource;
   needsAttention: boolean;
   reviewId: string;
+  language?: OutputLanguage;
 }): Promise<string | null> {
+  const language: OutputLanguage = input.language ?? "tr";
   // Editing or regenerating adds a version rather than replacing one, so the
   // history of what was published stays readable.
   //
   // Read-then-insert races: two chains for the same output finishing together
   // (a double submit, two tabs) both read the same latest version and the
-  // second insert hits unique (listing_id, type, version). Without a retry that
-  // output — already paid for — was dropped and reported as failed. On a
-  // conflict, read again and take the next number.
+  // second insert hits unique (listing_id, type, language, version). Without a
+  // retry that output — already paid for — was dropped and reported as failed.
+  // On a conflict, read again and take the next number.
+  //
+  // Each language counts its own versions, which is what the unique constraint
+  // says. An English rendering is not a new version of the Turkish text; it is
+  // a different output of the same listing, and sharing a counter would make
+  // "version 4" mean nothing without also knowing the language.
   for (let attempt = 1; attempt <= MAX_STORE_ATTEMPTS; attempt++) {
     const { data: latest } = await input.supabase
       .from("assets")
       .select("version")
       .eq("listing_id", input.listingId)
       .eq("type", input.assetType)
+      .eq("language", language)
       .order("version", { ascending: false })
       .limit(1)
       .maybeSingle();
@@ -284,6 +302,7 @@ async function storeAsset(input: {
       .insert({
         listing_id: input.listingId,
         type: input.assetType,
+        language,
         version: (latest?.version ?? 0) + 1,
         content: input.content,
         source: input.source,
@@ -340,6 +359,166 @@ export async function produceAssets(
     return {
       assetType,
       result: { ok: false, message: "Bu çıktı üretilirken bir şeyler ters gitti." },
+    };
+  });
+}
+
+export type TranslateInput = {
+  supabase: ServerClient;
+  listingId: string;
+  assetType: AssetType;
+  context: ListingContext;
+  /** The published field's limit, including what the system appends. */
+  characterLimit: number;
+  /** The accepted Turkish body — already reviewed and verified. */
+  source: string;
+  toContent: (body: string) => Json;
+};
+
+/**
+ * Renders one accepted output in English, through the same gate.
+ *
+ *   translate → (numbers ‖ review-against-source) → clean? deliver : repair → …
+ *
+ * Two things differ from produceAsset, and only two.
+ *
+ * verifyAgainstListing does not run. It reads Turkish — its extractor, its
+ * suffix tolerance, its number words — and pointing it at English prose would
+ * report every sentence as unsupported. What replaces it is narrower and
+ * stronger: the Turkish source was already checked claim by claim against the
+ * listing, so the only new way for the English to be wrong is to say
+ * something the source did not. The reviewer is handed both texts and judges
+ * exactly that (section 6.2's categories are unchanged), and the figures are
+ * compared with no model at all.
+ *
+ * The round counter starts at 0 again. These are reviews of a different text
+ * in a different language, and standards_reviews.language is what tells them
+ * apart; continuing the Turkish text's numbering would claim the English is a
+ * later state of it.
+ */
+export async function translateAsset(
+  input: TranslateInput,
+): Promise<ProduceResult> {
+  const {
+    supabase,
+    listingId,
+    assetType,
+    context,
+    characterLimit,
+    source,
+    toContent,
+  } = input;
+
+  const budget = bodyCharacterBudget(context, characterLimit, "en");
+
+  const translation = await translateText(
+    source,
+    context,
+    assetType,
+    budget,
+  );
+  if (!translation.ok) return { ok: false, message: translation.message };
+
+  let body = translation.text;
+
+  for (let round = 0; round <= MAX_REPAIR_ROUNDS; round++) {
+    const review = await reviewAgainstStandard(body, context, source);
+    if (!review.ok) return { ok: false, message: review.message };
+
+    // Re-run per round rather than carrying the first result forward: a
+    // repair rewrites sentences, and a repair that invents a figure while
+    // removing a finding is exactly the failure this catches.
+    const numbers = translationNumberFindings(source, body);
+
+    const findings: Finding[] = mergeFindings(review.outcome.findings, numbers);
+
+    const reviewId = await recordReview(supabase, {
+      listingId,
+      assetType,
+      round,
+      inputText: body,
+      outcome: {
+        status: findings.length === 0 ? "clean" : "issues",
+        findings,
+        discarded: review.outcome.discarded,
+      },
+      countryCode: context.address.countryCode,
+      modelId: review.modelId,
+      standardVersion: review.standardVersion,
+      language: "en",
+    });
+
+    // No review, no output — the English side is not exempt (K11).
+    if (reviewId === null) {
+      return { ok: false, message: "Bu çıktının denetim kaydı yazılamadı." };
+    }
+
+    const decision = decideRound(round, findings);
+
+    if (decision.action === "repair") {
+      const repaired = await repairText(body, findings, context, budget, "en");
+      if (!repaired.ok) return { ok: false, message: repaired.message };
+      body = repaired.text;
+      continue;
+    }
+
+    const needsAttention =
+      decision.action === "deliver" ? decision.needsAttention : false;
+
+    const stored = await storeAsset({
+      supabase,
+      listingId,
+      assetType,
+      content: toContent(body),
+      source: round === 0 ? "generated" : "repaired",
+      needsAttention,
+      reviewId,
+      language: "en",
+    });
+
+    if (stored === null) {
+      return { ok: false, message: "Bu çıktı kaydedilemedi. Tekrar deneyin." };
+    }
+
+    return {
+      ok: true,
+      assetId: stored,
+      body,
+      output: assembleListingOutput(body, context, "en"),
+      source: round === 0 ? "generated" : "repaired",
+      needsAttention,
+      repairRounds: round,
+    };
+  }
+
+  return { ok: false, message: "Bu çıktının denetimi tamamlanamadı." };
+}
+
+/**
+ * The English half of section 7.5's one button: the accepted Turkish outputs
+ * go out together, isolated from each other the same way.
+ */
+export async function translateAssets(
+  inputs: readonly TranslateInput[],
+): Promise<FanOutResult[]> {
+  const settled = await Promise.allSettled(
+    inputs.map((input) => translateAsset(input)),
+  );
+
+  return settled.map((entry, index) => {
+    const assetType = inputs[index]?.assetType as AssetType;
+
+    if (entry.status === "fulfilled") {
+      return { assetType, result: entry.value };
+    }
+
+    console.error(`[ai] ${assetType} translation threw: ${String(entry.reason)}`);
+    return {
+      assetType,
+      result: {
+        ok: false,
+        message: "Bu çıktı İngilizceye çevrilirken bir şeyler ters gitti.",
+      },
     };
   });
 }

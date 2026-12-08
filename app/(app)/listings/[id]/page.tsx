@@ -16,6 +16,7 @@ import {
   toFormValues,
 } from "../queries";
 import { DeleteListing } from "./delete-listing";
+import { EnglishOutputs } from "./english-outputs";
 import { FlyerLinks } from "./flyer-links";
 import { Outputs } from "./outputs";
 import { PhotoSets } from "./photo-sets";
@@ -60,10 +61,17 @@ export default async function ListingPage({
   const unitPreference: UnitPreference =
     agent.unit_preference === "imperial" ? "imperial" : "metric";
 
-  const [selectedFeatures, photos, savedOutputs, { data: disclosure }] = await Promise.all([
+  const [
+    selectedFeatures,
+    photos,
+    savedOutputs,
+    englishOutputs,
+    { data: disclosure },
+  ] = await Promise.all([
     loadSelectedFeatures(supabase, listing.id),
     loadListingPhotos(supabase, listing.id),
-    loadLatestOutputs(supabase, listing.id),
+    loadLatestOutputs(supabase, listing.id, "tr"),
+    loadLatestOutputs(supabase, listing.id, "en"),
     supabase
       .from("agent_disclosures")
       .select("rendered_block")
@@ -77,6 +85,15 @@ export default async function ListingPage({
   const suffix = systemLines({
     disclosureBlock: disclosure?.rendered_block ?? "",
     anyVirtuallyStaged: photos.some((photo) => photo.isVirtuallyStaged),
+  });
+
+  // The same two lines under an English rendering. Only the staging notice
+  // changes language; the disclosure block is printed as the agent entered
+  // it, because a trade name and a licence number are not translated (K7).
+  const englishSuffix = systemLines({
+    disclosureBlock: disclosure?.rendered_block ?? "",
+    anyVirtuallyStaged: photos.some((photo) => photo.isVirtuallyStaged),
+    language: "en",
   });
 
   return (
@@ -119,13 +136,22 @@ export default async function ListingPage({
       </div>
 
       <div className="mt-12 border-t border-black/10 pt-10 dark:border-white/15">
+        <EnglishOutputs
+          listingId={listing.id}
+          turkish={savedOutputs}
+          english={englishOutputs}
+          suffix={englishSuffix}
+        />
+      </div>
+
+      <div className="mt-12 border-t border-black/10 pt-10 dark:border-white/15">
         <FlyerLinks listingId={listing.id} />
       </div>
 
       <div className="mt-12 border-t border-black/10 pt-6 dark:border-white/15">
         <DeleteListing listingId={listing.id} address={listing.address_line} />
         <p className="mt-2 text-xs text-black/60 dark:text-white/50">
-          Removes the listing and everything generated from it.
+          İlanı ve ondan üretilen her şeyi siler.
         </p>
       </div>
     </main>

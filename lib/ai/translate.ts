@@ -86,7 +86,7 @@ export async function translateText(
     ok: true,
     text: translated,
     modelId: MODELS.generation,
-    findings: numberFindings(text, translated),
+    findings: translationNumberFindings(text, translated),
   };
 }
 
@@ -102,7 +102,10 @@ export async function translateText(
  * does not mislead a buyer the way an invention does, and `info` does not
  * trigger a repair round (section 6.1).
  */
-function numberFindings(source: string, translation: string): Finding[] {
+export function translationNumberFindings(
+  source: string,
+  translation: string,
+): Finding[] {
   const drift = numberDrift(source, translation, {
     sourceLanguage: "tr",
     translationLanguage: "en",
