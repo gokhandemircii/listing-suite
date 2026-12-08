@@ -3,6 +3,11 @@ import { redirect } from "next/navigation";
 
 import { OUTPUT_SPECS } from "@/lib/ai/outputs";
 import {
+  browseListings,
+  filtersAreActive,
+  parseBrowseFilters,
+} from "@/lib/listings/browse";
+import {
   LISTING_STATUSES,
   listingStatusLabel,
   PROPERTY_TYPE_LABELS,
@@ -14,6 +19,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatInteriorArea, type UnitPreference } from "@/lib/units/convert";
 
 import { loadDashboard, type ListingProgress } from "./dashboard-queries";
+import { ListingFilters } from "./listing-filters";
 
 export const metadata = { title: "İlanlar" };
 
@@ -50,7 +56,12 @@ function label<T extends string>(
   return (labels as Readonly<Record<string, string>>)[value] ?? value;
 }
 
-export default async function ListingsPage() {
+export default async function ListingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const filters = parseBrowseFilters(await searchParams);
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
   const userId = claims?.claims?.sub;
@@ -61,7 +72,7 @@ export default async function ListingsPage() {
     supabase
       .from("listings")
       .select(
-        "id, slug, address_line, locality, status, property_type, listing_kind, price_minor_units, currency_code, area_sqm, beds, baths",
+        "id, slug, address_line, locality, admin_area, portal_reference, status, property_type, listing_kind, price_minor_units, currency_code, area_sqm, beds, baths",
       )
       .order("updated_at", { ascending: false }),
   ]);
@@ -74,6 +85,12 @@ export default async function ListingsPage() {
     userId,
     rows.map((row) => row.id),
   );
+
+  /* The counts above the list are read from every listing, not the narrowed
+     view: a search is not a reason to stop saying that something elsewhere
+     needs an eye. */
+  const shown = browseListings(rows, filters);
+  const narrowed = filtersAreActive(filters);
 
   const unitPreference: UnitPreference =
     agent.unit_preference === "imperial" ? "imperial" : "metric";
@@ -120,6 +137,17 @@ export default async function ListingsPage() {
         </p>
       )}
 
+      {/* Offered once the list is long enough to be worth narrowing. Below
+          that it is four controls over three cards. */}
+      {rows.length > 4 && (
+        <ListingFilters
+          filters={filters}
+          active={narrowed}
+          shown={shown.length}
+          total={rows.length}
+        />
+      )}
+
       {rows.length === 0 ? (
         <div className="mt-10 border-t border-line pt-10">
           <p className="font-serif text-xl">Henüz bir ilanınız yok.</p>
@@ -132,8 +160,8 @@ export default async function ListingsPage() {
           </Link>
         </div>
       ) : (
-        <ul className="mt-10 flex flex-col gap-2.5">
-          {rows.map((listing) => {
+        <ul className="mt-8 flex flex-col gap-2.5">
+          {shown.map((listing) => {
             const progress = dashboard.progress[listing.id];
 
             return (
