@@ -4,7 +4,11 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { parseListingForm, type ListingFormInput } from "@/lib/listings/form";
+import {
+  isListingStatus,
+  parseListingForm,
+  type ListingFormInput,
+} from "@/lib/listings/form";
 import { readQualifierInputs, toQualifierKinds } from "@/lib/listings/qualifiers";
 import { buildListingSlug, randomSlugSuffix } from "@/lib/listings/slug";
 import { PHOTO_BUCKET } from "@/lib/photos/upload-limits";
@@ -324,11 +328,18 @@ export async function updateListing(
     return { error: "Bazı özellikler için değer girilmesi gerekiyor.", fieldErrors: features.errors };
   }
 
+  /* The status is not written here. It is a lifecycle action, not a field of
+     the description, and it has its own control on the listing page — if both
+     wrote it, an agent who marked a listing sold and then corrected a typo
+     would publish it again without being told. */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- dropped on purpose
+  const { status: _status, ...describedBy } = parsed.values;
+
   // The slug is not touched. A listing that has been shared keeps its address
   // even when the street name is corrected (A16.4).
   const { error } = await context.supabase
     .from("listings")
-    .update(parsed.values)
+    .update(describedBy)
     .eq("id", listingId);
 
   if (error) {
@@ -490,4 +501,40 @@ export async function duplicateListing(formData: FormData): Promise<void> {
 
   revalidatePath("/listings");
   redirect(`/listings/${listingId}`);
+}
+
+/**
+ * Moves a listing between draft, published, under offer and sold.
+ *
+ * Its own action, because marking a property sold used to mean re-submitting
+ * the whole edit form: every field re-validated, every feature re-written,
+ * and a failure anywhere else between the agent and the one word they wanted
+ * to change. The form no longer writes the status at all.
+ *
+ * What this changes is public. 'draft' hides the property page, 'active' is
+ * the only status search engines are allowed to index, and the other two put
+ * a band across the page (A16.4) — so the control says so rather than looking
+ * like a label.
+ */
+export async function setListingStatus(formData: FormData): Promise<void> {
+  const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub;
+  if (typeof userId !== "string") redirect("/login");
+
+  const listingId = String(formData.get("listingId") ?? "");
+  if (!z.uuid().safeParse(listingId).success) redirect("/listings");
+
+  const status = String(formData.get("status") ?? "");
+  if (!isListingStatus(status)) redirect(`/listings/${listingId}`);
+
+  // RLS narrows this to the caller's own rows; agent_id is belt and braces.
+  await supabase
+    .from("listings")
+    .update({ status })
+    .eq("id", listingId)
+    .eq("agent_id", userId);
+
+  revalidatePath("/listings");
+  revalidatePath(`/listings/${listingId}`);
 }

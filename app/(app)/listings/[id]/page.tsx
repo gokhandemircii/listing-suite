@@ -2,10 +2,6 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { COUNTRIES } from "@/lib/geo/countries";
-import {
-  listingStatusLabel,
-  type ListingStatus,
-} from "@/lib/listings/form";
 import { countryOptions, currencyOptions } from "@/lib/geo/display";
 import { CURRENCIES } from "@/lib/money/currencies";
 import { systemLines } from "@/lib/ai/system-lines";
@@ -16,6 +12,7 @@ import type { UnitPreference } from "@/lib/units/convert";
 import { duplicateListing } from "../actions";
 import { ListingForm } from "../listing-form";
 
+import { ListingStatusControl } from "./listing-status";
 import { ShareLink } from "./share-link";
 import {
   loadLatestOutputs,
@@ -144,21 +141,14 @@ export default async function ListingPage({
           <h1 className="ui-title">{listing.address_line}</h1>
           <p className="ui-sub mt-1.5">{listing.locality}</p>
         </div>
-        <div className="flex items-center gap-3">
-          <span
-            className={
-              listing.status === "active"
-                ? "ui-chip ui-chip-accent"
-                : "ui-chip"
-            }
-          >
-            {listingStatusLabel(
-              listing.status as ListingStatus,
-              listing.listing_kind === "rent" ? "rent" : "sale",
-            )}
-          </span>
+        <div className="flex flex-col items-start gap-2 sm:items-end">
+          <ListingStatusControl
+            listingId={listing.id}
+            status={listing.status}
+            kind={listing.listing_kind === "rent" ? "rent" : "sale"}
+          />
           {listing.status !== "draft" && (
-            <>
+            <div className="flex items-center gap-3">
               <a
                 href={`/p/${listing.slug}`}
                 className="ui-link text-[13px] text-ink-muted"
@@ -166,7 +156,7 @@ export default async function ListingPage({
                 Mülk sayfası
               </a>
               <ShareLink slug={listing.slug} />
-            </>
+            </div>
           )}
         </div>
       </div>

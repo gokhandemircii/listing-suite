@@ -176,7 +176,7 @@ function isPropertyType(value: string): value is PropertyType {
   return (PROPERTY_TYPES as readonly string[]).includes(value);
 }
 
-function isListingStatus(value: string): value is ListingStatus {
+export function isListingStatus(value: string): value is ListingStatus {
   return (LISTING_STATUSES as readonly string[]).includes(value);
 }
 

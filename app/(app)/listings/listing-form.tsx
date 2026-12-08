@@ -17,8 +17,6 @@ import {
   type ListingKind,
   LISTING_KIND_LABELS,
   LISTING_KINDS,
-  LISTING_STATUSES,
-  listingStatusLabel,
   LOT_UNIT_LABELS,
   LOT_UNITS,
   MAX_LENGTHS,
@@ -506,22 +504,9 @@ export function ListingForm({
           />
         </Field>
 
-        {mode === "edit" && (
-          <Field label="Durum" name="status" error={error("status")}>
-            <select
-              id="status"
-              name="status"
-              defaultValue={initial.status}
-              className={`${fieldClass} sm:w-64`}
-            >
-              {LISTING_STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {listingStatusLabel(status, listingKind)}
-                </option>
-              ))}
-            </select>
-          </Field>
-        )}
+        {/* The status lives in the page header, not here. It is a lifecycle
+            action rather than a field of the description, and two writers on
+            one page meant correcting a typo could republish a sold listing. */}
       </fieldset>
 
       <fieldset className={sectionClass}>
