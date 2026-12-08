@@ -290,3 +290,38 @@ export async function deletePhoto(formData: FormData): Promise<void> {
 
   revalidatePath(`/listings/${listingId}`);
 }
+
+/**
+ * Renames a stored photograph's room.
+ *
+ * The label was asked for once, at upload, and then frozen. An agent who
+ * uploads twenty-five photographs in one go rarely labels them all, and
+ * nothing afterwards could add one — which matters because the label is the
+ * only thing the reel script's shot list has to go on, and a mislabelled room
+ * sends the model to the wrong part of the flat.
+ *
+ * K1 and K6 are untouched: this writes one text column and no pixel, and the
+ * staging answer is a different column that nothing here can reach.
+ */
+export async function setRoomLabel(formData: FormData): Promise<void> {
+  const current = await session();
+  if (!current) return;
+
+  const listingId = String(formData.get("listingId") ?? "");
+  const photoId = String(formData.get("photoId") ?? "");
+  if (listingId === "" || photoId === "") return;
+
+  // Empty clears it rather than storing a blank: an unlabelled photograph and
+  // one labelled "" must read the same way to the writers (K2).
+  const label = String(formData.get("roomLabel") ?? "")
+    .trim()
+    .slice(0, 60);
+
+  await current.supabase
+    .from("listing_photos")
+    .update({ room_label: label === "" ? null : label })
+    .eq("id", photoId)
+    .eq("listing_id", listingId);
+
+  revalidatePath(`/listings/${listingId}`);
+}

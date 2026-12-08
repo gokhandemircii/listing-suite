@@ -19,6 +19,7 @@ import {
   movePhoto,
   saveListingPhoto,
   setFrontExterior,
+  setRoomLabel,
 } from "./photo-actions";
 
 type Pending = {
@@ -268,11 +269,32 @@ export function Photos({
                 )}
               </div>
 
-              {photo.roomLabel && (
-                <span className="truncate text-xs text-ink-muted">
-                  {photo.roomLabel}
-                </span>
-              )}
+              {/* Editable, because the label was asked for once at upload
+                  and twenty-five photographs rarely all get one — and it is
+                  the only thing the shot list has to go on. */}
+              <PhotoAction
+                action={setRoomLabel}
+                listingId={listingId}
+                photoId={photo.id}
+              >
+                <div className="flex items-center gap-1">
+                  <label className="sr-only" htmlFor={`room-${photo.id}`}>
+                    Oda adı
+                  </label>
+                  <input
+                    id={`room-${photo.id}`}
+                    name="roomLabel"
+                    type="text"
+                    maxLength={60}
+                    defaultValue={photo.roomLabel ?? ""}
+                    placeholder="Oda adı"
+                    className="ui-field h-7 min-w-0 flex-1 py-0 text-xs"
+                  />
+                  <button type="submit" className={iconButtonClass}>
+                    Kaydet
+                  </button>
+                </div>
+              </PhotoAction>
 
               <div className="flex flex-wrap items-center gap-1">
                 <PhotoAction action={movePhoto} listingId={listingId} photoId={photo.id}>
