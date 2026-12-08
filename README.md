@@ -7,7 +7,8 @@ doğrulaması (modelsiz, deterministik) ve yazım standardı denetimi.
 İstanbul Arel Üniversitesi, Bilgisayar Mühendisliği Bölümü — Özel Proje dersi final projesi.
 Gökhan Demirci · Arda Yiğitaslan (230309013).
 
-Bu depo, final raporunun (`ogrencino.pdf`) Bölüm IX'unda anlatılan sistemin kaynak kodudur.
+Bu depo, final raporunun (`ogrencino.pdf`) Bölüm IX'unda anlatılan sistemin kaynak kodudur:
+<https://github.com/gokhandemircii/listing-suite>
 
 ## Gereksinimler
 
