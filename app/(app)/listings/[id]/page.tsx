@@ -15,6 +15,8 @@ import type { UnitPreference } from "@/lib/units/convert";
 
 import { duplicateListing } from "../actions";
 import { ListingForm } from "../listing-form";
+
+import { ShareLink } from "./share-link";
 import {
   loadLatestOutputs,
   loadOutputHistory,
@@ -156,12 +158,15 @@ export default async function ListingPage({
             )}
           </span>
           {listing.status !== "draft" && (
-            <a
-              href={`/p/${listing.slug}`}
-              className="ui-link text-[13px] text-ink-muted"
-            >
-              Mülk sayfası
-            </a>
+            <>
+              <a
+                href={`/p/${listing.slug}`}
+                className="ui-link text-[13px] text-ink-muted"
+              >
+                Mülk sayfası
+              </a>
+              <ShareLink slug={listing.slug} />
+            </>
           )}
         </div>
       </div>

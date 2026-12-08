@@ -917,6 +917,23 @@ Beş kiralık vakanın beşi de ilk koşuda doğru okundu — evcil hayvan şart
 
 ---
 
+### Faz 10 — Derinlik ve kolaylıklar (2026-12-08)
+
+Rakip taraması yeni bir çıktı tipi göstermedi; eksik olan, var olan şeylere **ulaşılamamasıydı**. Bu fazın maddelerinin yarısı yeni özellik değil, yazılmış ama hiçbir ekranın okumadığı veriyi ya da erişilemeyen bir sütunu açıyor.
+
+- [x] **İlan arama / filtre / sıralama** — `lib/listings/browse.ts`, 5 ilandan sonra görünür. Arama diakritiği katlar (`foldTr`), kartta okunan etiketleri ve portal referansını tarar, her kelimeyi ister. Filtre SQL'de değil: sayfa zaten her satırı okuyor (`loadDashboard`), WHERE bir gidiş dönüş kazandırmazdı ve SQL diakritiği bir collation kararı almadan katlayamaz
+- [x] **Özellik kataloğunda arama** — 118 özellik dört kapalı grubun arkasındaydı. Arama **hiçbir checkbox'ı unmount etmez** (gizli checkbox gönderilir, unmount edilen kaydedilmiş özelliği sessizce düşürürdü) ve işaretli özellik ne yazılırsa yazılsın ekranda kalır
+- [x] **Çıktı sürüm geçmişi** — `assets` ilk günden beri her sürümü tutuyordu (§5) ve hiçbir şey okumuyordu; düzenleyici "Kaydetmek önceki sürümü silmez" diye yazıyordu bile. Kart başına kapalı bir panel. **Dönmek undo değil:** metin aynı düzenleme yolundan geçer, yeni denetim koşar, yeni sürüm olarak düşer (K11) — bir üretim harcar ve düğme bunu söyler
+- [x] **Hepsini kopyala / dosya olarak indir** — `lib/ai/bundle.ts`, Türkçe ve İngilizce bölümlerde aynı üreticiden. Her gövde K6/K7 satırlarını taşır; bloğu düşüren bir paket, emlakçının onsuz yapıştırdığı tek metin olurdu. İndirilen dosya BOM'lu: eski Windows araçları düz `.txt`'yi sistem kod sayfasıyla okuyor
+- [x] **İlan bazında metin uzunluğu (0028)** — `listings.description_limit`, nullable. §7.2 bunu ilk migration'dan beri vaat ediyordu ve hiçbir ekran yapamıyordu. Null = hesabı takip et, **varsayılanın kopyası değil**: kopya yazsaydık "kendi uzunluğu var" ile "hesabı takip ediyor" ayırt edilemezdi. Tek çözüm noktası `descriptionLimitFor`
+- [x] **Kalan kota göstergesi (A16.9)** — sınır her model çağrısından önce zorlanıyordu ve hiçbir yerde görünmüyordu; emlakçı onu ilk kez bir ret olarak duyuyordu. İki tam setin altına düşünce söylenir. Yanında iki hata kapandı: **kota mesajları İngilizceydi** (A16.11) ve A16.9'un "70 (10 tam set)" ifadesi Faz 9'da WhatsApp eklenince çelişmişti — sınır artık `TEXT_OUTPUT_TYPES.length × 10` olarak türetiliyor
+- [x] **Kiralıkta "/ ay"** — broşür ve public sayfa söylüyordu, emlakçının kendi listesi söylemiyordu: satılıkların arasında "₺45.000" çok ucuz bir daire gibi okunuyordu. `formatListingPrice` tek yerde
+- [x] **Profil ayarları** — beş sütun (ad, telefon, ülke, para birimi, birim) onboarding'de bir kez yazılıyor ve donuyordu, çünkü hiçbir ekran onlara ulaşamıyordu. **Telefon canını yakan:** broşürde, mülk sayfasında ve metinlerde basılıyor. Zod şeması `lib/agents/profile.ts`'e taşındı, iki yazıcı aynı şemayı kullanıyor. Kayıtlı hiçbir şey yeniden yazılmaz (§5)
+- [x] **Mülk sayfası bağlantısını kopyala** — sayfa bir tık ötedeydi, bağlantısı değildi. Origin tarayıcıdan okunur: bağlantı ancak emlakçının gerçekten baktığı adres olursa işe yarar
+- [ ] **Canlı koşu** — bu fazda hiçbir madde model çağırmıyor; §9'un altın seti hâlâ kredi bekliyor (Faz 9'un son maddesi)
+
+---
+
 ## 12. Yayın öncesi kontrol listesi
 
 Genel duyurudan önce hepsi tamamlanmalı:
