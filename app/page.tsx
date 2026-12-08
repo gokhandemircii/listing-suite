@@ -69,6 +69,89 @@ const LIMITS = [
   },
 ];
 
+/**
+ * Shown prices. One currency, USD, by decision A16.5 — regional pricing waits
+ * for beta data, and TRY pricing is deliberately out of phase 6's scope.
+ *
+ * These are display only. What is actually charged is whatever the Paddle
+ * price the env vars point at says, because Paddle is the merchant of record
+ * and it invoices in the agent's own country. Change a figure here and the
+ * Paddle price with it, or the page and the checkout disagree.
+ */
+const PLANS = [
+  {
+    name: "Solo",
+    price: "$29",
+    cadence: "/ ay",
+    blurb: "Tek emlakçı. Kendi ilanları, kendi marka kiti.",
+    features: [
+      "Sınırsız ilan",
+      "Günde 10 tam set (80 çıktı)",
+      "İki foto seti ve PDF broşür",
+      "Tek-mülk sayfası",
+    ],
+    featured: true,
+  },
+  {
+    name: "Takım",
+    price: "$79",
+    cadence: "/ ay",
+    blurb: "Üç koltuk. Her emlakçı kendi hesabıyla çalışır, fatura tek.",
+    features: [
+      "Solo'daki her şey",
+      "3 koltuk",
+      "Tek fatura, tek abonelik",
+      "Koltuk ekleme talep üzerine",
+    ],
+    featured: false,
+  },
+];
+
+const STEPS = [
+  {
+    index: "01",
+    title: "İlanı girin",
+    body: "Adres, oda, alan, fiyat ve özellikler. Özellikler serbest metin değil, tanımlı bir listeden seçilir — metnin uydurmamasını sağlayan şey budur.",
+  },
+  {
+    index: "02",
+    title: "Fotoğrafları yükleyin",
+    body: "Ön cepheyi işaretlersiniz ve üçüncü tarafça sanal döşenmiş fotoğraf varsa belirtirsiniz. Bu soru atlanamaz.",
+  },
+  {
+    index: "03",
+    title: "Tek tuşa basın",
+    body: "Sekiz çıktı birlikte üretilir. Biri hazır olduğunda beklemeden görünür; beğenmediğinizi düzenlersiniz, yeni sürüm olarak kaydedilir.",
+  },
+];
+
+const FAQ = [
+  {
+    q: "Metinleri yapay zekâ mı yazıyor?",
+    a: "Evet, ama fark orada değil — bugün bunu her araç yapıyor. Fark, metnin yalnızca sizin girdiğiniz bilgilerden yazılması ve bunun bir talimat değil, kod düzeyinde bir kısıt olması. Girmediğiniz bir özellik metinde geçemez.",
+  },
+  {
+    q: "Fotoğraflarıma ne oluyor?",
+    a: "Pikseline dokunulmuyor. Boyutlandırma, sıralama, format dönüştürme ve fotoğrafın etrafına çerçeve koymak dışında hiçbir işlem yapılmıyor. Sanal döşeme, nesne silme, gökyüzü değiştirme bu üründe yok ve eklenmeyecek.",
+  },
+  {
+    q: "Portal setine logo basılıyor mu?",
+    a: "Hayır. Portal setinde hiçbir bindirme yok — yüklediğiniz dosya bayt bayt aynı döner. Çoğu portal bunu zaten şart koşuyor. Logo, çerçeve ve fiyat yazısı yalnızca pazarlama setinde.",
+  },
+  {
+    q: "İlanımı silersem verilerim ne oluyor?",
+    a: "İlanla birlikte fotoğrafları, üretilmiş çıktıları ve kayıtları gider. Bu veritabanı düzeyinde zorlanıyor, bir temizlik işine bırakılmıyor.",
+  },
+  {
+    q: "Ödeme nasıl işliyor?",
+    a: "Satıcı Paddle'dır: faturayı o keser, satış vergisini bulunduğunuz ülkede o kaydeder ve öder. Kart bilgileriniz bize hiç gelmez. Aboneliği istediğiniz an Paddle üzerinden iptal edersiniz.",
+  },
+  {
+    q: "Çıktıları olduğu gibi yayımlayabilir miyim?",
+    a: "Çıktılar taslaktır. Yayımlamadan önce gözden geçirmek size aittir — bu bir hukuk ürünü değil, bir yazım aracıdır.",
+  },
+];
+
 const SERIF = '"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif';
 
 /** Small, letterspaced, uppercase — the template's labelling voice. */
@@ -95,8 +178,11 @@ export default function Home() {
           <a href="#nasil" className="transition-colors hover:text-[#f2efe9]">
             Nasıl
           </a>
-          <a href="#sinirlar" className="transition-colors hover:text-[#f2efe9]">
-            Sınırlar
+          <a href="#fiyat" className="transition-colors hover:text-[#f2efe9]">
+            Fiyat
+          </a>
+          <a href="#sorular" className="transition-colors hover:text-[#f2efe9]">
+            Sorular
           </a>
         </nav>
         <Link
@@ -166,8 +252,28 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Value points */}
+      {/* How it works */}
       <section id="nasil" className="mx-auto max-w-6xl px-6 py-20">
+        <Eyebrow>Nasıl çalışır</Eyebrow>
+        <div className="mt-10 grid gap-10 sm:grid-cols-3">
+          {STEPS.map((step) => (
+            <div key={step.index} className="border-t border-[#f2efe9]/12 pt-5">
+              <span className="text-[11px] tracking-widest text-[#e0813f] tabular-nums">
+                {step.index}
+              </span>
+              <h2 className="mt-2 text-xl" style={{ fontFamily: SERIF }}>
+                {step.title}
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-[#f2efe9]/60">
+                {step.body}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Value points */}
+      <section className="mx-auto max-w-6xl px-6 pb-20">
         <Eyebrow>Neden</Eyebrow>
         <div className="mt-10 grid gap-x-16 gap-y-12 sm:grid-cols-2">
           {VALUES.map((value) => (
@@ -208,6 +314,89 @@ export default function Home() {
                 <dt className="text-[15px] font-medium">{limit.title}</dt>
                 <dd className="mt-2 text-sm leading-relaxed text-[#f2efe9]/60">
                   {limit.body}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      {/* Pricing */}
+      <section id="fiyat" className="mx-auto max-w-6xl px-6 py-20">
+        <Eyebrow>Fiyatlandırma</Eyebrow>
+        <p
+          className="mt-6 max-w-2xl text-[clamp(1.5rem,3.2vw,2.25rem)] leading-tight"
+          style={{ fontFamily: SERIF }}
+        >
+          İki plan, gizli kalem yok.
+        </p>
+        <div className="mt-12 grid gap-6 lg:grid-cols-2">
+          {PLANS.map((plan) => (
+            <div
+              key={plan.name}
+              className={`rounded-2xl border p-8 ${
+                plan.featured
+                  ? "border-[#e0813f]/50 bg-[#e0813f]/[0.06]"
+                  : "border-[#f2efe9]/15"
+              }`}
+            >
+              <div className="flex items-baseline justify-between">
+                <h3 className="text-2xl" style={{ fontFamily: SERIF }}>
+                  {plan.name}
+                </h3>
+                <p className="text-right">
+                  <span className="text-3xl" style={{ fontFamily: SERIF }}>
+                    {plan.price}
+                  </span>
+                  <span className="ml-1 text-xs text-[#f2efe9]/50">
+                    {plan.cadence}
+                  </span>
+                </p>
+              </div>
+              <p className="mt-3 text-sm text-[#f2efe9]/60">{plan.blurb}</p>
+              <ul className="mt-6 space-y-2.5 text-sm">
+                {plan.features.map((feature) => (
+                  <li key={feature} className="flex gap-3">
+                    <span aria-hidden className="text-[#e0813f]">
+                      —
+                    </span>
+                    <span className="text-[#f2efe9]/80">{feature}</span>
+                  </li>
+                ))}
+              </ul>
+              <Link
+                href="/signup"
+                className={`mt-8 block rounded-full py-3 text-center text-[11px] font-semibold tracking-[0.18em] uppercase transition-opacity hover:opacity-90 ${
+                  plan.featured
+                    ? "bg-[#e0813f] text-[#0c0c0d]"
+                    : "border border-[#f2efe9]/25 text-[#f2efe9]"
+                }`}
+              >
+                Başla
+              </Link>
+            </div>
+          ))}
+        </div>
+        <p className="mt-6 max-w-2xl text-xs leading-relaxed text-[#f2efe9]/45">
+          Fiyatlar ABD doları üzerindendir. Satıcı Paddle’dır: faturayı o keser
+          ve satış vergisini bulunduğunuz ülkede o kaydeder. Günlük sınır adil
+          kullanım içindir ve 24 saat içinde yenilenir.
+        </p>
+      </section>
+
+      {/* FAQ */}
+      <section
+        id="sorular"
+        className="border-t border-[#f2efe9]/12 bg-[#f2efe9]/[0.03]"
+      >
+        <div className="mx-auto max-w-6xl px-6 py-20">
+          <Eyebrow>Sık sorulanlar</Eyebrow>
+          <dl className="mt-10 grid gap-x-16 gap-y-8 sm:grid-cols-2">
+            {FAQ.map((item) => (
+              <div key={item.q} className="border-t border-[#f2efe9]/12 pt-5">
+                <dt className="text-[15px] font-medium">{item.q}</dt>
+                <dd className="mt-2 text-sm leading-relaxed text-[#f2efe9]/60">
+                  {item.a}
                 </dd>
               </div>
             ))}
