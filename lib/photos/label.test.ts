@@ -84,6 +84,21 @@ describe("photoFileName", () => {
     expect(photoFileName("portal", 5, "居間")).toBe("portal-05.jpg");
   });
 
+  it("keeps the Turkish letters a room label is actually written with", () => {
+    // Regression: the old fold decomposed to NFD and stripped the combining
+    // marks, which does nothing for "ı" — a letter of its own, not an i with
+    // a dot. The next pass therefore turned every "ı" into a separator.
+    expect(photoFileName("portal", 2, "Oturma Odası")).toBe(
+      "portal-02-oturma-odasi.jpg",
+    );
+    expect(photoFileName("portal", 6, "Işıklı Oda")).toBe(
+      "portal-06-isikli-oda.jpg",
+    );
+    expect(photoFileName("marketing", 7, "Çatı Katı")).toBe(
+      "marketing-07-cati-kati.jpg",
+    );
+  });
+
   it("never produces a name with a separator at the ends", () => {
     for (const label of ["  ", "!!!", "-front-"]) {
       const name = photoFileName("portal", 1, label);

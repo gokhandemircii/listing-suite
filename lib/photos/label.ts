@@ -16,6 +16,8 @@
  * Pure module: geometry and markup only, no image library.
  */
 
+import { foldTr } from "@/lib/text/turkish";
+
 export const STAGED_LABEL_TEXT = "SANAL DÖŞEME";
 
 export type LabelGeometry = {
@@ -95,10 +97,11 @@ export function photoFileName(
   roomLabel: string | null,
 ): string {
   const index = String(position).padStart(2, "0");
-  const room = (roomLabel ?? "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  // foldTr, not NFD: "ı" is its own letter, not an i with something on top,
+  // so the decomposition pass left it in place and the next line turned it
+  // into a dash. "Oturma Odası" came out "oturma-odas" and "Işıklı Oda"
+  // came out "is-kl-oda" — the file names an agent sorts a folder by.
+  const room = foldTr(roomLabel ?? "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 

@@ -11,6 +11,7 @@ import { PHOTO_BUCKET } from "@/lib/photos/upload-limits";
 import { flyerContent, type FlyerTemplate } from "@/lib/render/flyer-data";
 import { DEFAULT_BRAND, renderFlyer, type FlyerBrand } from "@/lib/render/flyer";
 import { createClient } from "@/lib/supabase/server";
+import { foldTr } from "@/lib/text/turkish";
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -268,8 +269,11 @@ async function exportFlyer(
     return new Response("Broşür oluşturulamadı", { status: 500 });
   }
 
-  const slug = (content.addressLines[0] ?? "listing")
-    .toLowerCase()
+  // foldTr, because the address is Turkish: a plain toLowerCase() leaves
+  // ç, ğ, ı, ö, ş and ü standing, and the next line then replaces each of
+  // them with a dash. "Çayyolu" downloaded as "-ayyolu" and "Caferağa Mah."
+  // as "cafera-a-mah".
+  const slug = foldTr(content.addressLines[0] ?? "listing")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 
