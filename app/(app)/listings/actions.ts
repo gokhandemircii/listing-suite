@@ -118,14 +118,14 @@ function readFeatures(
     if (entry.value_type === "number") {
       const raw = String(formData.get(`feature_${entry.id}_number`) ?? "").trim();
       if (!/^\d+(\.\d+)?$/.test(raw)) {
-        errors[`feature_${entry.id}`] = `${entry.label} needs a number.`;
+        errors[`feature_${entry.id}`] = `${entry.label} için bir sayı girin.`;
         continue;
       }
       valueNumeric = Number(raw);
     } else if (entry.value_type === "enum") {
       const raw = String(formData.get(`feature_${entry.id}_option`) ?? "").trim();
       if (!entry.value_options?.includes(raw)) {
-        errors[`feature_${entry.id}`] = `Choose an option for ${entry.label}.`;
+        errors[`feature_${entry.id}`] = `${entry.label} için listedeki seçeneklerden birini seçin.`;
         continue;
       }
       valueOption = raw;
@@ -140,7 +140,7 @@ function readFeatures(
       toQualifierKinds(entry.qualifiers),
     );
     if (invalid.length > 0) {
-      errors[`feature_${entry.id}`] = `Choose a listed option for ${entry.label}.`;
+      errors[`feature_${entry.id}`] = `${entry.label} için listedeki seçeneklerden birini seçin.`;
       continue;
     }
 
