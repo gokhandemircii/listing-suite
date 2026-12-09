@@ -34,8 +34,8 @@ const OUTPUTS = [
 const VALUES = [
   {
     index: "01",
-    title: "Bir kez girin, sekizini birden alın",
-    body: "İlanın bilgilerini tek bir formda girersiniz. Portal metninden sosyal medya başlığına, PDF broşürden tek-mülk sayfasına kadar sekiz çıktı aynı bilgiden üretilir.",
+    title: "Bir kez girin, dokuzunu birden alın",
+    body: "İlanın bilgilerini tek bir formda girersiniz. Portal metninden sosyal medya başlığına, PDF broşürden tek-mülk sayfasına kadar dokuz çıktı aynı bilgiden üretilir.",
   },
   {
     index: "02",
@@ -88,7 +88,7 @@ const PLANS = [
     blurb: "Tek emlakçı. Kendi ilanları, kendi marka kiti.",
     features: [
       "Sınırsız ilan",
-      "Günde 10 tam set (80 çıktı)",
+      "Günde 10 tam set (80 metin çıktısı)",
       "İki foto seti ve PDF broşür",
       "Tek-mülk sayfası",
     ],
@@ -123,7 +123,7 @@ const STEPS = [
   {
     index: "03",
     title: "Tek tuşa basın",
-    body: "Sekiz çıktı birlikte üretilir. Biri hazır olduğunda beklemeden görünür; beğenmediğinizi düzenlersiniz, yeni sürüm olarak kaydedilir.",
+    body: "Sekiz metin çıktısı birlikte üretilir; broşür onlardan dizilir. Biri hazır olduğunda beklemeden görünür; beğenmediğinizi düzenlersiniz, yeni sürüm olarak kaydedilir.",
   },
 ];
 
@@ -219,7 +219,7 @@ export default function Home() {
         <div className="mt-10 grid gap-10 border-t border-[#f2efe9]/15 pt-8 sm:grid-cols-[1fr_auto] sm:items-end">
           <p className="max-w-xl text-[15px] leading-relaxed text-[#f2efe9]/65">
             Emlakçılar için ilan metni ve doküman üretimi. Bilgileri bir kez
-            girersiniz; ilanı yayına almak için gereken sekiz çıktı birlikte
+            girersiniz; ilanı yayına almak için gereken dokuz çıktı birlikte
             gelir — hepsi aynı yazım standardıyla.
           </p>
           <div className="flex shrink-0 items-center gap-5">

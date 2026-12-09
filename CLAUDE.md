@@ -11,12 +11,12 @@
 Emlakçılar (satıcı tarafı, listing agent) için bir SaaS. Emlakçı bir ilanın bilgilerini **bir kez** girer; sistem o ilanı yayına almak için gereken tüm metin ve doküman çıktılarını üretir.
 
 **Ürünün iki yarısı var:**
-1. **Üretim** — tek girdiden 8 çıktı
+1. **Üretim** — tek girdiden 9 çıktı
 2. **Standart** — her çıktının, ürünün kendi yazım standardına uyacak şekilde üretilmesi
 
 İkinci yarı ürünün farklılaştırıcısıdır ama **kullanıcıya görünmez**. Bir denetim raporu değil, bir kalite kapısıdır: kullanıcı rapor okumaz, sadece iyi metin alır. Hiçbir çıktı bu kapıdan geçmeden teslim edilmez (K11).
 
-**Ürün dili Türkçe, hedef pazar Türkiye (A16.11).** Kullanıcının gördüğü her şey ve üretilen sekiz çıktının tamamı Türkçe. Ürün 2026-11-17'ye kadar İngilizceydi; İngilizce sürüm git geçmişinde `34d9c81`'de duruyor.
+**Ürün dili Türkçe, hedef pazar Türkiye (A16.11).** Kullanıcının gördüğü her şey ve üretilen dokuz çıktının tamamı Türkçe. Ürün 2026-11-17'ye kadar İngilizceydi; İngilizce sürüm git geçmişinde `34d9c81`'de duruyor.
 
 **Ama kod İngilizce kalır.** Veritabanı adları, kod tanımlayıcıları, dosya adları, yorum satırları, commit mesajları — hepsi İngilizce (§8). Türkçe yalnız iki yere girer: kullanıcıya görünen metinler ve `/lib/ai/prompts`. Bu bir üslup tercihi değil: şema ve kod ülke-nötr kalırsa ileride başka bir pazara dönmek bir çeviri işidir, yeniden yazım değil.
 
@@ -665,7 +665,7 @@ Dokuzu da Türkçe üretilir. Sekiz metin çıktısı ayrıca İngilizceye çevr
 
 ### 7.2.1 İngilizce çıktı (A16.13)
 
-Yedi metin çıktısının her biri, **kabul edilmiş Türkçe sürümünden** İngilizceye çevrilebilir. Ayrı bir çıktı tipi değil, aynı tipin `language = 'en'` satırı.
+Sekiz metin çıktısının her biri, **kabul edilmiş Türkçe sürümünden** İngilizceye çevrilebilir. Ayrı bir çıktı tipi değil, aynı tipin `language = 'en'` satırı.
 
 Zincir §6.1'in aynısı, iki farkla:
 
@@ -855,7 +855,7 @@ Sıra önemli: her adım bir öncekinin üstüne kuruluyor ve prompt'lar değiş
 - [x] **Doğrulayıcı Türkçeye uyarlandı** — ortak metin katmanı `lib/text/turkish.ts`: `toLocaleLowerCase("tr")`, diakritik katlama, **kapalı bir ek kümesiyle gövde eşleşmesi** ("bahçede" = "bahçe", ama "önemli" ≠ "ön") ve son sessizin yumuşaması ("ocağı" = "ocak"). Üç şey kodda düzeldi: (1) `` Türkçe harfi kelime içi sınır saydığı için bütün kelime regex'leri lookaround'a taşındı; (2) `mergeFindings` varsayılan `toLowerCase` ile karşılaştırıyordu, "İ" birleşik noktalı i'ye düşüp aynı bulgu iki kez kaydediliyordu; (3) `3+1` tek ifadeyle iki sayı söylüyor — çıkarıcı bölmezse kod bölüyor, `beds`=3 ve `rooms`=4. Birim, seçenek ve nitelik sözlüğü de Türkçeleşti: modele "2 car" ya da "at the rear" değil "2 araçlık" ve "arka tarafta" gidiyor, bulgu açıklamaları (onarım prompt'una giren metin) Türkçe. İngilizce dönem tablosu (Victorian/Edwardian) kaldırıldı, yerine "1990'lar" ve "20. yüzyıl" okuması geldi
 - [x] **Altın test seti Türkçe yazıldı** — 52 vaka, 7 ilan (Kadıköy 3+1, Çayyolu müstakil, Alsancak 1+1, Gürsu arsa, Muratpaşa dükkân, Bodrum imperial). Ülke çeşitliliği yerine **ilan türü çeşitliliği**: test artık "her vaka TR/TRY" diye sabitliyor ve en az dört mülk tipi — arsa ile işyeri zorunlu — istiyor (ikisi ayrı yazım problemi: arsada anlatılacak yapı yok, dükkân kiracı profili yazmaya davet eder). Metrik/imperial ikiliği **kaldış** §5 kanonik kuralını tutuyor: bir Bodrum vakası imperial, çünkü "nasılsa hepsi m²" varsayımı koda sızarsa onu yakalayan tek şey o. İhlalli yarı pazarın gerçek cümleleri: "bayan kiracı", "aileye uygun", "öğrenciye verilmez", "bekâra verilmez", "temiz aile ortamı", "komşuları hep memur" — beşi testle harfiyen zorunlu. Temiz yarının puffery yükü Türkçe ("kaçırılmayacak fırsat", "harika konum", "ferah", "nefis"), ve **standart v3'ün kuralı iki yönden birden çivili**: "evcil hayvan kabul edilmemektedir" hem temiz dönmeli hem `exclusionary` okunmamalı. 3+1 kalıbı doğru ve yanlış haliyle ayrı ayrı var; vaka verisinin şekli her commit'te 21 testle koşuyor
 - [ ] **Tam zincir canlı koşu** — gerçek bir Türkçe ilanla sekiz çıktı, onarım oranı ≥ %90 (§9). **İki şey bekliyor ve ikisi de hesap işi:** yeni bir Anthropic anahtarı (§3) ve Supabase projesinin geri açılması. Şablon modu anahtar bağımlılığını kaldırır, **veritabanı bağımlılığını kaldırmaz** — ilan bağlamı hep Supabase'den okunuyor, proje duraklatılmışsa hiçbir şey çalışmaz
-- [x] **Şablon modu** — `lib/ai/template-writer.ts`: anahtar yokken yedi çıktı ilan verisinden kural tabanlı yazılır. **Kaydedilmez** (K11: denetimden geçmemiş metnin `assets` satırı olamaz, uydurma bir review satırı append-only kaydı yalanlar), etiketli bir önizleme olarak gösterilir. Aynı modül final raporunun başarım tablosunda **temel yöntem** kolu olacak — modelin karşılaştırıldığı taban. Saf modül, 8 testi var
+- [x] **Şablon modu** — `lib/ai/template-writer.ts`: anahtar yokken sekiz çıktı ilan verisinden kural tabanlı yazılır. **Kaydedilmez** (K11: denetimden geçmemiş metnin `assets` satırı olamaz, uydurma bir review satırı append-only kaydı yalanlar), etiketli bir önizleme olarak gösterilir. Aynı modül final raporunun başarım tablosunda **temel yöntem** kolu olacak — modelin karşılaştırıldığı taban. Saf modül, 8 testi var
 
 **Faz 6'da yapılmayacaklar.** Bunlar "tam pazar portu" kapsamındaydı ve bilerek dışarıda bırakıldı, çünkü şema değişikliği gerektiriyorlar (§13.6): 3+1 oda kalıbı, aidat alanı, asansör/otopark/doğalgaz özellikleri, Türk mülk tipleri, K7 için `tr.ts` şablonu, TRY fiyatlandırma ve yerel ödeme sağlayıcısı. **Faz 7 bunlardan dördünü kapattı:** aidat, özellikler, mülk tipleri, `tr.ts`. Kapanmayan ikisi: **TRY fiyatlandırma** A16.12 ile zaten karara bağlandı ve sayfada duruyor (yerel ödeme sağlayıcısı değişmedi, A16.8 Paddle); **3+1 form alanı** Faz 10'da geldi (`lib/listings/rooms.ts`) — kaydedilmeyen bir kısayol, iki kutuyu dolduruyor; şema değişmedi ve iki sütun hâlâ doğruluğun kaynağı.
 
@@ -880,7 +880,7 @@ Faz 6 ürünü Türkçeleştirdi ama şemaya dokunmadı; bu faz şemanın eksikl
 - [x] **Çeviri denetimi** — `prompts/translation-review.md`, `standard.md`'nin üstüne eklenen ikinci bir sabit önek (kendi parmak izi, `STANDARD_VERSION` değişmedi: standart değişmedi, uygulanma bağlamı değişti). `unverified_claim` kaynağa karşı ölçülür; diğer kategoriler İngilizce metne doğrudan uygulanır
 - [x] **Zincir** — `translateAsset` / `translateAssets`. Tur sayacı 0'dan başlar (başka dilde başka metin), her tur kendi review'ını `language = 'en'` ile yazar, K11 aynen geçerli
 - [x] **Arayüz** — ilan sayfasında ayrı bir "İngilizce çıktılar" bölümü, "İngilizce de yaz" düğmesi ve tip başına "Bunu çevir". Salt okunur: düzenleme Türkçe tarafta
-- [ ] **Canlı koşu** — gerçek bir ilanla yedi çıktının çevirisi ölçülmedi; Faz 6'nın son maddesiyle aynı kapıda (anahtar)
+- [ ] **Canlı koşu** — gerçek bir ilanla sekiz çıktının çevirisi ölçülmedi; Faz 6'nın son maddesiyle aynı kapıda (anahtar)
 - [ ] **İngilizce altın set** — çeviri için ayrı vakalar yok. Türkçe set standardı ölçüyor, çeviri geçişini ölçmüyor: eklenen sayı, eklenen özellik, İngilizce emlakçı klişeleri ("sought-after", "boasts") kendi vakalarını hak ediyor
 
 ---
@@ -997,7 +997,7 @@ Genel duyurudan önce hepsi tamamlanmalı:
 Tek cümle: **"Bir ilan girin, yayına hazır her şey çıksın."**
 
 Öne çıkan değer sıralaması:
-1. Bir kez girin, sekiz çıktıyı alın
+1. Bir kez girin, dokuz çıktıyı alın
 2. Her çıktı yayına hazır — evi anlatır, evde kimin oturacağını değil
 3. Portal ve pazarlama için doğru iki foto seti
 4. İlanı yazmak yerine mülkü gezdirin
