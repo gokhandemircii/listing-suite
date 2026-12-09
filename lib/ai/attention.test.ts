@@ -77,6 +77,46 @@ describe("markExcerpts", () => {
   });
 });
 
+describe("markExcerpts, Turkish body", () => {
+  /**
+   * Regression. The fold ran through toLowerCase(), which turns "İ" into
+   * an i plus a combining dot — two characters where the body had one. Every
+   * offset past an "İ" then pointed one character too far into the original,
+   * so the highlight slid off the sentence it was meant to mark. Turkish
+   * listing copy opens with "İstanbul" or "İki" constantly.
+   */
+  it("marks the span the finding quoted, however many İ precede it", () => {
+    const body =
+      "İstanbul’un İçerenköy semtinde, İki yatak odalı bir daire. " +
+      "Ulaşımı çok rahat.";
+    const segments = markExcerpts(body, ["Ulaşımı çok rahat"]);
+
+    expect(segments.map((segment) => segment.text).join("")).toBe(body);
+
+    const flagged = segments.filter((segment) => segment.flagged);
+    expect(flagged).toHaveLength(1);
+    expect(flagged[0]!.text).toBe("Ulaşımı çok rahat");
+  });
+
+  it("matches a quote whose case the model changed", () => {
+    const body = "İstanbul’da ışıklı bir salon.";
+    const flagged = markExcerpts(body, ["IşIKLI BİR SALON"]).filter(
+      (segment) => segment.flagged,
+    );
+
+    expect(flagged).toHaveLength(1);
+    expect(flagged[0]!.text).toBe("ışıklı bir salon");
+  });
+
+  it("rebuilds the body exactly, whatever was marked", () => {
+    const body = "İzmir’de, Şirinyer’e yakın. Güneye bakan geşniş balkon.";
+    for (const excerpt of ["Güneye bakan", "Şirinyer", "yok böyle bir şey"]) {
+      const segments = markExcerpts(body, [excerpt]);
+      expect(segments.map((segment) => segment.text).join("")).toBe(body);
+    }
+  });
+});
+
 describe("attentionFindings", () => {
   it("keeps only blocking findings", () => {
     // A surviving warn is not the agent's problem; section 6.4 marks blocks.

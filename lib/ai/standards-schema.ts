@@ -115,7 +115,11 @@ function normalizeForMatching(text: string): string {
     .replace(/[–—]/g, "-")
     .replace(/\s+/g, " ")
     .trim()
-    .toLowerCase();
+    // Turkish rules, or the fold is not symmetrical: the default maps "I" to
+    // "i" while leaving "ı" alone, so a model quoting "ışıklı" would not be
+    // found in a text that wrote "Işıklı" and the finding would be thrown
+    // away as unquotable.
+    .toLocaleLowerCase("tr");
 }
 
 function isCategory(value: string): value is FindingCategory {

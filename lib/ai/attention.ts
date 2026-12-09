@@ -23,12 +23,24 @@ export type Segment = {
   flagged: boolean;
 };
 
+/**
+ * Folds the two things a model changes when it quotes, and nothing else.
+ *
+ * `toLocaleLowerCase("tr")`, not `toLowerCase()`, and the reason is the
+ * offsets below rather than Turkish spelling: the default rule maps "İ" to
+ * "i" plus a combining dot, which is TWO characters where the original had
+ * one. Every offset past an "İ" then points one character too far into the
+ * original, and in Turkish listing copy ("İstanbul", "İzmir", a sentence
+ * opening with "İki") there is almost always an "İ". The highlight drifted
+ * off the sentence it was meant to mark. The Turkish rule maps "İ" to "i"
+ * and "I" to "ı" — one character each, so the copy stays aligned.
+ */
 function normalize(text: string): string {
   return text
     .replace(/[‘’‛]/g, "'")
     .replace(/[“”]/g, '"')
     .replace(/[–—]/g, "-")
-    .toLowerCase();
+    .toLocaleLowerCase("tr");
 }
 
 type Range = { start: number; end: number };
@@ -46,15 +58,24 @@ export function markExcerpts(
   excerpts: readonly string[],
 ): Segment[] {
   const haystack = normalize(body);
+
+  // The offsets are applied to `body`, so a fold that changed its length
+  // would move the highlight. No Turkish letter does that, but a character
+  // from somewhere else might: match the raw text rather than mark the wrong
+  // words.
+  const alignedHaystack = haystack.length === body.length;
+  const searchIn = alignedHaystack ? haystack : body;
+
   const ranges: Range[] = [];
 
   for (const excerpt of excerpts) {
-    const needle = normalize(excerpt.trim());
+    const trimmed = excerpt.trim();
+    const needle = alignedHaystack ? normalize(trimmed) : trimmed;
     if (needle === "") continue;
 
     let from = 0;
     for (;;) {
-      const at = haystack.indexOf(needle, from);
+      const at = searchIn.indexOf(needle, from);
       if (at === -1) break;
       ranges.push({ start: at, end: at + needle.length });
       from = at + needle.length;
