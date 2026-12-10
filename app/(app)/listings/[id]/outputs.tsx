@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 
 import { markExcerpts } from "@/lib/ai/attention";
 import { bundleFileName, buildOutputBundle } from "@/lib/ai/bundle";
+import { groupFailures, isPermanentFailure } from "@/lib/ai/failures";
 import {
   OUTPUT_SPECS,
   TEXT_OUTPUT_TYPES,
@@ -227,17 +228,22 @@ export function Outputs({
       {state.failures.length > 0 && (
         <div className="ui-notice">
           <p className="font-medium">Bunlar üretilemedi:</p>
-          <ul className="mt-1 list-disc pl-5">
-            {state.failures.map((entry) => (
-              <li key={entry.type}>
-                {entry.type} — {entry.message}
+          <ul className="mt-1 flex flex-col gap-2">
+            {groupFailures(state.failures).map((entry) => (
+              <li key={entry.message}>
+                <span className="block">{entry.message}</span>
+                <span className="block text-xs text-ink-muted">
+                  {entry.types.join(" · ")}
+                </span>
               </li>
             ))}
           </ul>
           <p className="mt-2 text-xs text-ink-muted">
-            {state.previewReason === "unreachable"
-              ? "Hiçbiri yazılamadı. Birazdan tekrar deneyin."
-              : "Diğerleri yazıldı. Bunları tek tek yeniden deneyin."}
+            {state.failures.every((entry) => isPermanentFailure(entry.message))
+              ? "Bu sebep kendiliğinden geçmez; tekrar denemek yeni metin yazdırmaz."
+              : state.previewReason === "unreachable"
+                ? "Hiçbiri yazılamadı. Birazdan tekrar deneyin."
+                : "Diğerleri yazıldı. Bunları tek tek yeniden deneyin."}
           </p>
         </div>
       )}

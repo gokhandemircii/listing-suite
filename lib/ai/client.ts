@@ -104,7 +104,21 @@ export class AiError extends Error {
  * (A16.11). Translating the log lines would make the server logs harder to
  * search without helping anyone.
  */
-function toAiError(error: unknown): AiError {
+/**
+ * Anthropic bills through the same 400 it uses for a malformed request, so the
+ * status code cannot tell the two apart — only the message can. Keeping them
+ * together was wrong in the way that matters: an agent whose account is out of
+ * credit was told "something went wrong, please try again", which is advice
+ * that cannot work and hides the one fact that would fix it. The first live run
+ * after the Turkish release failed all eight outputs on exactly this.
+ *
+ * Exported for the test, which pins the sentence Anthropic actually returns.
+ */
+export function isBillingFailure(message: string): boolean {
+  return /credit balance is too low|billing|purchase credits/i.test(message);
+}
+
+export function toAiError(error: unknown): AiError {
   if (error instanceof AiError) return error;
 
   if (error instanceof Anthropic.AuthenticationError) {
@@ -122,6 +136,16 @@ function toAiError(error: unknown): AiError {
       userMessage:
         "Şu anda çok sayıda ilan üretiliyor. Lütfen bir dakika sonra tekrar deneyin.",
       retryable: true,
+      cause: error,
+    });
+  }
+
+  if (error instanceof Anthropic.BadRequestError && isBillingFailure(error.message)) {
+    return new AiError(`Anthropic account is out of credit: ${error.message}`, {
+      userMessage:
+        "Metin üretimi şu anda kullanılamıyor. Hesapta bakiye kalmadığı için " +
+        "yeni metin yazılamıyor; tekrar denemek sonucu değiştirmez.",
+      retryable: false,
       cause: error,
     });
   }
