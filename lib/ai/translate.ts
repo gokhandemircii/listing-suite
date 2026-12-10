@@ -2,7 +2,7 @@ import "server-only";
 
 import { numberDrift } from "@/lib/text/numbers";
 
-import { renderTranslationInput } from "./assemble";
+import { renderTranslationInput, stripEnvelope } from "./assemble";
 import { AiError, complete, MODELS } from "./client";
 import { promptFacts, type ListingContext } from "./context";
 import { loadPrompt } from "./prompts";
@@ -50,7 +50,7 @@ export async function translateText(
       cachedPrefix,
       input,
     });
-    translated = response.text.trim();
+    translated = stripEnvelope(response.text);
   } catch (error) {
     const aiError =
       error instanceof AiError

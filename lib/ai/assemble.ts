@@ -21,6 +21,64 @@ export type { OutputLanguage } from "./system-lines";
 
 const SEPARATOR = "\n\n";
 
+/**
+ * The envelope that copy handed to the model sits in.
+ *
+ * It used to be a line of three hyphens, and that was a mistake with teeth: a
+ * social caption separates its own variants with exactly that line, so the
+ * frame was indistinguishable from content. repair.md and translate.md both
+ * tell the model to preserve the shape of what it was given — and it did,
+ * handing back the word COPY and the fences as part of the listing. A repaired
+ * description came back beginning with a line reading "COPY".
+ *
+ * These markers cannot occur in copy, so an echo is detectable and stripping
+ * it is safe.
+ */
+const COPY_OPEN = "=== BEGIN COPY ===";
+const COPY_CLOSE = "=== END COPY ===";
+
+/** Copy for the model to work on, framed so the frame reads as a frame. */
+function enveloped(label: string, text: string): string {
+  return [label, COPY_OPEN, text, COPY_CLOSE].join("\n");
+}
+
+function isEnvelopeLine(value: string): boolean {
+  const line = value.trim();
+  return (
+    line === "" ||
+    line === "---" ||
+    line === "COPY" ||
+    line === "COPY TO REVIEW" ||
+    line === COPY_OPEN ||
+    line === COPY_CLOSE
+  );
+}
+
+/**
+ * The model's answer with any echoed envelope taken off.
+ *
+ * Belt as well as braces: the prompts say the frame is not part of the text,
+ * but an instruction is not a guarantee and this one failed on a live run. A
+ * stray leading or trailing lone "---" goes too, because that is what the old
+ * frame looked like and no output of ours opens or closes with one — a caption
+ * set puts that line only BETWEEN its variants.
+ */
+export function stripEnvelope(answer: string): string {
+  let text = answer.trim();
+
+  const open = text.indexOf(COPY_OPEN);
+  if (open !== -1) text = text.slice(open + COPY_OPEN.length);
+
+  const close = text.indexOf(COPY_CLOSE);
+  if (close !== -1) text = text.slice(0, close);
+
+  const lines = text.split(/\r?\n/);
+  while (lines.length > 0 && isEnvelopeLine(lines[0]!)) lines.shift();
+  while (lines.length > 0 && isEnvelopeLine(lines[lines.length - 1]!)) lines.pop();
+
+  return lines.join("\n").trim();
+}
+
 function countryName(code: string): string {
   return COUNTRIES.find((country) => country.code === code)?.name ?? code;
 }
@@ -139,7 +197,7 @@ export function renderReviewInput(
       "PROPERTY DETAILS — the closed set the copy is allowed to draw on.",
       renderFactsBody(facts),
     ].join("\n\n"),
-    ["COPY TO REVIEW", "---", text, "---"].join("\n"),
+    enveloped("COPY TO REVIEW", text),
   ].join(SEPARATOR);
 }
 
@@ -191,7 +249,7 @@ export function renderRepairInput(
       renderFactsBody(facts),
     ].join("\n\n"),
     ["PROBLEMS — fix exactly these and nothing else.", ...problems].join("\n"),
-    ["COPY", "---", text, "---"].join("\n"),
+    enveloped("COPY", text),
   ].join(SEPARATOR);
 }
 
@@ -220,7 +278,7 @@ export function renderTranslationInput(
       "PROPERTY DETAILS — context for reading the source. NOT material to add.",
       renderFactsBody(facts),
     ].join("\n\n"),
-    ["TURKISH SOURCE — translate exactly this.", "---", text, "---"].join("\n"),
+    enveloped("TURKISH SOURCE — translate exactly this.", text),
   ].join(SEPARATOR);
 }
 
@@ -248,14 +306,12 @@ export function renderTranslationReviewInput(
       "PROPERTY DETAILS — the closed set the copy is allowed to draw on.",
       renderFactsBody(facts),
     ].join("\n\n"),
-    [
+    enveloped(
       "TURKISH SOURCE — already reviewed and verified. The English must not " +
         "say anything this does not.",
-      "---",
       source,
-      "---",
-    ].join("\n"),
-    ["COPY TO REVIEW", "---", translation, "---"].join("\n"),
+    ),
+    enveloped("COPY TO REVIEW", translation),
   ].join(SEPARATOR);
 }
 

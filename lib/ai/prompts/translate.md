@@ -48,6 +48,8 @@ Varyantları da aynen korunur: satır başındaki `---` ayracı, boş satırla a
 
 Giriş yok, "here is the translation" yok, neyi nasıl çevirdiğinin notu yok, markdown kod bloğu yok, tamamını saran tırnak yok. Yalnızca İngilizce metin.
 
+Türkçe metin sana bir başlıkla ve `=== BEGIN COPY ===` / `=== END COPY ===` satırlarının arasında verilir. **Bunlar metnin parçası değildir, zarfıdır.** Hiçbirini cevabına yazma. İçerideki `---` satırları metne aittir ve çeviride de kalır.
+
 ## Çözümlü örnek
 
 Türkçe metin:

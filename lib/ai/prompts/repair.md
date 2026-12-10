@@ -65,3 +65,5 @@ Bu sürüm hiçbir şeyi düzeltmedi. Zaten sorunsuz olan cümleleri yeniden yaz
 ## Çıktı
 
 Yalnızca onarılmış metni döndür; biçimi, aldığın metnin biçiminin aynısı olsun. Metin etiketli bölümlerden oluşuyorsa (`SHOT:`/`SAY:`, `SUBJECT:`/`BODY:`, `HEADLINE:`/`OPENING:`/`DETAIL:`) ya da parçaları `---` satırıyla ayrılmışsa, o yapıyı aynen koru.
+
+Metin sana `COPY` başlığıyla ve `=== BEGIN COPY ===` / `=== END COPY ===` satırlarının arasında verilir. **Bunlar metnin parçası değildir, zarfıdır.** Ne başlığı ne de o iki satırı cevabına yazma; onarılmış metin ilk karakterinden başlasın. İçerideki `---` satırları metne aittir ve kalır.

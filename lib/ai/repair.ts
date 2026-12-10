@@ -1,6 +1,6 @@
 import "server-only";
 
-import { renderRepairInput } from "./assemble";
+import { renderRepairInput, stripEnvelope } from "./assemble";
 import { AiError, complete, MODELS } from "./client";
 import { promptFacts, type ListingContext } from "./context";
 import { loadPrompt } from "./prompts";
@@ -51,7 +51,9 @@ export async function repairText(
       cachedPrefix,
       input,
     });
-    repaired = response.text.trim();
+    // The copy was handed over inside a frame, and repair.md asks for the
+    // shape it was given back — which once meant the frame as well.
+    repaired = stripEnvelope(response.text);
   } catch (error) {
     const aiError =
       error instanceof AiError
