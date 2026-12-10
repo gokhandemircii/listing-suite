@@ -252,7 +252,7 @@ export default async function ListingPage({
       </div>
 
       <div className="mt-14 border-t border-line pt-12">
-        <FlyerLinks listingId={listing.id} />
+        <FlyerLinks listingId={listing.id} photoCount={photos.length} />
       </div>
 
       {loadedContext.ok && (

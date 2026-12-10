@@ -5,7 +5,20 @@
  * the brand kit, and any of the three can change between now and the next time
  * the agent prints one.
  */
-export function FlyerLinks({ listingId }: { listingId: string }) {
+export function FlyerLinks({
+  listingId,
+  photoCount,
+}: {
+  listingId: string;
+  /**
+   * Said out loud, because the flyer is built on request and the agent only
+   * finds out by opening the PDF. A listing with no photograph still produces
+   * a flyer — correctly, it is the listing that is thin, not the renderer —
+   * but a sheet with a blank where the picture belongs reads as a broken
+   * download rather than as an empty listing.
+   */
+  photoCount: number;
+}) {
   const templates = [
     {
       id: "photo",
@@ -27,6 +40,13 @@ export function FlyerLinks({ listingId }: { listingId: string }) {
           A4 boyutunda PDF, marka renkleriniz ve yazı tipinizle.
         </p>
       </div>
+
+      {photoCount === 0 && (
+        <p className="ui-notice text-sm">
+          Bu ilana henüz fotoğraf eklenmedi, bu yüzden broşürde görsel çıkmaz.
+          Fotoğraf yüklerseniz ilki broşürün üstüne basılır.
+        </p>
+      )}
 
       <div className="grid gap-3 sm:grid-cols-2">
         {templates.map((template) => (

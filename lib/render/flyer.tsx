@@ -17,6 +17,8 @@ import {
 } from "@react-pdf/renderer";
 
 import {
+  BODY_LIMIT,
+  bodyExcerpt,
   visibleFeatures,
   type FlyerContent,
   type FlyerTemplate,
@@ -284,7 +286,7 @@ function PhotoTemplate({
     <Page size="A4" style={sheet.page}>
       <View style={sheet.accentBar} />
 
-      {images.photo && <Image style={[sheet.hero, { height: 330 }]} src={images.photo} />}
+      {images.photo && <Image style={[sheet.hero, { height: 288 }]} src={images.photo} />}
 
       <View style={[sheet.section, { paddingTop: 20 }]}>
         <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
@@ -314,6 +316,9 @@ function PhotoTemplate({
 
         <Text style={sheet.headline}>{content.headline}</Text>
         <Specs content={content} sheet={sheet} />
+        {content.body && (
+          <Text style={sheet.body}>{bodyExcerpt(content.body, BODY_LIMIT.photo)}</Text>
+        )}
         <Features content={content} template="photo" sheet={sheet} />
       </View>
 
@@ -371,7 +376,9 @@ function DetailTemplate({
 
       <View style={[sheet.section, { paddingTop: 18 }]}>
         <Text style={sheet.headline}>{content.headline}</Text>
-        {content.body && <Text style={sheet.body}>{content.body}</Text>}
+        {content.body && (
+          <Text style={sheet.body}>{bodyExcerpt(content.body, BODY_LIMIT.detail)}</Text>
+        )}
         <Features content={content} template="detail" sheet={sheet} />
       </View>
 

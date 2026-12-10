@@ -158,6 +158,44 @@ export function flyerContent(
 }
 
 /**
+ * How much of the description each template has room for.
+ *
+ * The photo-led sheet used to print no body at all — a hero image, one
+ * sentence, the numbers, and the features. That is a poster, not a flyer, and
+ * the agent hands it to someone who wants to read about the property. There is
+ * room below the image for a short paragraph; the detail sheet, which leads
+ * with the text, takes nearly all of it.
+ */
+export const BODY_LIMIT: Readonly<Record<FlyerTemplate, number>> = {
+  photo: 700,
+  detail: 1600,
+};
+
+/**
+ * As much of the body as fits, cut only between sentences.
+ *
+ * Never mid-sentence: a printed page has no "read more", and a paragraph
+ * ending in the middle of a clause reads as a defect rather than as an
+ * excerpt. A single sentence longer than the limit is printed whole — one
+ * sentence over is better than an empty space where the text belongs.
+ */
+export function bodyExcerpt(body: string, limit: number): string {
+  const text = body.trim();
+  if (text.length <= limit) return text;
+
+  const sentences = text.match(/[^.!?]+[.!?]+(?:\s|$)|[^.!?]+$/g) ?? [text];
+  let taken = "";
+  for (const sentence of sentences) {
+    const next = taken + sentence;
+    if (next.trim().length > limit && taken !== "") break;
+    taken = next;
+    if (taken.trim().length > limit) break;
+  }
+
+  return taken.trim();
+}
+
+/**
  * How many features a template can show before the page stops being a flyer.
  * The rest are not printed; the listing has them all.
  */
