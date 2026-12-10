@@ -55,18 +55,26 @@ const VALUES = [
   },
 ];
 
+/**
+ * Written as description, not as promise.
+ *
+ * These were three vows — we don't touch, we don't collect, we don't advise —
+ * and a vow invites the next question, which is whether it holds. What the
+ * product does is the stronger sentence and the checkable one: the file comes
+ * back the same, the copy comes from the form, the standard is a house style.
+ */
 const LIMITS = [
   {
-    title: "Fotoğrafa dokunmayız",
-    body: "Fotoğrafı biz üretmez, düzeltmez, döşemeyiz. Sanal döşeme, nesne silme, gökyüzü değiştirme yok — yalnızca boyutlandırma, sıralama, çerçeve ve pazarlama görselinde zorunlu bilgi etiketi.",
+    title: "Fotoğraf olduğu gibi kalır",
+    body: "Yüklediğiniz dosyanın gösterdiği şey değişmez. Boyutlandırma, sıralama, format dönüştürme ve çerçeve var; pazarlama görselinde bir de sanal döşeme etiketi.",
   },
   {
-    title: "Veri toplamayız",
-    body: "Hiçbir portaldan ilan çekmeyiz. Metinler yalnızca sizin girdiğiniz bilgilerden yazılır.",
+    title: "Metin sizin girdiğinizden yazılır",
+    body: "Kaynak tek: ilan formu. Özellikler tanımlı bir listeden seçilir, metin de o listenin dışına çıkamaz.",
   },
   {
-    title: "Hukuki tavsiye vermeyiz",
-    body: "Bu bir yazım standardıdır, hukuk denetimi değil. Çıktılar taslaktır; yayımlamadan önce gözden geçirmek size aittir.",
+    title: "Bu bir yazım aracıdır",
+    body: "Ürünün yaptığı iş bir yazım standardını uygulamak. Çıktılar taslaktır; yayımlamadan önce gözden geçirmek size aittir.",
   },
 ];
 
@@ -135,7 +143,7 @@ const FAQ = [
   },
   {
     q: "Fotoğraflarıma ne oluyor?",
-    a: "Gösterdiği şey değişmiyor. Boyutlandırma, sıralama, format dönüştürme ve çerçeve dışında tek işlem var: sanal döşendiğini söylediğiniz fotoğrafın pazarlama kopyasına görünür bir etiket basılıyor. Sanal döşemeyi biz yapmıyoruz — yapanı saklamıyoruz. Nesne silme, gökyüzü değiştirme, mobilya ekleme bu üründe yok ve eklenmeyecek.",
+    a: "Gösterdiği şey değişmiyor. Boyutlandırma, sıralama, format dönüştürme ve çerçeve dışında tek işlem var: sanal döşendiğini söylediğiniz fotoğrafın pazarlama kopyasına görünür bir etiket basılıyor. Sanal döşemeyi başka bir yerde yaptırdıysanız ürün onu etiketler, gizlemez.",
   },
   {
     q: "Portal setine logo basılıyor mu?",
@@ -151,7 +159,7 @@ const FAQ = [
   },
   {
     q: "Sahibinden, Emlakjet gibi portallara bağlanıyor mu?",
-    a: "Hayır, ve bu bilinçli. Hiçbir portaldan veri çekmiyor, hiçbir portala otomatik ilan basmıyoruz. Üretilen metni kopyalayıp kendi portal hesabınıza siz yapıştırırsınız — hangi portalın hangi alanına ne gireceğine siz karar verirsiniz.",
+    a: "Hayır. Ürün portallarla konuşmuyor; üretilen metni kopyalayıp kendi portal hesabınıza siz yapıştırırsınız — hangi portalın hangi alanına ne gireceğine siz karar verirsiniz.",
   },
   {
     q: "Kişisel verilerim ne oluyor?",
@@ -312,12 +320,12 @@ export default function Home() {
         className="border-t border-[#f2efe9]/12 bg-[#f2efe9]/[0.03]"
       >
         <div className="mx-auto max-w-6xl px-6 py-20">
-          <Eyebrow>Yapmadıklarımız</Eyebrow>
+          <Eyebrow>Sınırlar</Eyebrow>
           <p
             className="mt-6 max-w-2xl text-[clamp(1.5rem,3.2vw,2.25rem)] leading-tight"
             style={{ fontFamily: SERIF }}
           >
-            Bir ürünün neyi reddettiği, ne yaptığı kadar bilgi verir.
+            Üç şeyin nerede durduğu baştan belli.
           </p>
           <dl className="mt-12 grid gap-10 sm:grid-cols-3">
             {LIMITS.map((limit) => (
