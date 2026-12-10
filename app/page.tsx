@@ -29,6 +29,7 @@ const OUTPUTS = [
   "PDF broşür",
   "İlan sayfası",
   "Görüntüleme daveti",
+  "WhatsApp mesajı",
 ];
 
 const VALUES = [
@@ -57,7 +58,7 @@ const VALUES = [
 const LIMITS = [
   {
     title: "Fotoğrafa dokunmayız",
-    body: "Pikseliniz değişmez. Sanal döşeme, nesne silme, gökyüzü değiştirme yok — yalnızca boyutlandırma, sıralama ve fotoğrafın etrafına çerçeve.",
+    body: "Fotoğrafı biz üretmez, düzeltmez, döşemeyiz. Sanal döşeme, nesne silme, gökyüzü değiştirme yok — yalnızca boyutlandırma, sıralama, çerçeve ve pazarlama görselinde zorunlu bilgi etiketi.",
   },
   {
     title: "Veri toplamayız",
@@ -134,7 +135,7 @@ const FAQ = [
   },
   {
     q: "Fotoğraflarıma ne oluyor?",
-    a: "Pikseline dokunulmuyor. Boyutlandırma, sıralama, format dönüştürme ve fotoğrafın etrafına çerçeve koymak dışında hiçbir işlem yapılmıyor. Sanal döşeme, nesne silme, gökyüzü değiştirme bu üründe yok ve eklenmeyecek.",
+    a: "Gösterdiği şey değişmiyor. Boyutlandırma, sıralama, format dönüştürme ve çerçeve dışında tek işlem var: sanal döşendiğini söylediğiniz fotoğrafın pazarlama kopyasına görünür bir etiket basılıyor. Sanal döşemeyi biz yapmıyoruz — yapanı saklamıyoruz. Nesne silme, gökyüzü değiştirme, mobilya ekleme bu üründe yok ve eklenmeyecek.",
   },
   {
     q: "Portal setine logo basılıyor mu?",
@@ -142,7 +143,7 @@ const FAQ = [
   },
   {
     q: "İlanımı silersem verilerim ne oluyor?",
-    a: "İlanla birlikte fotoğrafları, üretilmiş çıktıları ve kayıtları gider. Bu veritabanı düzeyinde zorlanıyor, bir temizlik işine bırakılmıyor.",
+    a: "İlanla birlikte fotoğrafları, üretilmiş çıktıları ve kayıtları da gider. Bu veritabanı düzeyinde zorlanıyor, bir temizlik işine bırakılmıyor.",
   },
   {
     q: "Ödeme ve fatura nasıl işliyor?",
@@ -154,7 +155,7 @@ const FAQ = [
   },
   {
     q: "Kişisel verilerim ne oluyor?",
-    a: "Hesap bilgileriniz ve ilan verileriniz işlenir; aydınlatma metni veri sorumlusunu ve yurt dışına aktarımı ayrı ayrı bildirir. Hesabınızı veya bir ilanı sildiğinizde ona ait kayıtlar da silinir.",
+    a: "Hesap bilgileriniz ve ilan verileriniz işlenir; aydınlatma metni veri sorumlusunu ve yurt dışına aktarımı ayrı ayrı bildirir. Bir ilanı sildiğinizde ona ait fotoğraflar, çıktılar ve kayıtlar da gider. Hesabınızın tamamının kaldırılmasını isterseniz hesabınızdaki adresten bize yazmanız yeterli.",
   },
   {
     q: "Çıktıları olduğu gibi yayımlayabilir miyim?",
